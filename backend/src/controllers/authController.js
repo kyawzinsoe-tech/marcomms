@@ -12,7 +12,7 @@ const publicUser=u=>({id:String(u._id),name:u.name,email:u.email,role:u.role,ava
 async function issue(req,res,user,complete,mfa=false){
  if(req.session)await Session.updateOne({_id:req.session._id},{$set:{status:'revoked',revokedAt:new Date()}});
  const token=S.random(),csrf=S.digest(`csrf:${token}`),ttl=complete?8*3600000:10*60000;
- await Session.create({userId:user._id,tokenHash:S.digest(token),authVersion:2,phase:complete?'complete':'pending',mfaVerifiedAt:mfa?new Date():undefined,csrfHash:S.digest(csrf),expiresAt:new Date(Date.now()+ttl),lastSeenAt:new Date(),userAgent:String(req.get('user-agent')||'Browser').slice(0,200),deviceId:S.digest(String(req.get('x-device-id')||S.random()))});
+ await Session.create({credentialVersion:user.credentialVersion||0,userId:user._id,tokenHash:S.digest(token),authVersion:2,phase:complete?'complete':'pending',mfaVerifiedAt:mfa?new Date():undefined,csrfHash:S.digest(csrf),expiresAt:new Date(Date.now()+ttl),lastSeenAt:new Date(),userAgent:String(req.get('user-agent')||'Browser').slice(0,200),deviceId:S.digest(String(req.get('x-device-id')||S.random()))});
  S.setCookie(res,token,ttl);return csrf;
 }
 const fail=(res)=>res.status(401).json({error:'Unable to verify sign-in details.'});

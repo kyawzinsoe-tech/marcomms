@@ -13,7 +13,7 @@ function authenticate(allowPending=false){return async(req,res,next)=>{
  if(now-new Date(session.lastSeenAt)>Math.max(5,Number(process.env.SESSION_IDLE_TIMEOUT_MINUTES||30))*60000){await Session.updateOne({_id:session._id},{$set:{status:'expired',revokedAt:now}});return res.status(401).json({error:'Session expired. Please sign in again.'});}
  const user=await User.findById(session.userId);
  if(user&&!['super_admin','admin','head_brand','bank_design','pay_design','comms_design','procurement_officer','viewer'].includes(user.role))return res.status(403).json({error:'No access role assigned.'});
- if(!user)return res.status(401).json({error:'Please sign in again.'});
+ if(!user || (session.credentialVersion||0)!==(user.credentialVersion||0))return res.status(401).json({error:'Please sign in again.'});
  if(!['GET','HEAD','OPTIONS'].includes(req.method) && (!req.get('x-csrf-token') || digest(req.get('x-csrf-token'))!==session.csrfHash))return res.status(403).json({error:'Refresh this page before trying again.'});
  if(!allowPending && (session.phase!=='complete' || (privileged(user)&&!session.mfaVerifiedAt)))return res.status(403).json({error:'Complete Admin MFA before continuing.',code:'MFA_REQUIRED'});
  req.user=user;req.session=session;

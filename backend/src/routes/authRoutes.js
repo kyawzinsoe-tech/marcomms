@@ -4,6 +4,7 @@ const p=require('../controllers/passkeyController');
 const {protect,pending}=require('../middleware/authMiddleware');
 const {throttle}=require('../middleware/authSecurity');
 router.post('/login',throttle,c.login);
+router.post('/password-reset',throttle,require('../controllers/adminResetController').reset);
 router.get('/state',pending,c.state);
 router.post('/logout',pending,c.logout);
 router.get('/me',protect,c.getMe);

@@ -31,6 +31,7 @@ test('security preflight preserves existing indexes without collMod privileges',
  const calls=[];const originalDb=mongoose.connection.db;
  mongoose.connection.db={command:async()=>assert.fail('must not require collMod')};
  mock.method(Audit,'createCollection',async()=>{});
+ mock.method(require('../models/AdminResetGrant'),'createCollection',async()=>{});
  for(const Model of [Security,Attempt,Session,Audit])mock.method(Model,'createIndexes',async()=>calls.push(Model.modelName));
  mock.method(Audit,'updateMany',async(filter,pipeline,options)=>{assert.deepEqual(filter,{expiresAt:{$exists:false}});assert.ok(pipeline[0].$set.expiresAt.$add);assert.equal(options.updatePipeline,true);});
  mock.method(User,'findOne',()=>({select:async()=>({_id:'retained'})}));
@@ -38,3 +39,5 @@ test('security preflight preserves existing indexes without collMod privileges',
 });
 
 test('installed Mongoose accepts the explicit retention update pipeline',()=>{const Audit=require('../models/AuditEvent');assert.doesNotThrow(()=>Audit.updateMany({expiresAt:{$exists:false}},[{$set:{expiresAt:new Date()}}],{updatePipeline:true}));});
+
+test('session issued concurrently using old credentials is denied after password reset',async()=>{mock.method(Session,'findOne',async()=>({...session(),credentialVersion:0}));mock.method(User,'findById',async()=>({_id:'u1',role:'super_admin',credentialVersion:1}));const r=res();await protect(request(),r,()=>assert.fail('old credential session bypass'));assert.equal(r.statusCode,401);});

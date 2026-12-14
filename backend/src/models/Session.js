@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 
 const sessionSchema = new mongoose.Schema(
   {
+    credentialVersion: {type: Number, default: 0},
     authVersion: { type: Number, default: 2 },
     phase: { type: String, enum: ['pending','complete'], default: 'pending' },
     mfaVerifiedAt: Date,

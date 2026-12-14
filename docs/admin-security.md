@@ -75,3 +75,17 @@ Deployment preflight now initializes the four security models' indexes explicitl
 
 
 Production verification (14 December 2026): Render deployment dep-dcfq5g6tlv9c73eeiua0 reached live with source f46cd86. The startup security preflight succeeded. Public HTTPS health returned 200; unauthenticated /api/auth/state and /api/users returned 401, including a request carrying a dummy legacy Bearer value; an empty sign-in request returned a generic 401; a sign-in mutation without Origin returned 403. Protected responses used no-store. No error/critical runtime log entries were returned in the immediate post-live query. The account owner must still complete and verify MFA enrollment and keep recovery codes privately.
+
+## Private operator password reset on Render Free
+
+The sign-in screen now has **Reset password**. This flow only resets the existing retained Super Admin; it does not create accounts, issue a login session, disable MFA, or delete passkeys/recovery codes. MongoDB transactions must be supported. The permanent grant hash prevents reuse across restarts. Password updates increment a credential version so even a concurrently issued session using the previous password cannot authorize.
+
+An authorized Render workspace owner must set these service environment variables privately:
+
+- `ADMIN_PASSWORD_RESET_EMAIL`: the retained Super Admin email.
+- `ADMIN_PASSWORD_RESET_TOKEN`: use Render's **Generate** control to create a new random secret (at least 128 bits; 32 characters minimum). Never send this value or a password in chat, URLs, documentation or logs.
+- `ADMIN_PASSWORD_RESET_EXPIRES_AT`: an ISO UTC timestamp within the next 24 hours (prefer two hours).
+
+Save and deploy the environment configuration. Privately copy the generated code into the portal's Reset password form and choose/confirm a new password of at least 12 characters, at most 72 UTF-8 bytes. The code is accepted once; invalid/expired/used codes fail generically. On success, all prior sessions are revoked atomically and the browser cookie is cleared. Sign in normally and complete existing MFA or first enrollment. Remove the three temporary environment variables after success. Lost MFA requires the separate identity-verified operator recovery procedure; password reset deliberately preserves MFA.
+
+The recovery form has no email delivery dependency. Deployment of the form alone does not mean a recovery grant has been configured or that a live password has changed.

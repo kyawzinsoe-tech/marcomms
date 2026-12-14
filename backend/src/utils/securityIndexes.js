@@ -4,6 +4,7 @@ async function initializeSecurityIndexes(){
  try{
   const Audit=require('../models/AuditEvent');
   await Audit.createCollection();
+  await require('../models/AdminResetGrant').createCollection();
   // Preserve the existing timestamp index. A separate expiry field avoids
   // requiring collMod/dbAdmin privileges on an established production index.
   stage='security-indexes';

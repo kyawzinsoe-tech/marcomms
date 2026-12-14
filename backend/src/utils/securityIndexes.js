@@ -1,4 +1,3 @@
-const mongoose=require('mongoose');
 const models=()=>[require('../models/AdminSecurity'),require('../models/AuthAttempt'),require('../models/Session'),require('../models/AuditEvent')];
 async function initializeSecurityIndexes(){
  let stage='audit-collection';
@@ -11,7 +10,7 @@ async function initializeSecurityIndexes(){
   for(const Model of models())await Model.createIndexes();
   stage='audit-retention-backfill';
   const seconds=Math.max(30,Math.min(3650,Number(process.env.AUDIT_RETENTION_DAYS)||365))*86400;
-  await Audit.updateMany({expiresAt:{$exists:false}},[{$set:{expiresAt:{$add:[{$convert:{input:'$timestamp',to:'date',onError:new Date(),onNull:new Date()}},seconds*1000]}}}]);
+  await Audit.updateMany({expiresAt:{$exists:false}},[{$set:{expiresAt:{$add:[{$convert:{input:'$timestamp',to:'date',onError:new Date(),onNull:new Date()}},seconds*1000]}}}],{updatePipeline:true});
   stage='retained-admin';
   const retained=await require('../models/User').findOne({email:'kyawzin.soe@kbzbank.com',role:'super_admin'}).select('_id');
   if(!retained)throw new Error('Retained Super Admin is missing; refusing security rollout.');

@@ -32,7 +32,9 @@ test('security preflight preserves existing indexes without collMod privileges',
  mongoose.connection.db={command:async()=>assert.fail('must not require collMod')};
  mock.method(Audit,'createCollection',async()=>{});
  for(const Model of [Security,Attempt,Session,Audit])mock.method(Model,'createIndexes',async()=>calls.push(Model.modelName));
- mock.method(Audit,'updateMany',async(filter,pipeline)=>{assert.deepEqual(filter,{expiresAt:{$exists:false}});assert.ok(pipeline[0].$set.expiresAt.$add);});
+ mock.method(Audit,'updateMany',async(filter,pipeline,options)=>{assert.deepEqual(filter,{expiresAt:{$exists:false}});assert.ok(pipeline[0].$set.expiresAt.$add);assert.equal(options.updatePipeline,true);});
  mock.method(User,'findOne',()=>({select:async()=>({_id:'retained'})}));
  try{await require('../utils/securityIndexes').initializeSecurityIndexes();assert.ok(calls.includes('AdminSecurity'));}finally{mongoose.connection.db=originalDb;}
 });
+
+test('installed Mongoose accepts the explicit retention update pipeline',()=>{const Audit=require('../models/AuditEvent');assert.doesNotThrow(()=>Audit.updateMany({expiresAt:{$exists:false}},[{$set:{expiresAt:new Date()}}],{updatePipeline:true}));});

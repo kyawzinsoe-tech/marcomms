@@ -1,3 +1,5 @@
+const {strongPassword}=require('../utils/adminSecurity');
+const Session=require('../models/Session');
 const mongoose = require('mongoose');
 const User = require('../models/User');
 const { ROLES, PERMISSIONS, normalizeRole, canViewRole, canAssignRole, hasPermission } = require('../config/rbac');
@@ -66,6 +68,8 @@ exports.setProductionApprover = async (req, res, next) => {
     }
     user.productionApprover = enabled;
     await user.save();
+    // Permission or identity changes invalidate existing authority immediately.
+    await Session.updateMany({userId:user._id,status:'active'},{$set:{status:'revoked',revokedAt:new Date()}});
     logAuditEvent({
       actorId: req.user._id, actorRole: req.user.role, action: enabled ? 'PRODUCTION_APPROVER_ASSIGNED' : 'PRODUCTION_APPROVER_REMOVED',
       targetEntity: 'User', targetId: user._id, ip: req.ip, outcome: 'SUCCESS', metadata: { email: user.email }
@@ -88,8 +92,8 @@ exports.createUser = async (req, res, next) => {
       return res.status(400).json({ error: 'Name, email, and password are required.' });
     }
 
-    if (password.length < 6) {
-      return res.status(400).json({ error: 'Password must be at least 6 characters long.' });
+    if (!strongPassword(password)) {
+      return res.status(400).json({ error: 'Use a password with at least 12 characters and at most 72 UTF-8 bytes.' });
     }
 
     const cleanEmail = email.toLowerCase().trim();
@@ -116,6 +120,7 @@ exports.createUser = async (req, res, next) => {
       });
     }
 
+    if (['super_admin','admin'].includes(normalizeRole(role)) && requester.role!=='super_admin')return res.status(403).json({error:'Only Super Admin may provision Admin identities.'});
     const newUser = await User.create({
       name: name.trim(),
       email: cleanEmail,
@@ -179,7 +184,9 @@ exports.updateUser = async (req, res, next) => {
       return res.status(404).json({ error: 'User not found.' });
     }
 
+    if(req.body.canAssignDesignWork!==undefined && requester.role!=='super_admin')return res.status(403).json({error:'Only Super Admin can change assignment authority.'});
     const targetCurrentRole = normalizeRole(user.role);
+    if ((['super_admin','admin'].includes(targetCurrentRole) || ['super_admin','admin'].includes(role)) && requester.role!=='super_admin')return res.status(403).json({error:'Only Super Admin may manage Admin identities.'});
 
     // Check base edit permission for target's current role
     let editPerm;
@@ -235,10 +242,10 @@ exports.updateUser = async (req, res, next) => {
       }
     }
     if (password && typeof password === 'string' && password.trim().length > 0) {
-      if (password.trim().length < 6) {
-        return res.status(400).json({ error: 'Password must be at least 6 characters long.' });
+      if (!strongPassword(password)) {
+        return res.status(400).json({ error: 'Use a password with at least 12 characters and at most 72 UTF-8 bytes.' });
       }
-      user.password = password.trim();
+      user.password = password;
     }
     if (req.body.assignedMenus !== undefined) {
       if (requester.role !== 'super_admin') return res.status(403).json({error:'Only Super Admin can assign portal menus.'});
@@ -256,6 +263,8 @@ exports.updateUser = async (req, res, next) => {
     if(req.body.designApprovalRole!==undefined){user.designApprovalRole=req.body.designApprovalRole;logAuditEvent({actorId:requester._id,actorRole:requester.role,action:'DESIGN_APPROVER_UPDATED',targetEntity:'User',targetId:user._id,metadata:{role:user.designApprovalRole}});}
     if(req.body.canAssignDesignWork!==undefined){if(typeof req.body.canAssignDesignWork!=='boolean')return res.status(400).json({error:'Invalid design assignment permission.'});user.canAssignDesignWork=req.body.canAssignDesignWork;}
     await user.save();
+    // Permission or identity changes invalidate existing authority immediately.
+    await Session.updateMany({userId:user._id,status:'active'},{$set:{status:'revoked',revokedAt:new Date()}});
     if(req.body.canAssignDesignWork!==undefined)logAuditEvent({actorId:requester._id,actorRole:requester.role,action:'DESIGN_ASSIGNMENT_ACCESS_UPDATED',targetEntity:'User',targetId:user._id,metadata:{enabled:user.canAssignDesignWork}});
     if(req.body.assignedMenus !== undefined) logAuditEvent({actorId:requester._id,actorRole:requester.role,action:'PORTAL_MENUS_UPDATED',targetEntity:'User',targetId:user._id,ip:req.ip,metadata:{before:req.assignedMenusBefore,after:user.assignedMenus}});
     if (req.body.menuAccess !== undefined) logAuditEvent({actorId:requester._id,actorRole:requester.role,action:'MENU_ACCESS_UPDATED',targetEntity:'User',targetId:user._id,ip:req.ip,metadata:{before:req.menuAccessBefore,after:user.menuAccess}});
@@ -356,6 +365,8 @@ exports.deleteUser = async (req, res, next) => {
     }
 
     await User.findByIdAndDelete(user._id);
+    await Session.deleteMany({userId:user._id});
+    await require('../models/AdminSecurity').deleteOne({userId:user._id});
 
     logAuditEvent({
       actorId: requester?.id || requester?._id,

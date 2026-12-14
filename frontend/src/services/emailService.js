@@ -1,4 +1,5 @@
-import { getAuthToken } from './authService';
+import { secureFetch } from './secureFetch';
+import { hasSession } from './authService';
 import { handleApiResponse } from './api';
 
 /**
@@ -14,7 +15,7 @@ export async function sendEmailReminder(subscription, daysDiff) {
     throw new Error('Please configure an account or reminder email for this subscription first.');
   }
 
-  const token = getAuthToken();
+  const token = hasSession();
   if (!token) {
     throw new Error('Authentication required. Please sign in to dispatch reminder emails.');
   }
@@ -31,12 +32,10 @@ export async function sendEmailReminder(subscription, daysDiff) {
     subscriptionId: subscription.id || subscription._id || undefined
   };
 
-  const response = await fetch('/api/reminders/send', {
+  const response = await secureFetch('/api/reminders/send', {
     method: 'POST',
     headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`
-    },
+      'Content-Type': 'application/json'},
     body: JSON.stringify(payload)
   }).then(handleApiResponse);
 

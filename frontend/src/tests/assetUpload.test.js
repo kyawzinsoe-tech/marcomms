@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../services/authService', () => ({ getAuthToken: () => 'test-token' }));
+vi.mock('../services/authService', () => ({ hasSession: () => 'test-token' }));
 
 import { uploadBrandAsset } from '../services/assetService';
 import { formatErrorMessage } from '../components/common/formatErrorMessage';
@@ -23,7 +23,8 @@ describe('secure brand asset upload', () => {
 
     expect(requests).toHaveLength(2);
     expect(requests[1].url).toBe('/api/assets/asset-1/content');
-    expect(requests[1].options.headers.Authorization).toBe('Bearer test-token');
+    expect(requests[1].options.headers.get('authorization')).toBeNull();
+    expect(requests[1].options.credentials).toBe('same-origin');
     expect(requests[1].options.body).toBe(file);
   });
 

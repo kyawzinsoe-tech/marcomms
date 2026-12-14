@@ -1,3 +1,4 @@
+vi.mock('../services/secureFetch',()=>({authRequest:vi.fn().mockResolvedValue({authorized:true})}));
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { calculateDayDiff, formatMoney, formatNumber } from '../utils/formatters';
 import {
@@ -105,18 +106,18 @@ describe('Domain Workflow Integration Test Suite', () => {
   });
 
   describe('Workflow 4: Tabular Data to RFC-4180 CSV Export Serialization', () => {
-    it('triggers CSV generation for all domain models without throw or mutation', () => {
+    it('triggers CSV generation for all domain models without throw or mutation', async () => {
       const subs = [{ id: '1', product: 'ChatGPT, "Enterprise"', monthlyCost: 20 }];
       const tokens = [{ id: '1', month: '2026-08', tokensUsed: 5000 }];
       const suppliers = [{ id: '1', name: 'Apex Printing, Ltd.', categories: ['POSM'] }];
       const orders = [{ id: '1', orderNumber: 'PO-2026-001', totalCost: 500 }];
       const users = [{ id: '1', username: 'admin', email: 'admin@kbzbank.com', role: 'admin' }];
 
-      expect(() => exportSubscriptionsToCsv(subs, 'subs.csv')).not.toThrow();
-      expect(() => exportTokenEntriesToCsv(tokens, 'tokens.csv')).not.toThrow();
-      expect(() => exportSuppliersToCsv(suppliers, 'suppliers.csv')).not.toThrow();
-      expect(() => exportProductionOrdersToCsv(orders, 'orders.csv')).not.toThrow();
-      expect(() => exportUsersToCsv(users, 'users.csv')).not.toThrow();
+      await exportSubscriptionsToCsv(subs, 'subs.csv');
+      await exportTokenEntriesToCsv(tokens, 'tokens.csv');
+      await exportSuppliersToCsv(suppliers, 'suppliers.csv');
+      await exportProductionOrdersToCsv(orders, 'orders.csv');
+      await exportUsersToCsv(users, 'users.csv');
     });
   });
 

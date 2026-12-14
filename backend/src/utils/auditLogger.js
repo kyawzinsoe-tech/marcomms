@@ -10,7 +10,7 @@ function sanitizeMetadata(obj) {
   if (!obj || typeof obj !== 'object') return {};
   const cleaned = {};
   for (const [key, value] of Object.entries(obj)) {
-    if (REDACTED_KEYS.has(key.toLowerCase())) {
+    if (REDACTED_KEYS.has(key.toLowerCase()) || /password|otp|recovery|csrf|secret|token|email|publickey|pendingsecret|credential/i.test(key)) {
       cleaned[key] = '[REDACTED]';
     } else if (typeof value === 'object' && value !== null) {
       cleaned[key] = sanitizeMetadata(value);
@@ -55,7 +55,7 @@ function logAuditEvent(params) {
     const jsonString = JSON.stringify(logEntry);
     const AuditEvent = require('../models/AuditEvent');
     if (AuditEvent.db.readyState === 1) {
-      AuditEvent.create(logEntry).catch(error => console.error('[AUDIT_PERSIST_FAILED]', error.message));
+      AuditEvent.create(logEntry).catch(error => console.error('[AUDIT_PERSIST_FAILED]', error.name));
     }
 
     if (logEntry.outcome === 'FAILURE') {
@@ -66,7 +66,7 @@ function logAuditEvent(params) {
 
     return logEntry;
   } catch (err) {
-    console.error('[AUDIT_LOGGER_INTERNAL_ERROR]', err?.message);
+    console.error('[AUDIT_LOGGER_INTERNAL_ERROR]', err?.name);
     return null;
   }
 }

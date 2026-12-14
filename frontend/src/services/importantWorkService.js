@@ -1,12 +1,13 @@
-import { getAuthToken } from './authService';
+import { secureFetch } from './secureFetch';
+import { hasSession } from './authService';
 import { handleApiResponse } from './api';
 
 async function request(path = '', options = {}) {
-  const token = getAuthToken();
+  const token = hasSession();
   if (!token) throw new Error('Authentication required.');
-  const response = await fetch(`/api/important-work${path}`, {
+  const response = await secureFetch(`/api/important-work${path}`, {
     ...options,
-    headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), Authorization: `Bearer ${token}`, ...(options.headers || {}) }
+    headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}),  ...(options.headers || {}) }
   }).then(handleApiResponse);
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || 'Unable to process important work reminder.');
@@ -38,6 +39,8 @@ export const emailDesignBP=id=>request(`/${id}/email-bp`,{method:'POST'});
 export const checkAssignedDesigner=id=>request(`/${id}/designer-check`,{method:'POST',body:JSON.stringify({})});
 
 export const uploadWorkBrief=(id,file)=>request(`/${id}/brief`,{method:'PUT',body:file,headers:{'Content-Type':file.type,'X-File-Name':file.name}});
-export async function downloadWorkBrief(id){const res=await fetch(`/api/important-work/${id}/brief`,{headers:{Authorization:`Bearer ${getAuthToken()}`}}).then(handleApiResponse);if(!res.ok)throw Error('Unable to open this private brief.');const url=URL.createObjectURL(await res.blob());const a=document.createElement('a');a.href=url;a.download='Brief';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+export async function downloadWorkBrief(id){const res=await secureFetch(`/api/important-work/${id}/brief`,{headers:{}}).then(handleApiResponse);if(!res.ok)throw Error('Unable to open this private brief.');const url=URL.createObjectURL(await res.blob());const a=document.createElement('a');a.href=url;a.download='Brief';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 
 export const acceptProductionDesign=id=>request(`/${id}/accept-production`,{method:'POST'});
+
+export const sendPrintFiles=(id,printReadyUrl)=>request(`/${id}/send-print`,{method:'POST',body:JSON.stringify({printReadyUrl})});

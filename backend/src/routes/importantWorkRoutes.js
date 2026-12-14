@@ -17,6 +17,7 @@ router.delete('/contacts/:contactId',controller.deleteContact);
 router.post('/:id/submit-review',(req,res,next)=>{req.designSubmission=true;next();},controller.update);
 router.post('/:id/revision',controller.requestRevision);
 router.post('/:id/revised-check',controller.submitRevision);
+router.post('/:id/send-print',controller.sendPrint);
 router.post('/:id/accept-production',controller.acceptProduction);
 router.post('/:id/designer-check',controller.designerCheck);
 router.post('/:id/email-bp',controller.emailBP);

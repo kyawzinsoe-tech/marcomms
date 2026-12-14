@@ -40,8 +40,7 @@ describe('Email Reminder Service Suite', () => {
   it('dispatches reminder and returns success object on 200 response', async () => {
     localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({
       id: 'usr_1',
-      role: 'admin',
-      token: 'valid-jwt-token'
+      role: 'admin'
     }));
 
     const mockResponse = new Response(JSON.stringify({
@@ -78,8 +77,7 @@ describe('Email Reminder Service Suite', () => {
   it('formats status as Overdue when daysDiff is negative', async () => {
     localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({
       id: 'usr_1',
-      role: 'admin',
-      token: 'valid-jwt-token'
+      role: 'admin'
     }));
 
     const mockResponse = new Response(JSON.stringify({
@@ -108,8 +106,7 @@ describe('Email Reminder Service Suite', () => {
   it('throws server error message when backend returns non-ok response', async () => {
     localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({
       id: 'usr_1',
-      role: 'admin',
-      token: 'valid-jwt-token'
+      role: 'admin'
     }));
 
     const errorResponse = new Response(JSON.stringify({

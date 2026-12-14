@@ -22,9 +22,11 @@ async function connectDatabaseWithRetry() {
 }
 
 async function startServer() {
+  require('./utils/validateAuthConfig')();
   // Do not accept login or API requests until MongoDB is ready. With
   // bufferCommands disabled, serving requests earlier causes findOne() to fail.
   await connectDatabaseWithRetry();
+  await require('./utils/securityIndexes').initializeSecurityIndexes();
   await seedDatabase();
   await require('./services/creativeRoster').initialize();
   require('./services/backfillMonthlyPaySheet')().catch(error => console.warn('[Monthly report backfill]',error.name));

@@ -1,9 +1,13 @@
+import {authRequest} from '../services/secureFetch';
+import {acceptSession} from '../services/authService';
+import QRCode from 'qrcode';
 import React, { useState } from 'react';
 import { useAuth } from '../context/useAuth';
 import { Lock, Mail, ShieldAlert, ArrowRight, Loader2 } from 'lucide-react';
 
 export function LoginPage() {
   const { login } = useAuth();
+  const [stage,setStage]=useState(null),[code,setCode]=useState(''),[recovery,setRecovery]=useState(false),[setup,setSetup]=useState(null),[qr,setQr]=useState(''),[codes,setCodes]=useState([]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -15,7 +19,8 @@ export function LoginPage() {
     setIsLoading(true);
 
     try {
-      await login(email, password);
+      if(stage){const data=await authRequest(stage.enrollmentRequired?'mfa/enroll':'mfa/verify',recovery?{recoveryCode:code}:{code});if(data.recoveryCodes){setCodes(data.recoveryCodes);setPassword('');}else acceptSession(data);}
+      else {const data=await login(email,password);setPassword('');if(data.mfaRequired){setStage(data);if(data.enrollmentRequired){const s=await authRequest('mfa/setup');setSetup(s);setQr(await QRCode.toDataURL(s.uri));}}}
     } catch (err) {
       setError(err.message || 'Login failed. Please verify credentials.');
     } finally {
@@ -47,8 +52,8 @@ export function LoginPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="login-form">
-          <div className="form-group">
+        {codes.length>0?<div><h3>Save your recovery codes</h3><p>Shown once. Store offline. Each code works once.</p><pre>{codes.join('\n')}</pre><button onClick={async()=>{setCodes([]);const data=await authRequest('state',null,'GET');acceptSession(data);}}>I saved my codes · Continue</button></div>:<form onSubmit={handleSubmit} className="login-form">
+          {!stage&&<><div className="form-group">
             <label>Work Email</label>
             <div className="input-icon-wrap">
               <Mail size={16} className="input-icon" />
@@ -78,6 +83,12 @@ export function LoginPage() {
             </div>
           </div>
 
+          </>}
+          {stage&&<div><h3>{stage.enrollmentRequired?'Set up authenticator MFA':'Verify your sign-in'}</h3>
+          {setup&&<><p>Scan with your authenticator app, or enter the setup key manually.</p><img src={qr} alt="Authenticator enrollment QR code" /><p><code>{setup.secret}</code></p></>}
+          <label>{recovery?'One-time recovery code':'Authenticator code'}<input required autoComplete="one-time-code" value={code} onChange={e=>setCode(e.target.value)} /></label>
+          {!stage.enrollmentRequired&&<button type="button" onClick={()=>{setRecovery(!recovery);setCode('');}}>{recovery?'Use authenticator':'Use recovery code'}</button>}
+          <p>If you have lost both factors, contact an authorized Super Admin for identity-verified recovery.</p></div>}
           <button
             type="submit"
             className="btn btn-primary"
@@ -90,11 +101,11 @@ export function LoginPage() {
               </>
             ) : (
               <>
-                Sign In to Dashboard <ArrowRight size={16} />
+                {stage?'Verify and continue':'Sign In to Dashboard'} <ArrowRight size={16} />
               </>
             )}
           </button>
-        </form>
+        </form>}
       </div>
     </div>
   );

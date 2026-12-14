@@ -312,7 +312,7 @@ exports.createProductionOrder = async (req, res, next) => {
       itemCategory: String(itemCategory || '').trim().slice(0, 120),
       itemType: String(itemType || '').trim().slice(0, 120),
       supplierDriveUrl: supplierExists.driveUrl || '',
-      printFileUrl: sourceWork?sourceWork.designDriveUrl:String(printFileUrl || '').trim(),
+      printFileUrl: sourceWork?(sourceWork.printReadyUrl||sourceWork.designDriveUrl):String(printFileUrl || '').trim(),
       specification: (specification || '').trim(),
       quantity: qty,
       remainingQuantity: Math.max(0, Number(remainingQuantity || 0)),
@@ -322,7 +322,7 @@ exports.createProductionOrder = async (req, res, next) => {
       deliveryDeadline: (deliveryDeadline || '').trim(),
       status: 'Draft',
       workflowStep: sourceWork?'quotations':'artwork',
-      workflowHistory: [{step:'artwork',action:sourceWork?'COMPLETED':'CREATED',actor:req.user._id,actorName:req.user.name,actorRole:req.user.role,note:sourceWork?'Final design approved in Important Work':'',evidenceUrl:sourceWork?.designDriveUrl||''}],
+      workflowHistory: [{step:'artwork',action:sourceWork?'COMPLETED':'CREATED',actor:req.user._id,actorName:req.user.name,actorRole:req.user.role,note:sourceWork?'Final design approved in Important Work':'',evidenceUrl:sourceWork?.printReadyUrl||sourceWork?.designDriveUrl||''}],
       notes: (notes || '').trim(),
       createdBy: req.user._id
     });

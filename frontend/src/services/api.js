@@ -1,5 +1,6 @@
+import { secureFetch } from './secureFetch';
 import {canOpenMenu} from '../utils/menuAccess';
-import { getAuthToken, getCurrentUser } from './authService';
+import { hasSession, getCurrentUser } from './authService';
 import { fetchWithRetry } from '../utils/fetchWithRetry';
 
 const STORAGE_KEY = 'creativeHubDashboardV3';
@@ -117,7 +118,7 @@ export function handleApiResponse(response) {
 }
 
 export async function fetchDashboardData() {
-  const token = getAuthToken();
+  const token = hasSession();
   const profile = getCurrentUser();
   const mask = value => ({...value,subscriptions:canOpenMenu(profile,'subscriptions') ? value.subscriptions : canOpenMenu(profile,'alerts') ? (value.subscriptions || []).map(({id,product,tool,status,expiry,alertDays,email,reminderEmail,archived})=>({id,product,tool,status,expiry,alertDays,email,reminderEmail,archived})) : canOpenMenu(profile,'tokens') ? (value.subscriptions || []).map(({id,product,tool,initialTokens,archived})=>({id,product,tool,initialTokens,archived})) : [],tokenEntries:canOpenMenu(profile,'tokens') ? value.tokenEntries : []});
 
@@ -126,10 +127,10 @@ export async function fetchDashboardData() {
     try {
       const [subRes, tokRes] = await Promise.all([
         (['subscriptions','alerts','tokens'].some(menu=>canOpenMenu(profile,menu)) ? fetchWithRetry(canOpenMenu(profile,'subscriptions') ? '/api/subscriptions' : '/api/navigation-data?for='+ (canOpenMenu(profile,'alerts') ? 'alerts' : 'tokens'), {
-          headers: { Authorization: `Bearer ${token}` }
+          headers: { }
         }).then(handleApiResponse) : Promise.resolve({ok:true,json:async()=>({subscriptions:[]})})),
         (canOpenMenu(profile,'tokens') ? fetchWithRetry('/api/tokens', {
-          headers: { Authorization: `Bearer ${token}` }
+          headers: { }
         }).then(handleApiResponse) : Promise.resolve({ok:true,json:async()=>({tokenEntries:[]})}))
       ]);
 
@@ -174,9 +175,9 @@ export async function fetchDashboardData() {
 }
 
 export async function fetchExecutiveSummary() {
-  const token = getAuthToken();
+  const token = hasSession();
   if (!token) throw new Error('Authentication required.');
-  const response = await fetchWithRetry('/api/dashboard/summary', { headers: { Authorization: `Bearer ${token}` } }).then(handleApiResponse);
+  const response = await fetchWithRetry('/api/dashboard/summary', { headers: { } }).then(handleApiResponse);
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || 'Unable to load live executive metrics.');
   return data;
@@ -187,14 +188,12 @@ export async function saveDashboardData(data) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
 
     // Also sync to Backend API if user is authenticated
-    const token = getAuthToken();
+    const token = hasSession();
     if (token) {
-      fetch('/api/backup/import', {
+      secureFetch('/api/backup/import', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
+          'Content-Type': 'application/json'},
         // Subscription records use dedicated endpoints so encrypted credentials and
         // private invoice metadata can never be overwritten by a dashboard snapshot.
         body: JSON.stringify({ ...data, subscriptions: undefined })
@@ -209,11 +208,11 @@ export async function saveDashboardData(data) {
 }
 
 async function authenticatedJson(url, options = {}) {
-  const token = getAuthToken();
+  const token = hasSession();
   if (!token) throw new Error('Authentication required.');
-  const response = await fetch(url, {
+  const response = await secureFetch(url, {
     ...options,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...(options.headers || {}) }
+    headers: { 'Content-Type': 'application/json',  ...(options.headers || {}) }
   }).then(handleApiResponse);
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || 'The request could not be completed.');
@@ -247,7 +246,7 @@ export async function uploadSubscriptionInvoice(subscriptionId, file, onProgress
     body: JSON.stringify({ originalName: file.name, mimeType: file.type, fileSize: file.size })
   });
   onProgress('uploading');
-  const upload = await fetch(setup.uploadUrl, {
+  const upload = await secureFetch(setup.uploadUrl, {
     method: 'PUT',
     headers: { 'Content-Type': file.type, 'x-amz-server-side-encryption': 'AES256', 'x-amz-meta-purpose': 'subscription-invoice' },
     body: file

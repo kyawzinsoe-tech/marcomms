@@ -1,3 +1,4 @@
+import { secureFetch } from '../services/secureFetch';
 /**
  * Lightweight exponential backoff fetch wrapper for idempotent GET operations.
  * Retries only transient network errors or gateway 502/503/504 status codes.
@@ -8,7 +9,7 @@ export async function fetchWithRetry(url, options = {}, maxRetries = 2, delayMs 
 
   while (attempt <= maxRetries) {
     try {
-      const response = await fetch(url, options);
+      const response = await secureFetch(url, options);
 
       // Return immediately on success or client-side errors (400, 401, 403, 404, 422)
       if (response.ok || (response.status >= 400 && response.status < 500)) {

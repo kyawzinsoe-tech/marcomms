@@ -1,4 +1,3 @@
-const crypto = require('crypto');
 const mongoose = require('mongoose');
 const Session = require('../models/Session');
 const User = require('../models/User');
@@ -46,12 +45,7 @@ exports.getSessions = async (req, res, next) => {
     );
 
     // Current token hash
-    let currentTokenHash = null;
-    const authHeader = req.headers.authorization;
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      const token = authHeader.split(' ')[1];
-      currentTokenHash = crypto.createHash('sha256').update(token).digest('hex');
-    }
+    const currentTokenHash = req.session?.tokenHash;
 
     const filter = { status: 'active' };
     if (!isSuperAdmin) {
@@ -130,6 +124,7 @@ exports.revokeSession = async (req, res, next) => {
       return res.status(403).json({ error: 'Access denied. You can only revoke your own active sessions.' });
     }
 
+    require('../utils/auditLogger').logAuditEvent({actorId:req.user._id,actorRole:req.user.role,action:'SESSION_REVOKED',targetEntity:'Session',targetId:session._id});
     session.status = 'revoked';
     session.revokedAt = new Date();
     session.revokedBy = req.user._id;
@@ -160,6 +155,7 @@ exports.revokeAllUserSessions = async (req, res, next) => {
       { status: 'revoked', revokedAt: new Date(), revokedBy: req.user._id }
     );
 
+    require('../utils/auditLogger').logAuditEvent({actorId:req.user._id,actorRole:req.user.role,action:'USER_SESSIONS_REVOKED',targetEntity:'User',targetId:req.params.userId});
     res.status(200).json({
       message: `Terminated ${result.modifiedCount} active session(s) for user.`,
       userId: req.params.userId,

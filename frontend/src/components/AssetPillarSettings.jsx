@@ -1,6 +1,7 @@
+import { secureFetch } from '../services/secureFetch';
 import React,{useState} from 'react';
-import {getAuthToken} from '../services/authService';
-export async function pillarApi(path='',method='GET',body){const response=await fetch('/api/asset-pillars'+path,{method,headers:{Authorization:`Bearer ${getAuthToken()}`,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Unable to update asset menus.');return data;}
+import {hasSession} from '../services/authService';
+export async function pillarApi(path='',method='GET',body){const response=await secureFetch('/api/asset-pillars'+path,{method,headers:{'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Unable to update asset menus.');return data;}
 const roles=[['admin','Administrator'],['head_brand','Head of Brand'],['bank_design','KBZ Bank Marketing'],['pay_design','KBZPay Marketing'],['comms_design','Communication Team'],['procurement_officer','Procurement & Merchandising Officer'],['viewer','Viewer']];
 export function AssetPillarSettings({pillars=[],onRefresh,previewAction,onOpen}){
  const [editing,setEditing]=useState(null),[label,setLabel]=useState(''),[viewRoles,setViewRoles]=useState([]),[writeRoles,setWriteRoles]=useState([]),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[confirmation,setConfirmation]=useState(null),[mergeTarget,setMergeTarget]=useState('');

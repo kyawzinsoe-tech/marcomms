@@ -40,7 +40,7 @@ describe('Security Audit Logger Suite', () => {
 
     assert.strictEqual(sanitized.password, '[REDACTED]');
     assert.strictEqual(sanitized.token, '[REDACTED]');
-    assert.strictEqual(sanitized.email, 'user@kbzbank.com');
+    assert.strictEqual(sanitized.email, '[REDACTED]');
     assert.strictEqual(sanitized.nested.authorization, '[REDACTED]');
     assert.strictEqual(sanitized.nested.role, 'admin');
   });

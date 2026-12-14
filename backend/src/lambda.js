@@ -6,8 +6,10 @@ const connectDB = require('./config/db');
 let serverlessExpressInstance = null;
 
 async function setup(event, context) {
+  require('./utils/validateAuthConfig')();
   // Ensure DB connection is established
   await connectDB();
+  await require('./utils/securityIndexes').initializeSecurityIndexes();
 
   await require('./services/creativeRoster').initialize();
 

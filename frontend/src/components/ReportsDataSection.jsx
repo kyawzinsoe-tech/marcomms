@@ -1,3 +1,4 @@
+import { secureFetch } from '../services/secureFetch';
 import {canViewCreativeWorkspace,CreativeWorkspace} from './CreativeWorkspace';
 import React, { useState, useEffect, useRef } from 'react';
 import {
@@ -21,7 +22,7 @@ import { formatMoney, formatNumber, formatMonthName } from '../utils/formatters'
 import { fetchSuppliers } from '../services/supplierService';
 import { fetchProductionOrders } from '../services/productionOrderService';
 import { fetchAssets } from '../services/assetService';
-import { getAuthToken } from '../services/authService';
+import { hasSession } from '../services/authService';
 import { ErrorDialog } from './common/ErrorDialog';
 import { fetchMonthlyProjectReports, importMonthlyProjectReport, importMonthlyGoogleSheet, deleteMonthlyProjectReport } from '../services/monthlyProjectReportService';
 
@@ -237,13 +238,13 @@ export function ReportsDataSection({
 
   const handleExportFullSystem = async () => {
     setIsExporting(true);
-    const token = getAuthToken();
+    const token = hasSession();
 
     try {
       // 1. Try authoritative backend full export
       if (token) {
-        const res = await fetch('/api/backup/export', {
-          headers: { Authorization: `Bearer ${token}` }
+        const res = await secureFetch('/api/backup/export', {
+          headers: { }
         });
         if (res.ok) {
           const data = await res.json();

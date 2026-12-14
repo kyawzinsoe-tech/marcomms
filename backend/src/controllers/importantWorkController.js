@@ -111,7 +111,7 @@ exports.approve = async(req,res,next)=>{try{
  if(!slot)return res.status(403).json({error:'Creative Head or Art Director approval is required.'});
  item.designApprovals=[{slot,actor:req.user._id,name:req.user.name,email,at:new Date()}];
  item.history.push({action:'DESIGN_APPROVAL',actor:req.user._id,actorName:req.user.name,actorEmail:email,designDriveUrl:item.designDriveUrl,note:slot});
- item.approvalStatus='Approved';item.process='Approved';item.approvedBy=req.user._id;item.approvedAt=new Date();if(item.designType==='Print'){item.handoffTo=item.printDestination==='Supplier'?'Supplier':'Production';item.recipientName=item.printDestination==='Supplier'?item.supplierName:item.merchandisingEmail;item.handedOffAt=new Date();item.status='Waiting';item.history.push({action:'READY_FOR_PRODUCTION',actor:req.user._id,actorName:req.user.name,note:item.merchandisingEmail});}if(item.designType==='Social'){item.status='Completed';}item.revisionSubmittedAt=undefined;item.history.push({action:'FINAL_APPROVED',actor:req.user._id,actorName:req.user.name});await item.save();res.json({item:visibleWork(item,req.user)});
+ item.approvalStatus='Approved';item.process='Approved';item.approvedBy=req.user._id;item.approvedAt=new Date();if(item.designType==='Print'){item.status='Waiting';}if(item.designType==='Social'){item.status='Completed';}item.revisionSubmittedAt=undefined;item.history.push({action:'FINAL_APPROVED',actor:req.user._id,actorName:req.user.name});await item.save();res.json({item:visibleWork(item,req.user)});
 }catch(e){next(e)}};
 exports.teams=async(req,res,next)=>{try{const doc=await DesignTeams.findById('design-teams');res.json({groups:await roster.groups()});}catch(e){next(e)}};
 exports.saveTeams=async(req,res)=>res.status(405).json({error:'Use member Add / Edit / Delete actions.'});
@@ -196,4 +196,16 @@ exports.acceptProduction=async(req,res,next)=>{try{
  if(item.merchandisingEmail!==String(req.user.email||'').toLowerCase())return res.status(403).json({error:'Only the assigned Merchandising member can accept this project.'});
  if(item.approvalStatus!=='Approved'||item.handoffTo!=='Production'||item.designType!=='Print')return res.status(409).json({error:'This print design is not ready for Production.'});
  if(!item.productionAcceptedAt){item.productionAcceptedAt=new Date();item.productionAcceptedBy=req.user._id;item.history.push({action:'PRODUCTION_ACCEPTED',actor:req.user._id,actorName:req.user.name,actorEmail:req.user.email});await item.save();}res.json({item:visibleWork(item,req.user)});
+}catch(e){next(e)}};
+
+exports.sendPrint=async(req,res,next)=>{try{
+ if(!mongoose.Types.ObjectId.isValid(req.params.id))return res.status(400).json({error:'Invalid work ID.'});
+ const item=await ImportantWork.findById(req.params.id);if(!item)return res.status(404).json({error:'Project not found.'});
+ if(!canReview(req.user)&&item.designerEmail!==String(req.user.email||'').toLowerCase())return res.status(403).json({error:'Only the assigned Designer, Creative Head or Art Director can send print files.'});
+ if(item.designType!=='Print'||item.approvalStatus!=='Approved'||item.handoffTo)return res.status(409).json({error:'Approve the print design before sending. Already sent projects cannot be sent again.'});
+ const url=safeText(req.body.printReadyUrl,2000);let parsed;try{parsed=new URL(url)}catch{}
+ if(!parsed||parsed.protocol!=='https:'||!['drive.google.com','docs.google.com'].includes(parsed.hostname)||parsed.username||parsed.password)return res.status(400).json({error:'Enter the full Print-ready Google Drive file or folder link.'});
+ if(item.printDestination==='Supplier'?!item.supplierName:!item.merchandisingEmail)return res.status(400).json({error:'Select the Merchandiser or external supplier before sending.'});
+ item.printReadyUrl=url;item.handoffTo=item.printDestination==='Supplier'?'Supplier':'Production';item.recipientName=item.printDestination==='Supplier'?item.supplierName:item.merchandisingEmail;item.handedOffAt=new Date();item.updatedBy=req.user._id;
+ item.history.push({action:'PRINT_FILES_SENT',actor:req.user._id,actorName:req.user.name,actorEmail:req.user.email,designDriveUrl:url,note:item.recipientName});await item.save();res.json({item:visibleWork(item,req.user)});
 }catch(e){next(e)}};

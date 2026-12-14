@@ -1,3 +1,4 @@
+import {authRequest} from '../services/secureFetch';
 const unitLabel = value => ({Bank: 'KBZ Bank', Pay: 'KBZPay'})[value] || value;
 const specification = item => [...new Set(['specification', 'mainData', 'description'].map(key => item.details?.[key]?.trim()).filter(Boolean))].join(' · ');
 const dateText = value => {
@@ -25,6 +26,7 @@ export function propertyExcelData(table) {
 }
 
 export async function exportPropertiesExcel(table) {
+  await authRequest('exports',{scope:'properties',format:'xlsx'});
   const {default: writeExcelFile} = await import('write-excel-file/browser');
   await writeExcelFile(propertyExcelData(table), {
     sheet: 'Properties', columns: table.headers.map(header => ({width: ['Product Name', 'Specification', 'Note'].includes(header) ? 40 : header === 'No.' ? 9 : 22}))
@@ -38,7 +40,8 @@ export function propertyPrintHtml(table, scope) {
     </style></head><body><h1>Marcomms Properties List</h1><p>${escapeHtml(scope)} · ${table.rows.length} records · Exported ${escapeHtml(new Date().toLocaleDateString())}</p><table><thead><tr>${table.headers.map(header=>`<th>${escapeHtml(header)}</th>`).join('')}</tr></thead><tbody>${table.rows.map(row=>`<tr>${row.map(value=>`<td>${escapeHtml(value)}</td>`).join('')}</tr>`).join('')}</tbody></table></body></html>`;
 }
 
-export function printPropertiesPdf(table, scope) {
+export async function printPropertiesPdf(table, scope) {
+  try{await authRequest('exports',{scope:'properties',format:'pdf'});}catch(error){window.dispatchEvent(new CustomEvent('marcomms:security-error',{detail:error.message}));return;}
   document.getElementById('property-export-frame')?.remove();
   const frame = document.createElement('iframe');
   frame.id = 'property-export-frame';

@@ -1,145 +1,69 @@
-const crypto = require('crypto');
-const jwt = require('jsonwebtoken');
-const User = require('../models/User');
-const Session = require('../models/Session');
-
-function generateToken(id) {
-  if (!process.env.JWT_SECRET) {
-    throw new Error('JWT_SECRET is not configured on the server.');
-  }
-  return jwt.sign({ id }, process.env.JWT_SECRET, {
-    expiresIn: process.env.JWT_EXPIRES_IN || '7d'
-  });
+const crypto=require('crypto');
+const bcrypt=require('bcryptjs');
+const User=require('../models/User');
+const Session=require('../models/Session');
+const Security=require('../models/AdminSecurity');
+const S=require('../utils/adminSecurity');
+const {logAuditEvent}=require('../utils/auditLogger');
+const dummyHash=bcrypt.hash(crypto.randomBytes(32).toString('hex'),12);
+const secretFields='+secret +pendingSecret +recoveryHashes +passkeys';
+const audit=(req,action,outcome='SUCCESS')=>logAuditEvent({actorId:req.user?._id,actorRole:req.user?.role,action,outcome,targetEntity:'Authentication'});
+const publicUser=u=>({id:String(u._id),name:u.name,email:u.email,role:u.role,avatar:u.avatar,department:u.department,jobLevel:u.jobLevel,menuAccess:u.menuAccess,assignedMenus:u.assignedMenus,canAssignDesignWork:u.canAssignDesignWork,designApprovalRole:u.designApprovalRole,productionApprover:u.productionApprover});
+async function issue(req,res,user,complete,mfa=false){
+ if(req.session)await Session.updateOne({_id:req.session._id},{$set:{status:'revoked',revokedAt:new Date()}});
+ const token=S.random(),csrf=S.digest(`csrf:${token}`),ttl=complete?8*3600000:10*60000;
+ await Session.create({userId:user._id,tokenHash:S.digest(token),authVersion:2,phase:complete?'complete':'pending',mfaVerifiedAt:mfa?new Date():undefined,csrfHash:S.digest(csrf),expiresAt:new Date(Date.now()+ttl),lastSeenAt:new Date(),userAgent:String(req.get('user-agent')||'Browser').slice(0,200),deviceId:S.digest(String(req.get('x-device-id')||S.random()))});
+ S.setCookie(res,token,ttl);return csrf;
 }
-
-function formatUserAgent(uaString) {
-  if (!uaString) return 'Web Browser';
-  let browser = 'Browser';
-  let os = 'Unknown OS';
-
-  if (uaString.includes('Edg/')) browser = 'Edge';
-  else if (uaString.includes('Chrome/')) browser = 'Chrome';
-  else if (uaString.includes('Safari/') && !uaString.includes('Chrome/')) browser = 'Safari';
-  else if (uaString.includes('Firefox/')) browser = 'Firefox';
-
-  if (uaString.includes('Mac OS') || uaString.includes('Macintosh')) os = 'macOS';
-  else if (uaString.includes('Windows')) os = 'Windows';
-  else if (uaString.includes('iPhone')) os = 'iOS';
-  else if (uaString.includes('iPad')) os = 'iPadOS';
-  else if (uaString.includes('Android')) os = 'Android';
-  else if (uaString.includes('Linux')) os = 'Linux';
-
-  return `${browser} on ${os}`;
+const fail=(res)=>res.status(401).json({error:'Unable to verify sign-in details.'});
+const wrap=fn=>async(req,res,next)=>{try{await fn(req,res);}catch(e){next(e);}};
+exports.login=wrap(async(req,res)=>{
+ const {email,password}=req.body;
+ if(typeof email!=='string'||typeof password!=='string'||email.length>254||Buffer.byteLength(password)>72)return fail(res);
+ const user=await User.findOne({email:email.trim().toLowerCase()}).select('+password');
+ // Dummy work avoids an obvious missing-account timing distinction.
+ const match=await bcrypt.compare(password,user?.password || await dummyHash);
+ if(!user||!match||(S.privileged(user)&&!S.strongPassword(password))){audit(req,'SIGN_IN_FAILED','FAILURE');return fail(res);}
+ req.user=user;
+ const security=await Security.findOne({userId:user._id});
+ const needsMfa=S.privileged(user)||security?.enabled;
+ const csrfToken=await issue(req,res,user,!needsMfa);
+ audit(req,'PASSWORD_VERIFIED');
+ res.json(needsMfa?{mfaRequired:true,enrollmentRequired:!security?.enabled,csrfToken}:{user:publicUser(user),csrfToken});
+});
+exports.getMe=wrap(async(req,res)=>{res.json({user:publicUser(req.user)});});
+exports.state=wrap(async(req,res)=>{
+ const csrfToken=S.digest(`csrf:${S.tokenFrom(req)}`);
+ const security=await Security.findOne({userId:req.user._id});
+ res.json({csrfToken,mfaRequired:req.session.phase!=='complete'||(S.privileged(req.user)&&!req.session.mfaVerifiedAt),enrollmentRequired:!security?.enabled,...(req.session.phase==='complete'&&(!S.privileged(req.user)||req.session.mfaVerifiedAt)?{user:publicUser(req.user)}:{})});
+});
+exports.logout=wrap(async(req,res)=>{await Session.updateOne({_id:req.session._id},{$set:{status:'revoked',revokedAt:new Date()}});S.setCookie(res,'',0);audit(req,'SIGNED_OUT');res.json({message:'Signed out.'});});
+exports.setup=wrap(async(req,res)=>{
+ const existing=await Security.findOne({userId:req.user._id});
+ if(existing?.enabled)return res.status(409).json({error:'Authenticator already enrolled.'});
+ const secret=crypto.randomBytes(20);const OTPAuth=require('otpauth');const base32=new OTPAuth.Secret({buffer:secret}).base32;
+ await Security.findOneAndUpdate({userId:req.user._id},{$set:{pendingSecret:S.encrypt(base32),pendingExpires:new Date(Date.now()+600000)}},{upsert:true});
+ audit(req,'MFA_ENROLLMENT_STARTED');res.json({secret:base32,uri:S.totp(base32,req.user.email).toString()});
+});
+exports.enroll=wrap(async(req,res)=>{
+ const security=await Security.findOne({userId:req.user._id}).select(secretFields);
+ if(!security||security.enabled||!security.pendingSecret||security.pendingExpires<Date.now())return fail(res);
+ const step=S.validStep(S.decrypt(security.pendingSecret),req.body.code);
+ if(step===null)return fail(res);
+ const recovery=S.recoveryCodes();
+ const result=await Security.updateOne({_id:security._id,enabled:false,pendingSecret:security.pendingSecret},{$set:{enabled:true,secret:security.pendingSecret,lastStep:step,recoveryHashes:recovery.hashes},$unset:{pendingSecret:1,pendingExpires:1}});
+ if(!result.modifiedCount)return fail(res);
+ const csrfToken=await issue(req,res,req.user,true,true);audit(req,'MFA_ENROLLED');res.json({user:publicUser(req.user),csrfToken,recoveryCodes:recovery.codes});
+});
+async function consumeFactor(req){
+ const security=await Security.findOne({userId:req.user._id,enabled:true}).select(secretFields);if(!security)return false;
+ if(req.body.recoveryCode){const value=String(req.body.recoveryCode);if(!/^[a-f0-9]{32}$/.test(value))return false;const hash=S.digest(value);const result=await Security.updateOne({_id:security._id,recoveryHashes:hash},{$pull:{recoveryHashes:hash}});if(result.modifiedCount){audit(req,'RECOVERY_CODE_USED');return true;}return false;}
+ const step=S.validStep(S.decrypt(security.secret),req.body.code,security.lastStep);
+ if(step===null)return false;
+ const result=await Security.updateOne({_id:security._id,lastStep:security.lastStep},{$set:{lastStep:step}});return !!result.modifiedCount;
 }
-
-function hashDeviceId(value) {
-  const clean = String(value || '').trim().slice(0, 200);
-  return clean ? crypto.createHash('sha256').update(clean).digest('hex') : undefined;
-}
-
-// POST /api/auth/login
-exports.login = async (req, res, next) => {
-  try {
-    const { email, password } = req.body;
-
-    if (!email || !password) {
-      return res.status(400).json({ error: 'Please provide both email and password.' });
-    }
-
-    const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
-
-    if (!user || !(await user.comparePassword(password))) {
-      return res.status(401).json({ error: 'Invalid email or password.' });
-    }
-
-    const token = generateToken(user._id);
-    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
-    const userAgent = formatUserAgent(req.headers['user-agent']);
-    const deviceId = hashDeviceId(req.headers['x-device-id']);
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-
-    // A token without a persisted session could not be revoked reliably.
-    // Fail closed instead of issuing an untracked authentication token.
-    await Session.create({
-      userId: user._id,
-      tokenHash,
-      userAgent,
-      deviceId,
-      status: 'active',
-      lastSeenAt: new Date(),
-      expiresAt
-    });
-
-    res.status(200).json({
-      token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        department: user.department || '',
-        jobLevel: user.jobLevel || '',
-        menuAccess: user.menuAccess || [], assignedMenus:user.assignedMenus ?? null,
-        canAssignDesignWork: Boolean(user.canAssignDesignWork), designApprovalRole:user.designApprovalRole??null,
-        productionApprover: Boolean(user.productionApprover),
-        avatar: user.avatar,
-        createdAt: user.createdAt
-      }
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// POST /api/auth/logout
-exports.logout = async (req, res, next) => {
-  try {
-    const authHeader = req.headers.authorization;
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      const token = authHeader.split(' ')[1];
-      const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
-      await Session.updateMany(
-        { tokenHash, status: 'active' },
-        { status: 'revoked', revokedAt: new Date(), revokedBy: req.user?._id }
-      );
-    }
-
-    res.status(200).json({ message: 'Session terminated successfully.' });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// GET /api/auth/me
-exports.getMe = async (req, res, next) => {
-  try {
-    // Touch lastSeenAt on active session
-    const authHeader = req.headers.authorization;
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      const token = authHeader.split(' ')[1];
-      const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
-      await Session.updateOne(
-        { tokenHash, status: 'active' },
-        { lastSeenAt: new Date() }
-      ).catch(() => {});
-    }
-
-    res.status(200).json({
-      user: {
-        id: req.user._id,
-        name: req.user.name,
-        email: req.user.email,
-        role: req.user.role,
-        department: req.user.department || '',
-        jobLevel: req.user.jobLevel || '',
-        menuAccess: req.user.menuAccess || [], assignedMenus:req.user.assignedMenus ?? null,
-        canAssignDesignWork: Boolean(req.user.canAssignDesignWork), designApprovalRole:req.user.designApprovalRole??null,
-        productionApprover: Boolean(req.user.productionApprover),
-        avatar: req.user.avatar,
-        createdAt: req.user.createdAt
-      }
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+exports.verify=wrap(async(req,res)=>{if(!await consumeFactor(req)){audit(req,'MFA_FAILED','FAILURE');return fail(res);}const csrfToken=await issue(req,res,req.user,true,true);audit(req,'SIGN_IN_COMPLETED');res.json({user:publicUser(req.user),csrfToken});});
+exports.recovery=wrap(async(req,res)=>{if(!await consumeFactor(req))return fail(res);const recovery=S.recoveryCodes();await Security.updateOne({userId:req.user._id},{$set:{recoveryHashes:recovery.hashes}});audit(req,'RECOVERY_CODES_REPLACED');res.json({recoveryCodes:recovery.codes});});
+exports.security=wrap(async(req,res)=>{const security=await Security.findOne({userId:req.user._id}).select('+passkeys');const sessions=await Session.find({userId:req.user._id,status:'active',expiresAt:{$gt:new Date()}}).select('_id userAgent createdAt lastSeenAt expiresAt');res.json({enabled:!!security?.enabled,passkeys:(security?.passkeys||[]).map(p=>({id:p.id})),sessions:sessions.map(s=>({id:s._id,device:s.userAgent,lastSeenAt:s.lastSeenAt,expiresAt:s.expiresAt,isCurrent:String(s._id)===String(req.session._id)})),passkeysAvailable:!!process.env.WEBAUTHN_RP_ID,retentionDays:Number(process.env.AUDIT_RETENTION_DAYS||365)});});
+exports.revokeOwn=wrap(async(req,res)=>{const result=await Session.updateOne({_id:req.params.id,userId:req.user._id},{$set:{status:'revoked',revokedAt:new Date()}});audit(req,'SESSION_REVOKED');res.json({revoked:!!result.modifiedCount});});
+exports.consumeFactor=consumeFactor;exports.issue=issue;exports.publicUser=publicUser;

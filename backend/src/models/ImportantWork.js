@@ -13,6 +13,7 @@ const importantWorkSchema = new mongoose.Schema({
   merchandisingEmail: {type:String,default:'',lowercase:true},
   designType: { type: String, enum: ['Social', 'Print', 'Video & Photography', 'Other'], default: 'Print' },
   designDriveUrl: { type: String, default: '', maxlength: 2000 },
+  printReadyUrl: {type:String,default:'',maxlength:2000},
   printDestination:{type:String,enum:['Production','Supplier'],default:'Production'},
   supplierName:{type:String,default:'',maxlength:160},
   revisionNote:{type:String,default:'',maxlength:2000},

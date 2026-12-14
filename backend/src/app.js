@@ -23,6 +23,7 @@ const monthlyProjectReportRoutes = require('./routes/monthlyProjectReportRoutes'
 
 const app = express();
 app.set('trust proxy', 1);
+app.disable('x-powered-by');
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || 'http://localhost:5173')
   .split(',').map((value) => value.trim()).filter(Boolean);
 
@@ -34,7 +35,8 @@ app.use((req, res, next) => cors({
     return callback(new Error('Origin is not allowed by CORS policy.'));
   },
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-File-Name']
+  credentials: true,
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-File-Name', 'X-Device-ID', 'X-CSRF-Token']
 })(req, res, next));
 app.use((req, res, next) => {
   if (!req.path.startsWith('/api') && req.path !== '/health') return next();
@@ -45,6 +47,7 @@ app.use((req, res, next) => {
   res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
   next();
 });
+app.use('/api/auth', express.json({limit:'16kb'}));
 app.use(express.json({ limit: '16mb' }));
 app.use(express.urlencoded({ extended: true }));
 
@@ -62,8 +65,14 @@ app.get(['/health', '/api/health'], (req, res) => {
   res.status(200).json({ status: 'healthy', service: 'KBZ Marcomms API', time: new Date().toISOString() });
 });
 
+// Every mutation validates browser origin; authenticated mutations also require session-bound CSRF.
+app.use('/api', require('./middleware/authSecurity').originGuard);
 // API Routes
 app.use('/api/auth', authRoutes);
+app.use('/api', require('./middleware/authMiddleware').protect);
+app.use('/api', (req,res,next)=>{
+ res.on('finish',()=>{if(res.statusCode<400 && (req.method==='DELETE'||/export|reset|import/.test(req.path)))require('./utils/auditLogger').logAuditEvent({actorId:req.user._id,actorRole:req.user.role,action:req.method==='DELETE'?'RECORD_DELETED':'SENSITIVE_DATA_OPERATION',targetEntity:String(req.path).split('/')[1]});});next();
+});
 app.use('/api/portal-menus', require('./routes/portalMenuRoutes'));
 app.use('/api/navigation-data', require('./routes/navigationDataRoutes'));
 app.use('/api/users', userRoutes);

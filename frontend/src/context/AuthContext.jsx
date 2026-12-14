@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { getCurrentUser, loginUser, logoutUser, touchActiveSession } from '../services/authService';
+import { loginUser, logoutUser, touchActiveSession } from '../services/authService';
 import { ROLES, normalizeRole, hasPermission } from '../config/rbac';
 import { AuthContext } from './authContextValue';
 
@@ -8,12 +8,7 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const existing = getCurrentUser();
-    if (existing) {
-      setUser(existing);
-      touchActiveSession().catch(()=>{});
-    }
-    setLoading(false);
+    touchActiveSession().finally(()=>setLoading(false));
   }, []);
 
   // Keep an authenticated session alive only while the person is actively using the portal.
@@ -45,7 +40,7 @@ export function AuthProvider({ children }) {
   // Listen for decoupled session expiration events (e.g. 401 Unauthorized from API calls)
   useEffect(() => {
     const handleSessionExpired = () => {
-      logoutUser();
+      localStorage.removeItem('creativeHubAuthUser');
       setUser(null);
     };
 
@@ -55,12 +50,12 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (email, password) => {
     const sessionUser = await loginUser(email, password);
-    setUser(sessionUser);
+    if (!sessionUser.mfaRequired) setUser(sessionUser);
     return sessionUser;
   }, []);
 
   const logout = useCallback(() => {
-    logoutUser();
+    logoutUser().catch(()=>{});
     setUser(null);
   }, []);
 

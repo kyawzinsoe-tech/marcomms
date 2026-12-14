@@ -4,37 +4,6 @@ const User = require('./models/User');
 const Subscription = require('./models/Subscription');
 const Setting = require('./models/Setting');
 
-const INITIAL_USERS = [
-  {
-    name: 'Kyaw Zin Soe',
-    email: 'kyawzin.soe@kbzbank.com',
-    password: 'admin123',
-    role: 'super_admin',
-    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80'
-  },
-  {
-    name: 'Su Hnin Phway',
-    email: 'suhnin.phway@kbzbank.com',
-    password: 'admin123',
-    role: 'super_admin',
-    avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=100&auto=format&fit=crop&q=80'
-  },
-  {
-    name: 'Sarah Admin',
-    email: 'admin@creativehub.com',
-    password: 'admin123',
-    role: 'admin',
-    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80'
-  },
-  {
-    name: 'Alex Viewer',
-    email: 'user@creativehub.com',
-    password: 'user123',
-    role: 'viewer',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'
-  }
-];
-
 const INITIAL_SUBSCRIPTIONS = [
   {
     product: 'Magnific',
@@ -87,18 +56,7 @@ async function seedDatabase() {
   await connectDB();
   console.log('[Seed] Checking initial database state...');
 
-  // 1. Seed Users if empty
-  const userCount = await User.countDocuments();
-  if (userCount === 0) {
-    console.log('[Seed] Seeding initial admin and demo user accounts...');
-    for (const u of INITIAL_USERS) {
-      await User.create(u);
-    }
-    console.log('[Seed] Users seeded successfully.');
-  } else {
-    console.log(`[Seed] Database already has ${userCount} user(s).`);
-  }
-
+  // Identities are provisioned only by Super Admin or the offline bootstrap command.
   // 2. Seed Subscriptions if empty
   const subCount = await Subscription.countDocuments();
   if (subCount === 0) {

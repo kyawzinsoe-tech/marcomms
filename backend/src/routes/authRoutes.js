@@ -1,11 +1,21 @@
-const express = require('express');
-const { login, logout, getMe } = require('../controllers/authController');
-const { protect } = require('../middleware/authMiddleware');
-
-const router = express.Router();
-
-router.post('/login', login);
-router.post('/logout', protect, logout);
-router.get('/me', protect, getMe);
-
-module.exports = router;
+const router=require('express').Router();
+const c=require('../controllers/authController');
+const p=require('../controllers/passkeyController');
+const {protect,pending}=require('../middleware/authMiddleware');
+const {throttle}=require('../middleware/authSecurity');
+router.post('/login',throttle,c.login);
+router.get('/state',pending,c.state);
+router.post('/logout',pending,c.logout);
+router.get('/me',protect,c.getMe);
+router.post('/mfa/setup',pending,throttle,c.setup);
+router.post('/mfa/enroll',pending,throttle,c.enroll);
+router.post('/mfa/verify',pending,throttle,c.verify);
+router.post('/mfa/recovery',protect,throttle,c.recovery);
+router.post('/exports',protect,require('../controllers/exportSecurityController').authorizeExport);
+router.get('/security',protect,c.security);
+router.delete('/security/sessions/:id',protect,c.revokeOwn);
+router.post('/passkeys/options',protect,throttle,p.options);
+router.post('/passkeys/register',protect,throttle,p.register);
+router.post('/passkeys/verify',protect,throttle,p.verify);
+router.delete('/passkeys/:id',protect,throttle,p.remove);
+module.exports=router;

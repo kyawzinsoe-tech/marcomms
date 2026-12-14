@@ -1,4 +1,5 @@
-import { getAuthToken } from './authService';
+import { secureFetch } from './secureFetch';
+import { hasSession } from './authService';
 import { handleApiResponse } from './api';
 import { fetchWithRetry } from '../utils/fetchWithRetry';
 
@@ -18,7 +19,7 @@ export const PRODUCTION_STATUSES = [
  * @returns {Promise<Array>} Array of production order objects
  */
 export async function fetchProductionOrders(params = {}) {
-  const token = getAuthToken();
+  const token = hasSession();
   if (!token) {
     throw new Error('Authentication required. Please sign in to view production orders.');
   }
@@ -41,8 +42,7 @@ export async function fetchProductionOrders(params = {}) {
   const response = await fetchWithRetry(`/api/production-orders${queryString}`, {
     method: 'GET',
     headers: {
-      Authorization: `Bearer ${token}`
-    }
+      }
   }).then(handleApiResponse);
 
   const data = await response.json().catch(() => ({}));
@@ -59,7 +59,7 @@ export async function fetchProductionOrders(params = {}) {
  * @returns {Promise<Object>} Production order object
  */
 export async function fetchProductionOrderById(id) {
-  const token = getAuthToken();
+  const token = hasSession();
   if (!token) {
     throw new Error('Authentication required.');
   }
@@ -67,8 +67,7 @@ export async function fetchProductionOrderById(id) {
   const response = await fetchWithRetry(`/api/production-orders/${id}`, {
     method: 'GET',
     headers: {
-      Authorization: `Bearer ${token}`
-    }
+      }
   }).then(handleApiResponse);
 
   const data = await response.json().catch(() => ({}));
@@ -85,17 +84,15 @@ export async function fetchProductionOrderById(id) {
  * @returns {Promise<Object>} Created production order
  */
 export async function createProductionOrder(orderData) {
-  const token = getAuthToken();
+  const token = hasSession();
   if (!token) {
     throw new Error('Authentication required. Please sign in to place production orders.');
   }
 
-  const response = await fetch('/api/production-orders', {
+  const response = await secureFetch('/api/production-orders', {
     method: 'POST',
     headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`
-    },
+      'Content-Type': 'application/json'},
     body: JSON.stringify(orderData)
   }).then(handleApiResponse);
 
@@ -114,17 +111,15 @@ export async function createProductionOrder(orderData) {
  * @returns {Promise<Object>} Updated production order
  */
 export async function updateProductionOrder(id, orderData) {
-  const token = getAuthToken();
+  const token = hasSession();
   if (!token) {
     throw new Error('Authentication required. Please sign in to update production orders.');
   }
 
-  const response = await fetch(`/api/production-orders/${id}`, {
+  const response = await secureFetch(`/api/production-orders/${id}`, {
     method: 'PUT',
     headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`
-    },
+      'Content-Type': 'application/json'},
     body: JSON.stringify(orderData)
   }).then(handleApiResponse);
 
@@ -142,16 +137,15 @@ export async function updateProductionOrder(id, orderData) {
  * @returns {Promise<{message: string, id: string}>}
  */
 export async function deleteProductionOrder(id) {
-  const token = getAuthToken();
+  const token = hasSession();
   if (!token) {
     throw new Error('Authentication required.');
   }
 
-  const response = await fetch(`/api/production-orders/${id}`, {
+  const response = await secureFetch(`/api/production-orders/${id}`, {
     method: 'DELETE',
     headers: {
-      Authorization: `Bearer ${token}`
-    }
+      }
   }).then(handleApiResponse);
 
   const data = await response.json().catch(() => ({}));
@@ -163,11 +157,11 @@ export async function deleteProductionOrder(id) {
 }
 
 export async function advanceProductionWorkflow(id, note = '', skip = false, evidenceUrl = '', sampleAction = '') {
-  const token = getAuthToken();
+  const token = hasSession();
   if (!token) throw new Error('Authentication required.');
-  const response = await fetch(`/api/production-orders/${id}/workflow/advance`, {
+  const response = await secureFetch(`/api/production-orders/${id}/workflow/advance`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    headers: { 'Content-Type': 'application/json'},
     body: JSON.stringify({ note, skip, evidenceUrl, sampleAction })
   }).then(handleApiResponse);
   const data = await response.json().catch(() => ({}));
@@ -176,9 +170,9 @@ export async function advanceProductionWorkflow(id, note = '', skip = false, evi
 }
 
 export async function fetchApprovalAudit() {
-  const token = getAuthToken();
+  const token = hasSession();
   if (!token) throw new Error('Authentication required.');
-  const response = await fetch('/api/production-orders/approval-audit', { headers: { Authorization: `Bearer ${token}` } }).then(handleApiResponse);
+  const response = await secureFetch('/api/production-orders/approval-audit', { headers: { } }).then(handleApiResponse);
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || 'Unable to load approval audit.');
   return Array.isArray(data.approvalAudit) ? data.approvalAudit : [];

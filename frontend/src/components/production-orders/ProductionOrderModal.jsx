@@ -89,7 +89,7 @@ export function ProductionOrderModal({
         itemDescription: initialDesign?.title||'',
         itemCategory: '',
         itemType: '',
-    printFileUrl: initialDesign?.designDriveUrl||'',
+    printFileUrl: initialDesign?.printReadyUrl||initialDesign?.designDriveUrl||'',
         specification: '',
         quantity: 1000,
         remainingQuantity: 0,

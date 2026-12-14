@@ -1,5 +1,5 @@
 function errorHandler(err, req, res, next) {
-  console.error('[Error Handler]', err);
+  console.error('[Error Handler]', {name:err.name,code:err.code});
 
   let statusCode = err.statusCode || (res.statusCode === 200 ? 500 : res.statusCode);
   let message = err.message || 'Internal Server Error';
@@ -8,7 +8,7 @@ function errorHandler(err, req, res, next) {
   if (err.name === 'ValidationError') {
     statusCode = 400;
     message = Object.values(err.errors)
-      .map((e) => e.message)
+      .map((e) => /password|secret|otp|recovery|token/i.test(e.path || '') ? 'Invalid security field.' : e.message)
       .join(', ');
   }
 
@@ -26,7 +26,7 @@ function errorHandler(err, req, res, next) {
   }
 
   res.status(statusCode).json({
-    error: message,
+    error: process.env.NODE_ENV==='production' && statusCode>=500 ? 'Service unavailable. Please try again.' : message,
     stack: process.env.NODE_ENV === 'production' ? null : err.stack
   });
 }

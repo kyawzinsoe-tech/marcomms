@@ -154,20 +154,23 @@ async function createZipBundle() {
 }
 
 async function deployLambda(roleArn, zipBuffer) {
+  require('../src/utils/validateAuthConfig')();
   console.log(`[Lambda] Checking Lambda function: ${FUNCTION_NAME}...`);
   const envVars = {
     MONGODB_URI: process.env.MONGODB_URI,
-    JWT_SECRET: process.env.JWT_SECRET,
+    ADMIN_MFA_ENCRYPTION_KEY: process.env.ADMIN_MFA_ENCRYPTION_KEY,
+    WEBAUTHN_RP_ID: process.env.WEBAUTHN_RP_ID || '',
+    WEBAUTHN_ORIGIN: process.env.WEBAUTHN_ORIGIN || '',
+    AUDIT_RETENTION_DAYS: process.env.AUDIT_RETENTION_DAYS || '365',
     SUBSCRIPTION_CREDENTIAL_KEY: process.env.SUBSCRIPTION_CREDENTIAL_KEY,
-    JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
     NODE_ENV: 'production',
     AWS_S3_BUCKET: process.env.AWS_S3_BUCKET || 'kbz-marcomms-backups-888725256922',
     AWS_ASSET_BUCKET: process.env.AWS_ASSET_BUCKET,
-    ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS || 'http://localhost:5173',
+    ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS,
     REMINDER_FROM_EMAIL: process.env.REMINDER_FROM_EMAIL || 'kyawzin.soe@kbzbank.com'
   };
-  if (!envVars.MONGODB_URI || !envVars.JWT_SECRET || !envVars.AWS_ASSET_BUCKET || !envVars.SUBSCRIPTION_CREDENTIAL_KEY) {
-    throw new Error('MONGODB_URI, JWT_SECRET, AWS_ASSET_BUCKET, and SUBSCRIPTION_CREDENTIAL_KEY must be configured before deployment.');
+  if (!envVars.MONGODB_URI || !envVars.ADMIN_MFA_ENCRYPTION_KEY || !envVars.AWS_ASSET_BUCKET || !envVars.SUBSCRIPTION_CREDENTIAL_KEY) {
+    throw new Error('MONGODB_URI, ADMIN_MFA_ENCRYPTION_KEY, AWS_ASSET_BUCKET, and SUBSCRIPTION_CREDENTIAL_KEY must be configured before deployment.');
   }
 
   try {

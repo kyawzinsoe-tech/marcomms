@@ -1,3 +1,4 @@
+vi.mock('../services/secureFetch',()=>({authRequest:vi.fn().mockResolvedValue({authorized:true})}));
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   exportSubscriptionsToCsv,
@@ -21,7 +22,7 @@ describe('exportCsv utility engine', () => {
     vi.restoreAllMocks();
   });
 
-  it('exports subscriptions to CSV with RFC-4180 escaping and UTF-8 BOM', () => {
+  it('exports subscriptions to CSV with RFC-4180 escaping and UTF-8 BOM', async () => {
     const mockSubscriptions = [
       {
         id: 'sub_1',
@@ -41,13 +42,13 @@ describe('exportCsv utility engine', () => {
       }
     ];
 
-    exportSubscriptionsToCsv(mockSubscriptions, 'test-subs.csv');
+    await exportSubscriptionsToCsv(mockSubscriptions, 'test-subs.csv');
 
     expect(clickSpy).toHaveBeenCalled();
     expect(window.URL.createObjectURL).toHaveBeenCalled();
   });
 
-  it('exports token entries to CSV accurately', () => {
+  it('exports token entries to CSV accurately', async () => {
     const mockTokens = [
       {
         id: 'tok_1',
@@ -61,13 +62,13 @@ describe('exportCsv utility engine', () => {
       }
     ];
 
-    exportTokenEntriesToCsv(mockTokens, 'test-tokens.csv');
+    await exportTokenEntriesToCsv(mockTokens, 'test-tokens.csv');
 
     expect(clickSpy).toHaveBeenCalled();
     expect(window.URL.createObjectURL).toHaveBeenCalled();
   });
 
-  it('exports suppliers to CSV accurately', () => {
+  it('exports suppliers to CSV accurately', async () => {
     const mockSuppliers = [
       {
         id: 'sup_1',
@@ -83,13 +84,13 @@ describe('exportCsv utility engine', () => {
       }
     ];
 
-    exportSuppliersToCsv(mockSuppliers, 'test-suppliers.csv');
+    await exportSuppliersToCsv(mockSuppliers, 'test-suppliers.csv');
 
     expect(clickSpy).toHaveBeenCalled();
     expect(window.URL.createObjectURL).toHaveBeenCalled();
   });
 
-  it('exports production orders to CSV accurately', () => {
+  it('exports production orders to CSV accurately', async () => {
     const mockOrders = [
       {
         id: 'po_1',
@@ -108,13 +109,13 @@ describe('exportCsv utility engine', () => {
       }
     ];
 
-    exportProductionOrdersToCsv(mockOrders, 'test-orders.csv');
+    await exportProductionOrdersToCsv(mockOrders, 'test-orders.csv');
 
     expect(clickSpy).toHaveBeenCalled();
     expect(window.URL.createObjectURL).toHaveBeenCalled();
   });
 
-  it('exports users to CSV accurately excluding passwords and secrets', () => {
+  it('exports users to CSV accurately excluding passwords and secrets', async () => {
     const mockUsers = [
       {
         id: 'usr_1',
@@ -126,9 +127,17 @@ describe('exportCsv utility engine', () => {
       }
     ];
 
-    exportUsersToCsv(mockUsers, 'test-users.csv');
+    await exportUsersToCsv(mockUsers, 'test-users.csv');
 
     expect(clickSpy).toHaveBeenCalled();
     expect(window.URL.createObjectURL).toHaveBeenCalled();
   });
+});
+
+it('blocks CSV download when server authorization is denied',async()=>{
+  const {authRequest}=await import('../services/secureFetch');
+  authRequest.mockRejectedValueOnce(new Error('Not allowed.'));
+  const create=vi.spyOn(window.URL,'createObjectURL');create.mockClear();
+  await exportUsersToCsv([]);
+  expect(create).not.toHaveBeenCalled();
 });

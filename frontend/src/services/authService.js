@@ -1,126 +1,34 @@
+import {authRequest,setCsrfToken} from './secureFetch';
+import { secureFetch } from './secureFetch';
 import { ROLES, PERMISSIONS, normalizeRole, canAssignRole, hasPermission } from '../config/rbac';
 
 const AUTH_STORAGE_KEY = 'creativeHubAuthUser';
 const USERS_STORAGE_KEY = 'creativeHubUsersList';
-const DEVICE_STORAGE_KEY = 'marcommsDeviceId';
-
-function getDeviceId() {
-  let deviceId = localStorage.getItem(DEVICE_STORAGE_KEY);
-  if (!deviceId) {
-    deviceId = globalThis.crypto?.randomUUID?.() || `device-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    localStorage.setItem(DEVICE_STORAGE_KEY, deviceId);
-  }
-  return deviceId;
-}
-
-export function getAuthToken() {
-  const user = getCurrentUser();
-  return user?.token || null;
-}
-
+export function hasSession() { return !!getCurrentUser(); }
 export function getCurrentUser() {
-  try {
-    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (parsed) {
-      parsed.role = normalizeRole(parsed.role);
-    }
-    return parsed;
-  } catch (err) {
-    console.error('Error parsing stored session:', err);
-    return null;
-  }
+  try { const user=JSON.parse(localStorage.getItem(AUTH_STORAGE_KEY) || 'null');
+    // Never revive legacy localStorage bearer sessions.
+    if(user?.token){localStorage.removeItem(AUTH_STORAGE_KEY);return null;}
+    if(user)user.role=normalizeRole(user.role);
+    return user;
+  } catch { return null; }
 }
-
+export function acceptSession(data) {
+  if(data.csrfToken)setCsrfToken(data.csrfToken);
+  if(data.user){const user={...data.user,id:String(data.user.id || data.user._id)};localStorage.setItem(AUTH_STORAGE_KEY,JSON.stringify(user));window.dispatchEvent(new CustomEvent('marcomms:profile-refreshed',{detail:user}));return user;}
+  return data;
+}
 export async function touchActiveSession() {
-  const token = getAuthToken();
-  if (!token) return false;
-
-  const response = await fetch('/api/auth/me', {
-    headers: { Authorization: `Bearer ${token}` }
-  });
-
-  if (response.status === 401) {
-    window.dispatchEvent(new CustomEvent('marcomms:session-expired'));
-    return false;
-  }
-
-  if (response.ok) {
-    const data=await response.json();
-    if (data.user) { const updated={...getCurrentUser(),...data.user,id:String(data.user.id || data.user._id),token}; localStorage.setItem(AUTH_STORAGE_KEY,JSON.stringify(updated)); window.dispatchEvent(new CustomEvent('marcomms:profile-refreshed',{detail:updated})); }
-  }
-  return response.ok;
+  try {const data=await authRequest('state',null,'GET');if(data.user){acceptSession(data);return true;}return false;}
+  catch {localStorage.removeItem(AUTH_STORAGE_KEY);window.dispatchEvent(new CustomEvent('marcomms:session-expired'));return false;}
 }
-
 export async function logoutUser() {
-  const token = getAuthToken();
-  if (token) {
-    try {
-      await fetch('/api/auth/logout', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        }
-      });
-    } catch {
-      // Local logout must still complete when the server is unavailable.
-    }
-  }
-  localStorage.removeItem(AUTH_STORAGE_KEY);
+  try {await authRequest('logout');} finally {setCsrfToken('');localStorage.removeItem(AUTH_STORAGE_KEY);}
 }
-
-export async function loginUser(email, password) {
-  const cleanEmail = (email || '').trim().toLowerCase();
-  const cleanPassword = (password || '').trim();
-
-  if (!cleanEmail || !cleanPassword) {
-    throw new Error('Please enter both your work email and password.');
-  }
-
-  let response;
-  try {
-    response = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Device-ID': getDeviceId() },
-      body: JSON.stringify({ email: cleanEmail, password: cleanPassword })
-    });
-  } catch {
-    throw new Error('Authentication service unavailable. Unable to connect to server.');
-  }
-
-  if (!response.ok) {
-    let errorMessage = 'Invalid email or password.';
-    try {
-      const errData = await response.json();
-      if (errData && errData.error) {
-        errorMessage = errData.error;
-      }
-    } catch {
-      // Use default error message if JSON parsing fails
-    }
-    throw new Error(errorMessage);
-  }
-
-  const data = await response.json();
-  if (!data || !data.token || !data.user) {
-    throw new Error('Invalid authentication response from server.');
-  }
-
-  const sessionUser = {
-    id: String(data.user.id || data.user._id),
-    name: data.user.name,
-    email: data.user.email,
-    role: normalizeRole(data.user.role),
-    avatar: data.user.avatar,
-    productionApprover: Boolean(data.user.productionApprover),
-    designApprovalRole:data.user.designApprovalRole??null,canAssignDesignWork:Boolean(data.user.canAssignDesignWork),department:data.user.department || '', jobLevel:data.user.jobLevel || '', menuAccess:data.user.menuAccess || [], assignedMenus:data.user.assignedMenus ?? null,
-    token: data.token
-  };
-
-  localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(sessionUser));
-  return sessionUser;
+export async function loginUser(email,password) {
+  if(!email?.trim()||!password)throw new Error('Please enter both your work email and password.');
+  const data=await authRequest('login',{email:email.trim().toLowerCase(),password});
+  return acceptSession(data);
 }
 
 export function getStoredUsers() {
@@ -152,14 +60,14 @@ export function saveStoredUsers(users) {
 }
 
 export async function fetchUsersApi() {
-  const token = getAuthToken();
+  const token = hasSession();
   if (!token) {
     return [];
   }
 
   try {
-    const res = await fetch('/api/users', {
-      headers: { Authorization: `Bearer ${token}` }
+    const res = await secureFetch('/api/users', {
+      headers: { }
     });
     if (res.ok) {
       const data = await res.json();
@@ -187,9 +95,9 @@ export async function fetchUsersApi() {
 }
 
 export async function createUser(userData, currentUser = null) {
-  const token = getAuthToken();
+  const token = hasSession();
   const cleanEmail = (userData.email || '').trim().toLowerCase();
-  const cleanPassword = (userData.password || '').trim();
+  const cleanPassword = (userData.password || '');
   const requester = currentUser || getCurrentUser();
   const requestedRole = normalizeRole(userData.role || ROLES.VIEWER);
 
@@ -222,12 +130,10 @@ export async function createUser(userData, currentUser = null) {
     throw new Error('Authentication required. Please sign in to create accounts.');
   }
 
-  const res = await fetch('/api/users', {
+  const res = await secureFetch('/api/users', {
     method: 'POST',
     headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`
-    },
+      'Content-Type': 'application/json'},
     body: JSON.stringify(payload)
   });
 
@@ -255,11 +161,11 @@ export async function createUser(userData, currentUser = null) {
 }
 
 export async function setProductionApprover(id, enabled) {
-  const token = getAuthToken();
+  const token = hasSession();
   if (!token) throw new Error('Authentication required.');
-  const response = await fetch(`/api/users/${id}/production-approver`, {
+  const response = await secureFetch(`/api/users/${id}/production-approver`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    headers: { 'Content-Type': 'application/json'},
     body: JSON.stringify({ enabled })
   });
   const data = await response.json().catch(() => ({}));
@@ -268,7 +174,7 @@ export async function setProductionApprover(id, enabled) {
 }
 
 export async function updateUser(id, updatedFields, currentUser = null) {
-  const token = getAuthToken();
+  const token = hasSession();
   const requester = currentUser || getCurrentUser();
 
   const users = getStoredUsers();
@@ -310,12 +216,10 @@ export async function updateUser(id, updatedFields, currentUser = null) {
     throw new Error('Authentication required. Please sign in to update accounts.');
   }
 
-  const res = await fetch(`/api/users/${id}`, {
+  const res = await secureFetch(`/api/users/${id}`, {
     method: 'PUT',
     headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`
-    },
+      'Content-Type': 'application/json'},
     body: JSON.stringify(updatedFields)
   });
 
@@ -343,7 +247,7 @@ export async function updateUser(id, updatedFields, currentUser = null) {
 }
 
 export async function deleteUser(id, currentUser = null) {
-  const token = getAuthToken();
+  const token = hasSession();
   const requester = currentUser || getCurrentUser();
   const requesterId = String(requester?.id || requester?._id);
 
@@ -384,9 +288,9 @@ export async function deleteUser(id, currentUser = null) {
     throw new Error('Authentication required. Please sign in to delete accounts.');
   }
 
-  const res = await fetch(`/api/users/${id}`, {
+  const res = await secureFetch(`/api/users/${id}`, {
     method: 'DELETE',
-    headers: { Authorization: `Bearer ${token}` }
+    headers: { }
   });
 
   if (res.ok) {

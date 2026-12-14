@@ -12,10 +12,14 @@ services:
         value: production
       - key: MONGODB_URI
         sync: false
-      - key: JWT_SECRET
-        generateValue: true
-      - key: JWT_EXPIRES_IN
-        value: 7d
+      - key: NODE_VERSION
+        value: 22
+      - key: ADMIN_MFA_ENCRYPTION_KEY
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: AUDIT_RETENTION_DAYS
+        value: 365
       - key: SUBSCRIPTION_CREDENTIAL_KEY
         generateValue: true
       - key: SUPABASE_URL
@@ -28,3 +32,6 @@ services:
         sync: false
       - key: REMINDER_FROM_EMAIL
         value: kyawzin.soe@kbzbank.com
+
+# Admin security: configure ADMIN_MFA_ENCRYPTION_KEY and ALLOWED_ORIGINS in Render
+# before deploying. See docs/admin-security.md. Never put secret values here.

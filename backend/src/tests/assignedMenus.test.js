@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const jwt=require('jsonwebtoken');
+const S=require('../utils/adminSecurity');
 const {canOpenMenu,validateAssignedMenus,UNITS}=require('../utils/menuAccess');
 const {hasPermission,PERMISSIONS}=require('../config/rbac');
 const {protect}=require('../middleware/authMiddleware');
@@ -19,13 +19,13 @@ test('direct API URL cannot bypass the assigned menu list',async()=>{
   const priorSecret=process.env.JWT_SECRET;
   const priorUser=User.findById,priorSession=Session.findOne;
   process.env.JWT_SECRET='test-only-menu-gate-secret';
-  User.findById=()=>({select:async()=>({_id:'507f1f77bcf86cd799439011',role:'admin',assignedMenus:['reports']})});
-  Session.findOne=()=>({select:async()=>({_id:'session',lastSeenAt:new Date()})});
+  User.findById=async()=>({_id:'507f1f77bcf86cd799439011',role:'admin',assignedMenus:['reports']});
+  Session.findOne=async()=>({_id:'session',phase:'complete',mfaVerifiedAt:new Date(),lastSeenAt:new Date()});
   try{
     let continued=false;
     const res={statusCode:200,status(n){this.statusCode=n;return this;},json(data){this.body=data;}};
-    const token=jwt.sign({id:'507f1f77bcf86cd799439011'},process.env.JWT_SECRET);
-    await protect({headers:{authorization:`Bearer ${token}`},originalUrl:'/api/properties'},res,()=>{continued=true;});
+    const token=S.random();
+    await protect({headers:{cookie:`${S.cookieName()}=${token}`},method:'GET',originalUrl:'/api/properties'},res,()=>{continued=true;});
     assert.equal(res.statusCode,403);assert.equal(continued,false);
   }finally{User.findById=priorUser;Session.findOne=priorSession;if(priorSecret===undefined)delete process.env.JWT_SECRET;else process.env.JWT_SECRET=priorSecret;}
 });

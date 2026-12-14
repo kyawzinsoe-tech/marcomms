@@ -2,6 +2,13 @@ const mongoose = require('mongoose');
 
 const sessionSchema = new mongoose.Schema(
   {
+    authVersion: { type: Number, default: 2 },
+    phase: { type: String, enum: ['pending','complete'], default: 'pending' },
+    mfaVerifiedAt: Date,
+    csrfHash: String,
+    challenge: String,
+    challengePurpose: String,
+    challengeExpires: Date,
     userId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
@@ -52,6 +59,7 @@ const sessionSchema = new mongoose.Schema(
   }
 );
 
+sessionSchema.index({ createdAt: 1 }, {expireAfterSeconds:30*86400});
 sessionSchema.index({ userId: 1, status: 1 });
 sessionSchema.index({ userId: 1, deviceId: 1, status: 1 });
 

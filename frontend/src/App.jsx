@@ -1,3 +1,5 @@
+import {authRequest} from './services/secureFetch';
+import {AdminSecurityPanel} from './components/AdminSecurityPanel';
 import { ProductionGuidelines } from './components/ProductionGuidelines';
 import { AssetPillarSettings, pillarApi } from './components/AssetPillarSettings';
 import { PortalMenuSettings, loadPortalMenus } from './components/PortalMenuSettings';
@@ -94,7 +96,7 @@ const getCanonicalSection = (hash) => {
 };
 
 function DashboardApp() {
-  const { user, isSuperAdmin, isAdmin, can, isAuthenticated, logout } = useAuth();
+  const { user, isSuperAdmin, isAdmin, can, isAuthenticated, logout, loading } = useAuth();
 
   const {
     state,
@@ -466,18 +468,21 @@ function DashboardApp() {
     }
   };
 
-  // PDF / Print Generation (Allowed for all authenticated roles)
+  // PDF / Print Generation (server-authorized and audited)
   const handlePrint = (type) => {
     setReportSections(activeSection === 'tokens' ? ['tokens'] : ['subscriptions', 'tokens'].filter(id => canOpenMenu(user, id)));
     setReportPicker(type);
   };
+  useEffect(()=>{const show=event=>setAppError(event.detail || 'The security check failed.');window.addEventListener('marcomms:security-error',show);return()=>window.removeEventListener('marcomms:security-error',show);},[]);
   const printSelectedReport = async () => {
+    try{await authRequest('exports',{scope:'reports',format:'pdf'});}catch(error){setAppError(error.message);return;}
     await import('./components/PrintReport');
     setPrintType(reportPicker);
     setReportPicker(null);
     setTimeout(() => window.print(), 500);
   };
 
+  if (loading) return <div role="status">Checking your session…</div>;
   if (!isAuthenticated) {
     return <LoginPage />;
   }
@@ -513,6 +518,7 @@ function DashboardApp() {
           isAdmin={isAdmin}
         />
 
+        <AdminSecurityPanel />
         {/* VIEW 1: EXECUTIVE DASHBOARD */}
         {activeSection === 'dashboard' && (
           <>

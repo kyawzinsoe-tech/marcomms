@@ -1,4 +1,5 @@
-import { getAuthToken } from './authService';
+import { secureFetch } from './secureFetch';
+import { hasSession } from './authService';
 import { handleApiResponse } from './api';
 import { fetchWithRetry } from '../utils/fetchWithRetry';
 
@@ -8,7 +9,7 @@ import { fetchWithRetry } from '../utils/fetchWithRetry';
  * @returns {Promise<Array>} Array of active session objects
  */
 export async function fetchSessions() {
-  const token = getAuthToken();
+  const token = hasSession();
   if (!token) {
     return [];
   }
@@ -16,8 +17,7 @@ export async function fetchSessions() {
   try {
     const res = await fetchWithRetry('/api/sessions', {
       headers: {
-        Authorization: `Bearer ${token}`
-      }
+        }
     }).then(handleApiResponse);
 
     if (!res.ok) {
@@ -38,16 +38,15 @@ export async function fetchSessions() {
  * @returns {Promise<Object>}
  */
 export async function revokeSession(sessionId) {
-  const token = getAuthToken();
+  const token = hasSession();
   if (!token) {
     throw new Error('Authentication required.');
   }
 
-  const res = await fetch(`/api/sessions/${sessionId}`, {
+  const res = await secureFetch(`/api/sessions/${sessionId}`, {
     method: 'DELETE',
     headers: {
-      Authorization: `Bearer ${token}`
-    }
+      }
   }).then(handleApiResponse);
 
   const data = await res.json().catch(() => ({}));
@@ -64,16 +63,15 @@ export async function revokeSession(sessionId) {
  * @returns {Promise<Object>}
  */
 export async function revokeAllUserSessions(userId) {
-  const token = getAuthToken();
+  const token = hasSession();
   if (!token) {
     throw new Error('Authentication required.');
   }
 
-  const res = await fetch(`/api/sessions/user/${userId}`, {
+  const res = await secureFetch(`/api/sessions/user/${userId}`, {
     method: 'DELETE',
     headers: {
-      Authorization: `Bearer ${token}`
-    }
+      }
   }).then(handleApiResponse);
 
   const data = await res.json().catch(() => ({}));

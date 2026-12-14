@@ -1,0 +1,74 @@
+# Admin security setup and rollout
+
+This change is implemented locally. Production configuration, live MFA, and a real hardware/browser passkey ceremony have NOT been verified. Do not deploy until the prerequisites below are complete. The application now uses Express + MongoDB server-side sessions; there is no approved corporate identity provider configured in this repository. Email OTP is not an Admin authentication factor.
+
+## Deployment configuration
+
+Use Node 22 or later. Store secrets only in Render environment configuration (or the equivalent AWS secret/environment configuration). Never paste secret values into tickets, logs, documentation or chat.
+
+Required names:
+- `MONGODB_URI`: existing database connection, with least-privilege database credentials and TLS.
+- `ADMIN_MFA_ENCRYPTION_KEY`: randomly generated 32-byte key, base64 encoded; protects TOTP seeds with AES-256-GCM. Back up securely. Changing it without a re-enrollment plan locks out enrolled accounts.
+- `ALLOWED_ORIGINS`: exact comma-separated HTTPS origins, without trailing slashes, for every approved portal origin. Include the custom domain only after HTTPS is working. Development defaults to `http://localhost:5173`.
+- `NODE_ENV=production`: enforces Secure `__Host-` cookies. Serve browser and API on the same origin. The existing Vite development proxy supports local development.
+
+Optional names:
+- `WEBAUTHN_RP_ID`: canonical hostname only (e.g. `brand.kbzmarcomm.com`).
+- `WEBAUTHN_ORIGIN`: matching exact HTTPS origin. Both must be configured to enable passkeys; localhost HTTP is supported for development only. A passkey registered on one domain does not migrate automatically to another.
+- `SESSION_IDLE_TIMEOUT_MINUTES`: default 30, minimum 5. Absolute session expiry is 8 hours, pending MFA expiry 10 minutes.
+- `AUDIT_RETENTION_DAYS`: 30–3650, default 365. MongoDB TTL deletes expired audit records asynchronously. If changing an existing TTL index, use an operator-reviewed MongoDB `collMod` change; `createIndexes` does not alter an existing TTL duration. Do not run `syncIndexes` blindly in production.
+
+Existing asset-storage, subscription encryption and email environment variables remain required by those features. JWT secrets no longer authorize portal requests. All legacy Bearer sessions become invalid. Never enable a legacy-token fallback.
+
+Initialize and verify MongoDB indexes on AdminSecurity (unique user), AuthAttempt (unique hash and TTL), Session (30-day cleanup) and AuditEvent (TTL). Ensure index-creation privileges or have the database operator apply indexes. Verify the reverse proxy sets client IP correctly: the app trusts one proxy hop; do not expose its origin outside the trusted proxy network.
+
+## First Super Admin / operator recovery
+
+Normal server startup no longer seeds identity/demo accounts. Public Admin registration is absent. Only an authenticated, MFA-verified Super Admin can create Admins or grant Admin roles in User Management. New passwords need at least 12 characters, maximum 72 UTF-8 bytes (bcrypt limit); bcrypt uses independent salts and cost 12. Legacy weak Admin passwords are refused even if their old bcrypt hash matches.
+
+An authorized server operator can run `npm run admin:provision` in `backend`, with the following temporary environment names set through a secure operator session:
+- `BOOTSTRAP_ADMIN_EMAIL`
+- `BOOTSTRAP_ADMIN_NAME`
+- `BOOTSTRAP_ADMIN_PASSWORD`
+
+The command refuses subsequent provisioning once a Super Admin exists. For identity-verified recovery only, set `ADMIN_RECOVERY_ACK=IDENTITY_VERIFIED`; resetting MFA additionally requires `ADMIN_RESET_MFA=IDENTITY_VERIFIED`. This command revokes all target sessions. It must never be exposed as an HTTP endpoint. Remove temporary provisioning/recovery variables afterward. Never use another system's passwords, hashes, factors, or session credentials.
+
+The retained Super Admin for the requested account cleanup is `kyawzin.soe@kbzbank.com`. Do not delete the retained account. Do not reset its password or MFA without a separate identity-verified recovery need.
+
+## Enrollment and recovery experience
+
+Sign in with the account password. Privileged users (including business/design managers and approval grants) must enroll or verify authenticator TOTP before any protected API is available. Scan the locally rendered QR or manually enter the setup key, then enter a current code. TOTP seeds are encrypted server-side; no remote QR service is used. Used TOTP time steps cannot be replayed, including concurrent requests.
+
+Ten random 128-bit recovery codes are shown once. Only SHA-256 hashes are stored. A recovery code replaces the unavailable authenticator only after password verification and is atomically deleted after one use. Store codes offline. Replacing codes requires a fresh authenticator/recovery proof and invalidates the previous set. If both factors and recovery codes are lost, perform identity-verified operator recovery; email OTP is not a substitute.
+
+Open **Account security · MFA, passkeys and sessions** in the authenticated portal to replace recovery codes, enroll/remove/test passkeys, and revoke own sessions. Passkeys require user verification and one-time server challenges. They are additional verification in this policy: they never replace the mandatory authenticator/recovery step or silently log a user in. Enrollment/removal requires a fresh authenticator/recovery proof. Super Admin can revoke other users' sessions through the existing session-management page.
+
+## Authorization and data handling
+
+All business API mounts have a global session/MFA gate plus existing route/controller role, menu and business-unit/resource checks. New routes must retain explicit operation and resource-scope checks; passing authentication is not a permission grant. Unknown roles are denied. Admin identity creation/management and cross-user session revocation require Super Admin. Full backup export/import/reset now require Super Admin. Role/identity updates revoke existing sessions immediately. Existing scoped record deletion controls remain in place.
+
+Opaque session IDs are stored only in HttpOnly, Secure, SameSite=Strict, host-only cookies in production; MongoDB stores hashes. Sessions rotate after password and MFA steps. Every mutation validates an explicit Origin, rejects cross-site requests, and authenticated mutations require a session-bound CSRF header. Frontend stores display-profile data only; it never stores session tokens. A stolen display profile cannot authorize any API request.
+
+MongoDB-backed fixed-window IP/account buckets and a short delay protect password, TOTP, recovery and passkey attempts. Raw account/IP identifiers are hashed in rate-limit storage; authentication errors are generic. Session rows expire from storage after 30 days. Account deletion deletes sessions and MFA/passkey credentials; project records are retained. Record deletion controls remain role/scope restricted. Set audit retention according to the organization's approved policy; platform log retention/backups must be configured separately. The official CSV, properties Excel/PDF and executive print flows request server authorization and record EXPORT_AUTHORIZED before download/print. They retain the existing scoped data reads. Browser-side generation cannot prove a file was saved or prevent a reader from copying data already disclosed to them. Full backup export is restricted to Super Admin.
+
+Audit events include authentication, MFA/passkey changes, permission changes, session revocation and sensitive API operations. Metadata redacts factor material and unnecessary email fields. Server errors log type/code only. Do not add raw request bodies or credential payloads to logging.
+
+## Required pre-production verification
+
+1. Back up database; review the MongoDB major-version update in staging with real database connectivity/index initialization. Unit tests use isolated mocks, not production data.
+2. Configure encryption key, approved origins, Node runtime and TLS; apply database indexes. Existing weak privileged passwords must be rotated through the authorized operator process before enrollment.
+3. Verify first Super Admin password + TOTP enrollment, save recovery codes, logout, new sign-in and recovery-code reuse rejection. Verify protected APIs remain blocked before MFA.
+4. Verify browser cookie flags, CSRF/origin denial, idle/absolute expiry, revoked sessions, role promotion/demotion and cross-user/business-unit denial.
+5. Test a real passkey registration/removal ceremony on the configured canonical HTTPS domain. Verify it never bypasses TOTP.
+6. Configure platform audit-log retention and backup deletion, and identity-verification procedures for operator recovery. Pin/rotate deployment secrets using the platform controls.
+
+Library references: [OTPAuth](https://hectorm.github.io/otpauth/), [SimpleWebAuthn server](https://simplewebauthn.dev/docs/packages/server), [SimpleWebAuthn browser](https://simplewebauthn.dev/docs/packages/browser/).
+
+## Authorized old-Admin cleanup
+
+The operator command `node scripts/cleanupAdmins.js` previews only account counts; add `--apply` to atomically delete accounts with role `admin` or `super_admin` except the retained Super Admin. It deletes their sessions and MFA/passkey credentials and writes an audit event in the same MongoDB transaction. It refuses to run if the retained account is absent or not Super Admin. It requires a transaction-capable MongoDB deployment and the correct production connection configured by an authorized operator. It does not delete business project records or ordinary user accounts. This local workspace has no database connection configured, so creating the command is not evidence that live accounts were deleted.
+
+Live account cleanup was separately verified through the existing portal UI on 14 December 2026: six old Admin accounts were removed; the roster showed seven remaining users, one Super Admin (the retained account), and zero Admins. The new security implementation itself has not been deployed. UI account cleanup does not verify production MFA, cookie-session or passkey configuration.
+
+
+Deployment preflight now initializes the four security models' indexes explicitly before accepting traffic. It converts the existing single-field audit timestamp index to the configured TTL using MongoDB collMod, without dropping other indexes. It also checks that the retained Super Admin exists. A failure stops the new process before listening. Production autoIndex is disabled to prevent an index-options race. This preflight does not reset any password or MFA.

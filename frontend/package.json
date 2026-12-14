@@ -11,7 +11,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@simplewebauthn/browser": "^13.3.0",
     "lucide-react": "^1.33.0",
+    "qrcode": "^1.5.4",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "write-excel-file": "^4.1.1"
@@ -27,7 +29,7 @@
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.19",
     "globals": "^16.0.0",
-    "happy-dom": "^20.11.6",
+    "happy-dom": "^21.0.4",
     "jsdom": "^27.0.1",
     "vite": "^6.3.5",
     "vitest": "^4.1.11"

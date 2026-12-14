@@ -193,11 +193,11 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
     if (!editingUser) {
       if (!cleanPassword) {
         errors.password = 'Account password is required for new accounts.';
-      } else if (cleanPassword.length < 6) {
-        errors.password = 'Password must be at least 6 characters long.';
+      } else if (cleanPassword.length < 12) {
+        errors.password = 'Password must be at least 12 characters long.';
       }
-    } else if (cleanPassword && cleanPassword.length < 6) {
-      errors.password = 'Password must be at least 6 characters long if being changed.';
+    } else if (cleanPassword && cleanPassword.length < 12) {
+      errors.password = 'Password must be at least 12 characters long if being changed.';
     }
 
     if (Object.keys(errors).length > 0) {
@@ -313,7 +313,7 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
                   id="user-password"
                   type="password"
                   required={!editingUser}
-                  placeholder={editingUser ? 'Leave blank to keep existing password' : '•••••••• (min. 6 characters)'}
+                  placeholder={editingUser ? 'Leave blank to keep existing password' : '•••••••• (min. 12 characters)'}
                   value={formData.password}
                   onChange={(e) => handleChange('password', e.target.value)}
                   disabled={isSaving}

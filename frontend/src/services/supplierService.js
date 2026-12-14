@@ -1,4 +1,5 @@
-import { getAuthToken } from './authService';
+import { secureFetch } from './secureFetch';
+import { hasSession } from './authService';
 import { handleApiResponse } from './api';
 import { fetchWithRetry } from '../utils/fetchWithRetry';
 
@@ -8,7 +9,7 @@ import { fetchWithRetry } from '../utils/fetchWithRetry';
  * @returns {Promise<Array>} Array of supplier objects
  */
 export async function fetchSuppliers(params = {}) {
-  const token = getAuthToken();
+  const token = hasSession();
   if (!token) {
     throw new Error('Authentication required. Please sign in to view the supplier directory.');
   }
@@ -31,8 +32,7 @@ export async function fetchSuppliers(params = {}) {
   const response = await fetchWithRetry(`/api/suppliers${queryString}`, {
     method: 'GET',
     headers: {
-      Authorization: `Bearer ${token}`
-    }
+      }
   }).then(handleApiResponse);
 
   const data = await response.json().catch(() => ({}));
@@ -49,7 +49,7 @@ export async function fetchSuppliers(params = {}) {
  * @returns {Promise<Object>} Supplier object
  */
 export async function fetchSupplierById(id) {
-  const token = getAuthToken();
+  const token = hasSession();
   if (!token) {
     throw new Error('Authentication required.');
   }
@@ -57,8 +57,7 @@ export async function fetchSupplierById(id) {
   const response = await fetchWithRetry(`/api/suppliers/${id}`, {
     method: 'GET',
     headers: {
-      Authorization: `Bearer ${token}`
-    }
+      }
   }).then(handleApiResponse);
 
   const data = await response.json().catch(() => ({}));
@@ -75,17 +74,15 @@ export async function fetchSupplierById(id) {
  * @returns {Promise<Object>} Created supplier
  */
 export async function createSupplier(supplierData) {
-  const token = getAuthToken();
+  const token = hasSession();
   if (!token) {
     throw new Error('Authentication required. Please sign in to add suppliers.');
   }
 
-  const response = await fetch('/api/suppliers', {
+  const response = await secureFetch('/api/suppliers', {
     method: 'POST',
     headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`
-    },
+      'Content-Type': 'application/json'},
     body: JSON.stringify(supplierData)
   }).then(handleApiResponse);
 
@@ -104,17 +101,15 @@ export async function createSupplier(supplierData) {
  * @returns {Promise<Object>} Updated supplier
  */
 export async function updateSupplier(id, supplierData) {
-  const token = getAuthToken();
+  const token = hasSession();
   if (!token) {
     throw new Error('Authentication required. Please sign in to update suppliers.');
   }
 
-  const response = await fetch(`/api/suppliers/${id}`, {
+  const response = await secureFetch(`/api/suppliers/${id}`, {
     method: 'PUT',
     headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`
-    },
+      'Content-Type': 'application/json'},
     body: JSON.stringify(supplierData)
   }).then(handleApiResponse);
 
@@ -132,16 +127,15 @@ export async function updateSupplier(id, supplierData) {
  * @returns {Promise<{message: string, id: string}>}
  */
 export async function deleteSupplier(id) {
-  const token = getAuthToken();
+  const token = hasSession();
   if (!token) {
     throw new Error('Authentication required.');
   }
 
-  const response = await fetch(`/api/suppliers/${id}`, {
+  const response = await secureFetch(`/api/suppliers/${id}`, {
     method: 'DELETE',
     headers: {
-      Authorization: `Bearer ${token}`
-    }
+      }
   }).then(handleApiResponse);
 
   const data = await response.json().catch(() => ({}));

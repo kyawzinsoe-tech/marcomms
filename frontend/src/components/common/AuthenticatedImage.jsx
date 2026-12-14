@@ -1,5 +1,6 @@
+import { secureFetch } from '../../services/secureFetch';
 import React, { useEffect, useState } from 'react';
-import { getAuthToken } from '../../services/authService';
+import { hasSession } from '../../services/authService';
 
 export function AuthenticatedImage({ src, alt, className, fallback = null }) {
   const [objectUrl, setObjectUrl] = useState('');
@@ -15,7 +16,7 @@ export function AuthenticatedImage({ src, alt, className, fallback = null }) {
       setObjectUrl(src);
       return undefined;
     }
-    fetch(src, { headers: { Authorization: `Bearer ${getAuthToken()}` } })
+    secureFetch(src, { headers: { } })
       .then((response) => {
         if (!response.ok) throw new Error('Image unavailable');
         return response.blob();

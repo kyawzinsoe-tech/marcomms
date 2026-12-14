@@ -1,8 +1,9 @@
+import { secureFetch } from '../services/secureFetch';
 import React,{useEffect,useState} from 'react';
-import {getAuthToken} from '../services/authService';
+import {hasSession} from '../services/authService';
 import './CreativeWorkspace.css';
 import ApprovalSlides from './ApprovalSlides';
-async function request(path='',options={}){const res=await fetch('/api/creative-workspace'+path,{...options,headers:{Authorization:`Bearer ${getAuthToken()}`,'Content-Type':'application/json'}});const data=await res.json();if(!res.ok)throw Error(data.error||'Unable to save Creative Workspace.');return data;}
+async function request(path='',options={}){const res=await secureFetch('/api/creative-workspace'+path,{...options,headers:{'Content-Type':'application/json'}});const data=await res.json();if(!res.ok)throw Error(data.error||'Unable to save Creative Workspace.');return data;}
 const source={load:()=>request(),save:(nodes,version)=>request('',{method:'PUT',body:JSON.stringify({nodes,version})}),saveSheet:data=>request('/sheets',{method:'POST',body:JSON.stringify(data)}),removeSheet:month=>request('/sheets/'+month,{method:'DELETE'}),saveSlides:data=>request('/slides',{method:'POST',body:JSON.stringify(data)}),removeSlides:month=>request('/slides/'+month,{method:'DELETE'})};
 export const canViewCreativeWorkspace=user=>['suhnin.phway@kbzbank.com','kyawzin.soe@kbzbank.com'].includes(String(user?.email||'').toLowerCase())&&['super_admin','admin','head_brand'].includes(user?.role);
 export function CreativeWorkspace({user,dataSource=source,approvalUrl='',initialTab='sheet'}){const[tab,setTab]=useState(initialTab),[data,setData]=useState({nodes:[],sheets:[],version:0}),[error,setError]=useState(''),[busy,setBusy]=useState(false),[dirty,setDirty]=useState(false),[edit,setEdit]=useState(null),[editingChart,setEditingChart]=useState(false),[sheet,setSheet]=useState({month:new Date().toISOString().slice(0,7),title:'Creative Projects',url:''}),[selected,setSelected]=useState(''),[refresh,setRefresh]=useState(0);

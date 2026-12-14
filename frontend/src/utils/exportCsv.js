@@ -1,3 +1,4 @@
+import {authRequest} from '../services/secureFetch';
 /**
  * RFC-4180 Compliant CSV Export Utilities for KBZ Marcomms Webportal
  * Includes UTF-8 BOM for seamless compatibility with Microsoft Excel & Google Sheets.
@@ -12,7 +13,8 @@ function escapeCsvCell(val) {
   return str;
 }
 
-function downloadCsv(content, filename) {
+async function downloadCsv(content, filename, scope) {
+  try {await authRequest('exports',{scope,format:'csv'});}catch(error){window.dispatchEvent(new CustomEvent('marcomms:security-error',{detail:error.message}));return false;}
   // \uFEFF is UTF-8 Byte Order Mark for Excel
   const blob = new Blob(['\uFEFF' + content], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
@@ -71,7 +73,7 @@ export function exportSubscriptionsToCsv(subscriptions = [], customFilename) {
 
   const dateStr = new Date().toISOString().slice(0, 10);
   const filename = customFilename || `kbz-marcomms-subscriptions-${dateStr}.csv`;
-  downloadCsv(csvContent, filename);
+  return downloadCsv(csvContent, filename, 'subscriptions');
 }
 
 /**
@@ -109,7 +111,7 @@ export function exportTokenEntriesToCsv(entries = [], customFilename) {
 
   const dateStr = new Date().toISOString().slice(0, 10);
   const filename = customFilename || `kbz-marcomms-token-usage-${dateStr}.csv`;
-  downloadCsv(csvContent, filename);
+  return downloadCsv(csvContent, filename, 'tokens');
 }
 
 /**
@@ -151,7 +153,7 @@ export function exportSuppliersToCsv(suppliers = [], customFilename) {
 
   const dateStr = new Date().toISOString().slice(0, 10);
   const filename = customFilename || `kbz-marcomms-suppliers-${dateStr}.csv`;
-  downloadCsv(csvContent, filename);
+  return downloadCsv(csvContent, filename, 'suppliers');
 }
 
 /**
@@ -201,7 +203,7 @@ export function exportProductionOrdersToCsv(orders = [], customFilename) {
 
   const dateStr = new Date().toISOString().slice(0, 10);
   const filename = customFilename || `kbz-marcomms-production-orders-${dateStr}.csv`;
-  downloadCsv(csvContent, filename);
+  return downloadCsv(csvContent, filename, 'production-orders');
 }
 
 /**
@@ -233,5 +235,5 @@ export function exportUsersToCsv(users = [], customFilename) {
 
   const dateStr = new Date().toISOString().slice(0, 10);
   const filename = customFilename || `kbz-marcomms-user-roster-${dateStr}.csv`;
-  downloadCsv(csvContent, filename);
+  return downloadCsv(csvContent, filename, 'users');
 }

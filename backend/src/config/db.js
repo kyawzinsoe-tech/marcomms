@@ -16,6 +16,7 @@ async function connectDB() {
   }
 
   connectionPromise = mongoose.connect(uri, {
+      autoIndex: process.env.NODE_ENV !== 'production',
       serverSelectionTimeoutMS: 15000,
       bufferCommands: false
     })

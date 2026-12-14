@@ -42,6 +42,6 @@ async function startServer() {
 }
 
 startServer().catch((error) => {
-  console.error('[Server Startup] Fatal initialization error.', { name: error.name });
+  console.error('[Server Startup] Fatal initialization error.', { name: error.name, code: error.code, stage: error.securityStage });
   process.exit(1);
 });

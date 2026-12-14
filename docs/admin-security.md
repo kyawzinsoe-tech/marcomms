@@ -16,7 +16,7 @@ Optional names:
 - `WEBAUTHN_RP_ID`: canonical hostname only (e.g. `brand.kbzmarcomm.com`).
 - `WEBAUTHN_ORIGIN`: matching exact HTTPS origin. Both must be configured to enable passkeys; localhost HTTP is supported for development only. A passkey registered on one domain does not migrate automatically to another.
 - `SESSION_IDLE_TIMEOUT_MINUTES`: default 30, minimum 5. Absolute session expiry is 8 hours, pending MFA expiry 10 minutes.
-- `AUDIT_RETENTION_DAYS`: 30–3650, default 365. MongoDB TTL deletes expired audit records asynchronously. If changing an existing TTL index, use an operator-reviewed MongoDB `collMod` change; `createIndexes` does not alter an existing TTL duration. Do not run `syncIndexes` blindly in production.
+- `AUDIT_RETENTION_DAYS`: 30–3650, default 365. MongoDB TTL deletes expired audit records asynchronously through the expiresAt field. The policy is assigned when an event is created; existing records without expiry are backfilled at startup. Changing the policy does not automatically extend or shorten dates already assigned. Do not run syncIndexes blindly in production.
 
 Existing asset-storage, subscription encryption and email environment variables remain required by those features. JWT secrets no longer authorize portal requests. All legacy Bearer sessions become invalid. Never enable a legacy-token fallback.
 
@@ -71,4 +71,4 @@ The operator command `node scripts/cleanupAdmins.js` previews only account count
 Live account cleanup was separately verified through the existing portal UI on 14 December 2026: six old Admin accounts were removed; the roster showed seven remaining users, one Super Admin (the retained account), and zero Admins. The new security implementation itself has not been deployed. UI account cleanup does not verify production MFA, cookie-session or passkey configuration.
 
 
-Deployment preflight now initializes the four security models' indexes explicitly before accepting traffic. It converts the existing single-field audit timestamp index to the configured TTL using MongoDB collMod, without dropping other indexes. It also checks that the retained Super Admin exists. A failure stops the new process before listening. Production autoIndex is disabled to prevent an index-options race. This preflight does not reset any password or MFA.
+Deployment preflight now initializes the four security models' indexes explicitly before accepting traffic. It preserves the existing timestamp index, adds an expiresAt TTL index, and backfills expiry dates without requiring collMod or broader database privileges. It also checks that the retained Super Admin exists. A failure stops the new process before listening. Production autoIndex is disabled to prevent an index-options race. This preflight does not reset any password or MFA.

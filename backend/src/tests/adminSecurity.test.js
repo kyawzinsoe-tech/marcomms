@@ -26,14 +26,13 @@ test('audit redacts MFA and personal fields',()=>{const data=require('../utils/a
 test('MFA requirement covers delegated Head and manager authority',()=>{assert.equal(S.privileged({role:'viewer',jobLevel:'head'}),true);assert.equal(S.privileged({role:'viewer',canAssignDesignWork:true}),true);assert.equal(S.privileged({role:'viewer',designApprovalRole:'Art Director'}),true);assert.equal(S.privileged({role:'viewer'}),false);});
 test('auth configuration refuses absent keys and invalid production origins',()=>{const validate=require('../utils/validateAuthConfig');const before={key:process.env.ADMIN_MFA_ENCRYPTION_KEY,node:process.env.NODE_ENV,origins:process.env.ALLOWED_ORIGINS};try{delete process.env.ADMIN_MFA_ENCRYPTION_KEY;assert.throws(validate,/ENCRYPTION/);process.env.ADMIN_MFA_ENCRYPTION_KEY=Buffer.alloc(32).toString('base64');process.env.NODE_ENV='production';process.env.ALLOWED_ORIGINS='http://not-secure.test';assert.throws(validate,/HTTPS/);}finally{for(const [key,value] of Object.entries({ADMIN_MFA_ENCRYPTION_KEY:before.key,NODE_ENV:before.node,ALLOWED_ORIGINS:before.origins})){if(value===undefined)delete process.env[key];else process.env[key]=value;}}});
 test('user roster exports require Super Admin and unknown export types fail closed',()=>{const fn=require('../controllers/exportSecurityController').authorizeExport;for(const body of [{scope:'users',format:'csv'},{scope:'unknown',format:'csv'}]){const r=res();fn({user:{role:'admin',assignedMenus:['reports','user-management']},body},r);assert.ok([400,403].includes(r.statusCode));}});
-test('security preflight reconciles TTL before building indexes',async()=>{
+test('security preflight preserves existing indexes without collMod privileges',async()=>{
  const mongoose=require('mongoose'),Audit=require('../models/AuditEvent');
- const calls=[];
- const originalDb=mongoose.connection.db;
- mongoose.connection.db={command:async command=>calls.push(command)};
+ const calls=[];const originalDb=mongoose.connection.db;
+ mongoose.connection.db={command:async()=>assert.fail('must not require collMod')};
  mock.method(Audit,'createCollection',async()=>{});
- mock.method(Audit.collection,'indexes',async()=>[{name:'timestamp_1',key:{timestamp:1}}]);
  for(const Model of [Security,Attempt,Session,Audit])mock.method(Model,'createIndexes',async()=>calls.push(Model.modelName));
+ mock.method(Audit,'updateMany',async(filter,pipeline)=>{assert.deepEqual(filter,{expiresAt:{$exists:false}});assert.ok(pipeline[0].$set.expiresAt.$add);});
  mock.method(User,'findOne',()=>({select:async()=>({_id:'retained'})}));
- try{await require('../utils/securityIndexes').initializeSecurityIndexes();assert.equal(calls[0].collMod,Audit.collection.collectionName);assert.equal(calls[0].index.expireAfterSeconds,365*86400);assert.ok(calls.includes('AdminSecurity'));}finally{mongoose.connection.db=originalDb;}
+ try{await require('../utils/securityIndexes').initializeSecurityIndexes();assert.ok(calls.includes('AdminSecurity'));}finally{mongoose.connection.db=originalDb;}
 });

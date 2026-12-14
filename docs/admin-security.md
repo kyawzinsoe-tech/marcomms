@@ -1,6 +1,6 @@
 # Admin security setup and rollout
 
-This change is implemented locally. Production configuration, live MFA, and a real hardware/browser passkey ceremony have NOT been verified. Do not deploy until the prerequisites below are complete. The application now uses Express + MongoDB server-side sessions; there is no approved corporate identity provider configured in this repository. Email OTP is not an Admin authentication factor.
+Release f46cd86 was deployed to the existing production service on 14 December 2026. Production startup validated the MFA configuration, database connection, security indexes and retained Super Admin. HTTPS health, unauthenticated API denial, legacy Bearer rejection and missing-Origin denial were verified. A successful real-user MFA enrollment/sign-in and a hardware/browser passkey ceremony have NOT yet been verified; those require the account owner. The application now uses Express + MongoDB server-side sessions; there is no approved corporate identity provider configured in this repository. Email OTP is not an Admin authentication factor.
 
 ## Deployment configuration
 
@@ -68,7 +68,10 @@ Library references: [OTPAuth](https://hectorm.github.io/otpauth/), [SimpleWebAut
 
 The operator command `node scripts/cleanupAdmins.js` previews only account counts; add `--apply` to atomically delete accounts with role `admin` or `super_admin` except the retained Super Admin. It deletes their sessions and MFA/passkey credentials and writes an audit event in the same MongoDB transaction. It refuses to run if the retained account is absent or not Super Admin. It requires a transaction-capable MongoDB deployment and the correct production connection configured by an authorized operator. It does not delete business project records or ordinary user accounts. This local workspace has no database connection configured, so creating the command is not evidence that live accounts were deleted.
 
-Live account cleanup was separately verified through the existing portal UI on 14 December 2026: six old Admin accounts were removed; the roster showed seven remaining users, one Super Admin (the retained account), and zero Admins. The new security implementation itself has not been deployed. UI account cleanup does not verify production MFA, cookie-session or passkey configuration.
+Live account cleanup was separately verified through the existing portal UI on 14 December 2026: six old Admin accounts were removed; the roster showed seven remaining users, one Super Admin (the retained account), and zero Admins. The security implementation was subsequently deployed as release f46cd86. UI account cleanup alone does not verify a successful MFA enrollment or passkey ceremony.
 
 
 Deployment preflight now initializes the four security models' indexes explicitly before accepting traffic. It preserves the existing timestamp index, adds an expiresAt TTL index, and backfills expiry dates without requiring collMod or broader database privileges. It also checks that the retained Super Admin exists. A failure stops the new process before listening. Production autoIndex is disabled to prevent an index-options race. This preflight does not reset any password or MFA.
+
+
+Production verification (14 December 2026): Render deployment dep-dcfq5g6tlv9c73eeiua0 reached live with source f46cd86. The startup security preflight succeeded. Public HTTPS health returned 200; unauthenticated /api/auth/state and /api/users returned 401, including a request carrying a dummy legacy Bearer value; an empty sign-in request returned a generic 401; a sign-in mutation without Origin returned 403. Protected responses used no-store. No error/critical runtime log entries were returned in the immediate post-live query. The account owner must still complete and verify MFA enrollment and keep recovery codes privately.

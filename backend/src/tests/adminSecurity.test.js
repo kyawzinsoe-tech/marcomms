@@ -32,6 +32,7 @@ test('security preflight preserves existing indexes without collMod privileges',
  mongoose.connection.db={command:async()=>assert.fail('must not require collMod')};
  mock.method(Audit,'createCollection',async()=>{});
  mock.method(require('../models/AdminResetGrant'),'createCollection',async()=>{});
+ mock.method(require('../models/PasswordReset'),'createIndexes',async()=>{});
  for(const Model of [Security,Attempt,Session,Audit])mock.method(Model,'createIndexes',async()=>calls.push(Model.modelName));
  mock.method(Audit,'updateMany',async(filter,pipeline,options)=>{assert.deepEqual(filter,{expiresAt:{$exists:false}});assert.ok(pipeline[0].$set.expiresAt.$add);assert.equal(options.updatePipeline,true);});
  mock.method(User,'findOne',()=>({select:async()=>({_id:'retained'})}));

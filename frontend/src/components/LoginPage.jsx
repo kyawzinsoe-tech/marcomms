@@ -1,12 +1,13 @@
 import {authRequest} from '../services/secureFetch';
 import {acceptSession} from '../services/authService';
 import QRCode from 'qrcode';
+import {RequestPasswordReset} from './RequestPasswordReset';
 import {PasswordResetForm} from './PasswordResetForm';
 import React, { useState } from 'react';
 import { useAuth } from '../context/useAuth';
 import { Lock, Mail, ShieldAlert, ArrowRight, Loader2 } from 'lucide-react';
 
-export function LoginPage() {
+export function LoginPage({initialResetToken = '', onResetExit = ()=>{}}) {
   const { login } = useAuth();
   const [stage,setStage]=useState(null),[code,setCode]=useState(''),[recovery,setRecovery]=useState(false),[setup,setSetup]=useState(null),[qr,setQr]=useState(''),[codes,setCodes]=useState([]);
   const [email, setEmail] = useState('');
@@ -14,6 +15,7 @@ export function LoginPage() {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [resetPassword, setResetPassword] = useState(false);
+  const [requestReset, setRequestReset] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -54,7 +56,7 @@ export function LoginPage() {
           </div>
         )}
 
-        {resetPassword?<PasswordResetForm onBack={()=>setResetPassword(false)}/>:codes.length>0?<div><h3>Save your recovery codes</h3><p>Shown once. Store offline. Each code works once.</p><pre>{codes.join('\n')}</pre><button onClick={async()=>{setCodes([]);const data=await authRequest('state',null,'GET');acceptSession(data);}}>I saved my codes · Continue</button></div>:<form onSubmit={handleSubmit} className="login-form">
+        {initialResetToken?<PasswordResetForm initialToken={initialResetToken} onBack={onResetExit}/>:requestReset?<RequestPasswordReset onBack={()=>setRequestReset(false)}/>:resetPassword?<PasswordResetForm onBack={()=>setResetPassword(false)}/>:codes.length>0?<div><h3>Save your recovery codes</h3><p>Shown once. Store offline. Each code works once.</p><pre>{codes.join('\n')}</pre><button onClick={async()=>{setCodes([]);const data=await authRequest('state',null,'GET');acceptSession(data);}}>I saved my codes · Continue</button></div>:<form onSubmit={handleSubmit} className="login-form">
           {!stage&&<><div className="form-group">
             <label>Work Email</label>
             <div className="input-icon-wrap">
@@ -108,7 +110,7 @@ export function LoginPage() {
             )}
           </button>
         </form>}
-        {!resetPassword && !stage && <button type="button" className="btn" onClick={()=>{setPassword('');setError('');setResetPassword(true);}}>Reset password</button>}
+        {!resetPassword && !requestReset && !initialResetToken && !stage && <><button type="button" className="btn" onClick={()=>{setPassword('');setError('');setRequestReset(true);}}>Reset password</button><button type="button" className="btn" onClick={()=>{setPassword('');setError('');setResetPassword(true);}}>Operator recovery code</button></>}
       </div>
     </div>
   );

@@ -1,8 +1,8 @@
 import React, {useState} from 'react';
 import {authRequest} from '../services/secureFetch';
 
-export function PasswordResetForm({onBack}) {
-  const [resetToken, setToken] = useState('');
+export function PasswordResetForm({onBack, initialToken = ''}) {
+  const [resetToken, setToken] = useState(initialToken);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [message, setMessage] = useState('');
@@ -13,17 +13,18 @@ export function PasswordResetForm({onBack}) {
     if (password !== confirm) {setMessage('Passwords do not match.'); return;}
     setBusy(true); setMessage('');
     try {
-      const data = await authRequest('password-reset', {resetToken, password});
-      setDone(true); setMessage(data.message);
+      const data = await authRequest(initialToken ? 'password-reset/confirm' : 'password-reset', {resetToken, password});
+      window.dispatchEvent(new CustomEvent('marcomms:session-expired'));
+      setDone(true); setToken(''); setMessage(data.message);
     } catch (error) {setMessage(error.message || 'Password reset failed. Try again later.');}
-    finally {setToken(''); setPassword(''); setConfirm(''); setBusy(false);}
+    finally {if (!initialToken) setToken(''); setPassword(''); setConfirm(''); setBusy(false);}
   }
   return <form onSubmit={submit} className="login-form">
-    <h3>Reset Super Admin password</h3>
-    <p>For kyawzin.soe@kbzbank.com. Use the one-time code created privately by the portal owner in Render. Authenticator verification is still required after reset.</p>
+    <h3>{initialToken ? 'Set your new password' : 'Operator password reset'}</h3>
+    <p>{initialToken ? 'This email link expires in 15 minutes and works once.' : 'Use the one-time code created privately by the portal owner in Render.'} Authenticator verification is still required after reset.</p>
     {message && <p role="status">{message}</p>}
     {!done && <>
-      <label className="form-group">One-time reset code<input type="password" autoComplete="off" required value={resetToken} onChange={e=>setToken(e.target.value)} disabled={busy}/></label>
+      {!initialToken && <label className="form-group">One-time reset code<input type="password" autoComplete="off" required value={resetToken} onChange={e=>setToken(e.target.value)} disabled={busy}/></label>}
       <label className="form-group">New password<input type="password" autoComplete="new-password" minLength={12} required value={password} onChange={e=>setPassword(e.target.value)} disabled={busy}/></label>
       <label className="form-group">Confirm new password<input type="password" autoComplete="new-password" minLength={12} required value={confirm} onChange={e=>setConfirm(e.target.value)} disabled={busy}/></label>
       <button className="btn btn-primary" disabled={busy}>{busy?'Resetting…':'Reset password'}</button>

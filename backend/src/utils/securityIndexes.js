@@ -8,6 +8,7 @@ async function initializeSecurityIndexes(){
   // Preserve the existing timestamp index. A separate expiry field avoids
   // requiring collMod/dbAdmin privileges on an established production index.
   stage='security-indexes';
+  await require('../models/PasswordReset').createIndexes();
   for(const Model of models())await Model.createIndexes();
   stage='audit-retention-backfill';
   const seconds=Math.max(30,Math.min(3650,Number(process.env.AUDIT_RETENTION_DAYS)||365))*86400;

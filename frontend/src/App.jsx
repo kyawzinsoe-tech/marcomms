@@ -15,6 +15,7 @@ import {
   setProductionApprover
 } from './services/authService';
 import { ROLES, PERMISSIONS, normalizeRole } from './config/rbac';
+import {consumePasswordResetLink} from './services/passwordResetLink';
 import { LoginPage } from './components/LoginPage';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
@@ -95,7 +96,10 @@ const getCanonicalSection = (hash) => {
   return /^asset-custom_[a-f0-9]+$/.test(clean) ? clean : HASH_MAP[clean] || 'dashboard';
 };
 
+const incomingResetToken = consumePasswordResetLink(window.location, window.history);
+
 function DashboardApp() {
+  const [resetToken,setResetToken] = useState(incomingResetToken);
   const { user, isSuperAdmin, isAdmin, can, isAuthenticated, logout, loading } = useAuth();
 
   const {
@@ -482,6 +486,7 @@ function DashboardApp() {
     setTimeout(() => window.print(), 500);
   };
 
+  if (resetToken) return <LoginPage initialResetToken={resetToken} onResetExit={()=>setResetToken('')}/>;
   if (loading) return <div role="status">Checking your session…</div>;
   if (!isAuthenticated) {
     return <LoginPage />;

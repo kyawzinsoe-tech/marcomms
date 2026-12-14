@@ -4,6 +4,8 @@ const p=require('../controllers/passkeyController');
 const {protect,pending}=require('../middleware/authMiddleware');
 const {throttle}=require('../middleware/authSecurity');
 router.post('/login',throttle,c.login);
+router.post('/password-reset/request',throttle,require('../controllers/emailPasswordResetController').request);
+router.post('/password-reset/confirm',throttle,require('../controllers/emailPasswordResetController').confirm);
 router.post('/password-reset',throttle,require('../controllers/adminResetController').reset);
 router.get('/state',pending,c.state);
 router.post('/logout',pending,c.logout);

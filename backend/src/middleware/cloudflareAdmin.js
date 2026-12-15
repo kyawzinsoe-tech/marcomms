@@ -9,6 +9,7 @@ function configuration(){
 }
 async function identity(req,action){
  const response=await fetch(configuration(),{method:'POST',redirect:'error',signal:AbortSignal.timeout(5000),headers:{
+  'User-Agent':'MarcommsPortalAuth/1.0',
   Authorization:`Bearer ${process.env.CLOUDFLARE_AUTH_BRIDGE_SECRET}`,
   Cookie:String(req.headers.cookie||'').split(';').map(s=>s.trim()).filter(s=>s.startsWith('__Host-marcomm_admin_session=')).join(';'),
   ...(action?{'X-Portal-Action':action,'X-CSRF-Token':req.get('x-csrf-token')||''}:{})

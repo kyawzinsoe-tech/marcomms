@@ -43,14 +43,15 @@ const routes: Record<string, Record<string, (request: Request, ctx: ExecutionCon
 export default {
   async scheduled(_event: ScheduledController, _bindings: Cloudflare.Env, ctx: ExecutionContext) {
     const now=Date.now();
+    const days=Math.max(30,Math.min(3650,Number(env.ADMIN_AUDIT_RETENTION_DAYS)||365));
     ctx.waitUntil(getDb().batch([
       getDb().prepare('DELETE FROM admin_sessions WHERE expires_at<=?').bind(now),
       getDb().prepare('DELETE FROM admin_mfa_challenges WHERE expires_at<=?').bind(now),
       getDb().prepare('DELETE FROM admin_webauthn_challenges WHERE expires_at<=?').bind(now),
       getDb().prepare('DELETE FROM admin_password_recovery_tokens WHERE expires_at<=?').bind(now-86400000),
       getDb().prepare('DELETE FROM security_rate_limits WHERE updated_at<?').bind(now-2*86400000),
-      getDb().prepare('DELETE FROM admin_login_events WHERE created_at<?').bind(now-365*86400000),
-      getDb().prepare('DELETE FROM audit_logs WHERE created_at<?').bind(now-365*86400000)
+      getDb().prepare('DELETE FROM admin_login_events WHERE created_at<?').bind(now-days*86400000),
+      getDb().prepare('DELETE FROM audit_logs WHERE created_at<?').bind(now-days*86400000)
     ]).then(()=>{}).catch(()=>console.error('Admin retention cleanup failed.')));
   },
   async fetch(request: Request, bindings: Cloudflare.Env, ctx: ExecutionContext): Promise<Response> {
@@ -90,7 +91,7 @@ export default {
     headers.set('Referrer-Policy', 'no-referrer');
     headers.set('X-Content-Type-Options', 'nosniff');
     headers.set('X-Frame-Options', 'DENY');
-    headers.set('Content-Security-Policy', "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; connect-src 'self' https://challenges.cloudflare.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+    headers.set('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; connect-src 'self' https://challenges.cloudflare.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
     return new Response(response.body, { status: response.status, headers });
   }
 };

@@ -1,5 +1,6 @@
 import { getAdminPasswordPepper, getDb } from '@/db';
 import {
+  audit,
   enforceRateLimit,
   isEmail,
   normalizeEmail,
@@ -63,8 +64,10 @@ export async function POST(request: Request) {
   } else {
     await hashAdminPassword(pin, DUMMY_ADMIN_PASSWORD_SALT, pepper);
   }
-  if (!isEmail(email) || !scopedAdmin || !validSecret)
+  if (!isEmail(email) || !scopedAdmin || !validSecret) {
+    await audit('anonymous','admin.sign_in.failed','authentication',undefined,'Sign-in details were not verified.');
     return Response.json({ error: 'Invalid corporate email or password.' }, { status: 401 });
+  }
   if (scopedAdmin.passwordHash && !scopedAdmin.passwordHash.startsWith('pbkdf2')) {
     const upgraded = await hashAdminPassword(pin, '', pepper);
     await getDb().prepare('UPDATE admins SET password_hash=?,password_salt=?,password_updated_at=? WHERE email=?')

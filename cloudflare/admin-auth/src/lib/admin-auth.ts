@@ -31,6 +31,7 @@ export async function completeAdminSignIn(
       .bind(email, device.deviceType, device.browser, device.operatingSystem, now),
   ]);
   if(!results[3]?.meta.changes)return Response.json({error:'Sign-in changed. Please sign in again.'},{status:401});
+  await db.prepare("INSERT INTO audit_logs(actor_email,action,target_type,target_id,detail,created_at) VALUES (?,'admin.sign_in','admin',?,'MFA verified.',?)").bind(email,email,now).run();
   const alert = await sendAdminLoginAlert(email, device, now);
   if (!alert.sent) console.error('admin login security alert could not be sent');
   for (const category of ['admin-login', 'admin-mfa', 'admin-passkey', 'admin-passkey-options', 'admin-passkey-manage']) {

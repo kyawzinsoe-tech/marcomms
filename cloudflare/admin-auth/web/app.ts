@@ -1,3 +1,4 @@
+import {toDataURL} from 'qrcode';
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -55,11 +56,13 @@ async function mfaStage(isSetup: boolean, passkey = false) {
   el('mfa-help').textContent = setup ? 'Add the secret to your authenticator app, then enter its current code.' :
     'Enter your authenticator code or a saved recovery code.';
   el('mfa-secret').textContent = '';
+  el<HTMLImageElement>('mfa-qr').removeAttribute('src');el('mfa-qr').hidden=true;
   el('passkey-login').hidden = !passkey;
   el<HTMLFormElement>('mfa-form').reset();
   if (setup) {
     const data = await api('mfa/setup', 'POST', {});
-    el('mfa-secret').textContent = data.setupUri;
+    el('mfa-secret').textContent = 'Manual setup key: '+data.secret;
+    el<HTMLImageElement>('mfa-qr').src=await toDataURL(data.setupUri,{width:220});el('mfa-qr').hidden=false;
   }
   show('mfa');
 }
@@ -123,6 +126,7 @@ form('admin-form', async (data, f) => {
     : await api('admins','POST',data);
   f.reset(); await listAdmins(); message(r.message);
 });
+form('revoke-session-form',async(data,f)=>{const r=await api('sessions','DELETE',data);f.reset();message(r.message);el('session-list').textContent=JSON.stringify(await api('sessions'),null,2);});
 click('load-sessions', async () => { el('session-list').textContent = JSON.stringify(await api('sessions'), null, 2); });
 
 async function init() {

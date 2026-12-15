@@ -8,7 +8,7 @@
 <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
 <div id="turnstile"></div><button>Continue</button></form>
 <details><summary>Forgot password?</summary><form id="forgot-form"><label>Corporate email<input name="email" type="email" required></label><button>Request reset link</button></form></details></section>
-<section id="mfa" hidden><h2 id="mfa-title">Verify MFA</h2><p id="mfa-help"></p><p id="mfa-secret"></p>
+<section id="mfa" hidden><h2 id="mfa-title">Verify MFA</h2><p id="mfa-help"></p><img id="mfa-qr" alt="Authenticator setup QR code" hidden><p id="mfa-secret"></p>
 <form id="mfa-form"><label>Authenticator code or recovery code<input name="code" autocomplete="one-time-code" required></label><button>Verify</button></form>
 <button id="passkey-login" hidden>Use passkey</button><button id="back-login">Back to sign in</button></section>
 <section id="codes" hidden><h2>Save recovery codes</h2><p>Store these one-time codes in a secure place.</p><pre id="recovery-codes"></pre><button id="codes-done">I have saved them</button></section>
@@ -29,5 +29,5 @@
 <label>Role<select name="role"><option value="admin">Admin</option><option value="super_admin">Super Admin</option></select></label>
 <label>Scope for Admin<input name="scope" value="portal" placeholder="portal"></label>
 <label>Fresh authenticator code<input name="code" inputmode="numeric" autocomplete="one-time-code" required></label><button>Submit</button></form>
-<h3>Active sessions and sign-in history</h3><button id="load-sessions">View sessions</button><pre id="session-list"></pre></section>
+</section><h3>Active sessions and sign-in history</h3><button id="load-sessions">View sessions</button><pre id="session-list"></pre><form id="revoke-session-form"><label>Session ID<input name="id" required autocomplete="off"></label><label>Fresh authenticator code<input name="code" required autocomplete="one-time-code"></label><button>Revoke session</button></form>
 </section></main></body></html>

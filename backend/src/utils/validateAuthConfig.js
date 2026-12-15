@@ -1,4 +1,5 @@
 module.exports=function validateAuthConfig(){
+ if(process.env.ADMIN_AUTH_PROVIDER==='cloudflare')require('../middleware/cloudflareAdmin').configuration();
  if(Buffer.from(process.env.ADMIN_MFA_ENCRYPTION_KEY||'','base64').length!==32)throw new Error('ADMIN_MFA_ENCRYPTION_KEY must be a base64-encoded 32-byte key.');
  if(process.env.NODE_ENV==='production'){
   const origins=String(process.env.ALLOWED_ORIGINS||'').split(',').map(s=>s.trim());

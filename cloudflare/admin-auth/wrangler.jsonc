@@ -1,0 +1,20 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "marcomm-admin-auth",
+  "workers_dev": false,
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-05-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "triggers": {"crons": ["0 16 * * *"]},
+  "routes": [{"pattern":"brand.kbzmarcomm.com/admin*","zone_name":"kbzmarcomm.com"},{"pattern":"brand.kbzmarcomm.com/api/admin/*","zone_name":"kbzmarcomm.com"}],
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true, "not_found_handling": "single-page-application" },
+  "d1_databases": [{ "binding": "DB", "database_name": "marcomm-admin-auth", "database_id": "2f3b6958-ac77-47ff-95b2-196b10029334" }],
+  "send_email": [{ "name": "EMAIL" }],
+  "vars": {
+    "APP_ORIGIN": "https://brand.kbzmarcomm.com",
+    "ADMIN_WEBAUTHN_ALLOWED_ORIGINS": "https://brand.kbzmarcomm.com",
+    "ADMIN_EMAIL_DOMAIN": "kbzbank.com",
+    "ADMIN_EMAIL_FROM": "security@brand.kbzmarcomm.com",
+    "TURNSTILE_ENFORCE": "false"
+  }
+}

@@ -1,0 +1,96 @@
+import {getDb} from './db';
+import {readCookie,sha256} from './lib/rsvp-server';
+import {portalSession} from './lib/portal-session';
+import { env } from 'cloudflare:workers';
+import * as route0 from './app/api/admin/login/route';
+import * as route1 from './app/api/admin/session/route';
+import * as route2 from './app/api/admin/sessions/route';
+import * as route3 from './app/api/admin/password/route';
+import * as route4 from './app/api/admin/recover-password/route';
+import * as route5 from './app/api/admin/forgot-password/route';
+import * as route6 from './app/api/admin/admins/route';
+import * as route7 from './app/api/admin/mfa/challenge/route';
+import * as route8 from './app/api/admin/mfa/reset/route';
+import * as route9 from './app/api/admin/mfa/setup/route';
+import * as route10 from './app/api/admin/mfa/verify/route';
+import * as route11 from './app/api/admin/passkeys/route';
+import * as route12 from './app/api/admin/passkeys/remove/route';
+import * as route13 from './app/api/admin/passkeys/login/options/route';
+import * as route14 from './app/api/admin/passkeys/login/verify/route';
+import * as route15 from './app/api/admin/passkeys/registration/options/route';
+import * as route16 from './app/api/admin/passkeys/registration/verify/route';
+
+const routes: Record<string, Record<string, (request: Request, ctx: ExecutionContext) => Promise<Response>>> = {
+  '/api/admin/login': route0,
+  '/api/admin/session': route1,
+  '/api/admin/sessions': route2,
+  '/api/admin/password': route3,
+  '/api/admin/recover-password': route4,
+  '/api/admin/forgot-password': route5,
+  '/api/admin/admins': route6,
+  '/api/admin/mfa/challenge': route7,
+  '/api/admin/mfa/reset': route8,
+  '/api/admin/mfa/setup': route9,
+  '/api/admin/mfa/verify': route10,
+  '/api/admin/passkeys': route11,
+  '/api/admin/passkeys/remove': route12,
+  '/api/admin/passkeys/login/options': route13,
+  '/api/admin/passkeys/login/verify': route14,
+  '/api/admin/passkeys/registration/options': route15,
+  '/api/admin/passkeys/registration/verify': route16,
+};
+
+export default {
+  async scheduled(_event: ScheduledController, _bindings: Cloudflare.Env, ctx: ExecutionContext) {
+    const now=Date.now();
+    ctx.waitUntil(getDb().batch([
+      getDb().prepare('DELETE FROM admin_sessions WHERE expires_at<=?').bind(now),
+      getDb().prepare('DELETE FROM admin_mfa_challenges WHERE expires_at<=?').bind(now),
+      getDb().prepare('DELETE FROM admin_webauthn_challenges WHERE expires_at<=?').bind(now),
+      getDb().prepare('DELETE FROM admin_password_recovery_tokens WHERE expires_at<=?').bind(now-86400000),
+      getDb().prepare('DELETE FROM security_rate_limits WHERE updated_at<?').bind(now-2*86400000),
+      getDb().prepare('DELETE FROM admin_login_events WHERE created_at<?').bind(now-365*86400000),
+      getDb().prepare('DELETE FROM audit_logs WHERE created_at<?').bind(now-365*86400000)
+    ]).then(()=>{}).catch(()=>console.error('Admin retention cleanup failed.')));
+  },
+  async fetch(request: Request, bindings: Cloudflare.Env, ctx: ExecutionContext): Promise<Response> {
+    const url = new URL(request.url);
+    let origin = '';
+    try { origin = new URL(env.APP_ORIGIN).origin; } catch { /* fail closed */ }
+    if (url.pathname === '/api/admin/internal/portal-session' && request.method === 'POST') {
+      try { const result = await portalSession(request); result.headers.set('Cache-Control','no-store');return result; }
+      catch {return Response.json({error:'Authentication unavailable'},{status:503});}
+    }
+    if (!origin.startsWith('https://') || url.origin !== origin)
+      return new Response('Invalid portal origin.', { status: 403 });
+    if (!['GET','HEAD','OPTIONS'].includes(request.method) && request.headers.get('origin') !== origin)
+      return Response.json({ error: 'Invalid request origin.' }, { status: 403 });
+    const sessionToken=readCookie(request,'__Host-marcomm_admin_session') || readCookie(request,'marcomm_admin_mfa_challenge');
+    const csrfToken=sessionToken ? await sha256(`admin-csrf:${sessionToken}`) : '';
+    if (!['GET','HEAD','OPTIONS'].includes(request.method) && csrfToken && request.headers.get('x-csrf-token')!==csrfToken)
+      return Response.json({error:'Refresh before continuing.'},{status:403});
+    let response: Response;
+    try {
+      if (url.pathname === '/api/admin/csrf' && request.method === 'GET') {
+        response=Response.json({csrfToken});
+      } else if (url.pathname === '/api/admin/config' && request.method === 'GET') {
+        response = Response.json({ turnstileSiteKey: env.TURNSTILE_ENFORCE === 'true' ? env.TURNSTILE_SITE_KEY || '' : null });
+      } else if (url.pathname.startsWith('/api/')) {
+        const handler = routes[url.pathname]?.[request.method];
+        response = handler ? await handler(request, ctx) : Response.json({ error: 'Not found.' }, { status: 404 });
+      } else if (request.method === 'GET' || request.method === 'HEAD') {
+        response = await bindings.ASSETS.fetch(request);
+      } else response = new Response('Method not allowed.', { status: 405 });
+    } catch (error) {
+      console.error('Admin request failed:', error instanceof Error ? error.name : 'unknown');
+      response = Response.json({ error: 'Admin service temporarily unavailable.' }, { status: 503 });
+    }
+    const headers = new Headers(response.headers);
+    headers.set('Cache-Control', 'no-store');
+    headers.set('Referrer-Policy', 'no-referrer');
+    headers.set('X-Content-Type-Options', 'nosniff');
+    headers.set('X-Frame-Options', 'DENY');
+    headers.set('Content-Security-Policy', "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; connect-src 'self' https://challenges.cloudflare.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+    return new Response(response.body, { status: response.status, headers });
+  }
+};

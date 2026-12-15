@@ -1,0 +1,21 @@
+{
+  "name": "marcomm-admin-auth",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild web/app.ts --bundle --minify --outfile=public/admin/assets/app.js",
+    "dev": "wrangler dev",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "@simplewebauthn/browser": "14.0.0",
+    "@simplewebauthn/server": "14.1.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261125.1",
+    "esbuild": "0.25.12",
+    "typescript": "5.9.3",
+    "wrangler": "^4.173.1"
+  }
+}

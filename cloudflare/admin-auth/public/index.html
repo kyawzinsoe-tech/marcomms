@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marcomm Portal Admin</title><link rel="stylesheet" href="/admin/assets/style.css"><script src="/admin/assets/app.js" defer></script></head>
+<body><main><header><span>MARCOMM PORTAL</span><h1>Admin security</h1></header>
+<output id="message" aria-live="polite"></output>
+<section id="login"><h2>Sign in</h2><form id="login-form">
+<label>Corporate email<input name="email" type="email" autocomplete="username" required></label>
+<label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+<div id="turnstile"></div><button>Continue</button></form>
+<details><summary>Forgot password?</summary><form id="forgot-form"><label>Corporate email<input name="email" type="email" required></label><button>Request reset link</button></form></details></section>
+<section id="mfa" hidden><h2 id="mfa-title">Verify MFA</h2><p id="mfa-help"></p><p id="mfa-secret"></p>
+<form id="mfa-form"><label>Authenticator code or recovery code<input name="code" autocomplete="one-time-code" required></label><button>Verify</button></form>
+<button id="passkey-login" hidden>Use passkey</button><button id="back-login">Back to sign in</button></section>
+<section id="codes" hidden><h2>Save recovery codes</h2><p>Store these one-time codes in a secure place.</p><pre id="recovery-codes"></pre><button id="codes-done">I have saved them</button></section>
+<section id="reset" hidden><h2>Set a new password</h2><form id="reset-form">
+<label>New password<input name="newPassword" type="password" autocomplete="new-password" minlength="12" required></label>
+<label>Confirm password<input name="confirmPassword" type="password" autocomplete="new-password" minlength="12" required></label><button>Reset password</button></form>
+<a href="/admin">Return to sign in</a></section>
+<section id="dashboard" hidden><h2>Security settings</h2><p id="role"></p><a href="/">Open Creative Hub</a><button id="logout">Sign out</button>
+<h3>Change password</h3><form id="password-form">
+<label>Current password<input name="currentPassword" type="password" autocomplete="current-password" required></label>
+<label>New password<input name="newPassword" type="password" autocomplete="new-password" minlength="12" required></label>
+<label>Confirm password<input name="confirmPassword" type="password" autocomplete="new-password" minlength="12" required></label><button>Change password</button></form>
+<h3>Passkeys</h3><ul id="passkey-list"></ul><form id="passkey-form">
+<label>Fresh authenticator code<input name="code" inputmode="numeric" autocomplete="one-time-code" required></label><button>Add passkey</button></form>
+<section id="directory" hidden><h3>Admin accounts</h3><ul id="admin-list"></ul><form id="admin-form">
+<label>Corporate email<input name="email" type="email" required></label>
+<label>Action<select name="action"><option value="create">Create account</option><option value="reset">Send password reset</option><option value="reset-mfa">Reset MFA</option></select></label>
+<label>Role<select name="role"><option value="admin">Admin</option><option value="super_admin">Super Admin</option></select></label>
+<label>Scope for Admin<input name="scope" value="portal" placeholder="portal"></label>
+<label>Fresh authenticator code<input name="code" inputmode="numeric" autocomplete="one-time-code" required></label><button>Submit</button></form>
+<h3>Active sessions and sign-in history</h3><button id="load-sessions">View sessions</button><pre id="session-list"></pre></section>
+</section></main></body></html>

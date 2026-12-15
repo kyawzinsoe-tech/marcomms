@@ -9,6 +9,7 @@ import { Lock, Mail, ShieldAlert, ArrowRight, Loader2 } from 'lucide-react';
 
 export function LoginPage({initialResetToken = '', onResetExit = ()=>{}}) {
   const { login } = useAuth();
+  const provider=import.meta.env.VITE_ADMIN_AUTH_PROVIDER || 'local';
   const [stage,setStage]=useState(null),[code,setCode]=useState(''),[recovery,setRecovery]=useState(false),[setup,setSetup]=useState(null),[qr,setQr]=useState(''),[codes,setCodes]=useState([]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -49,6 +50,7 @@ export function LoginPage({initialResetToken = '', onResetExit = ()=>{}}) {
           <p>Subscription Manager & AI Token Tracking</p>
         </div>
 
+        {provider==='cloudflare' && <a className="btn btn-primary" href="/admin">Admin sign-in · MFA and recovery</a>}
         {error && (
           <div className="login-error-box">
             <ShieldAlert size={16} />

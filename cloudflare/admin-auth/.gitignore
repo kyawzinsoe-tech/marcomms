@@ -1,0 +1,6 @@
+node_modules/
+.wrangler/
+.local-secrets/
+.dev.vars*
+.env*
+public/admin/assets/app.js

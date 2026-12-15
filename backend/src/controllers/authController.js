@@ -24,6 +24,7 @@ exports.login=wrap(async(req,res)=>{
  // Dummy work avoids an obvious missing-account timing distinction.
  const match=await bcrypt.compare(password,user?.password || await dummyHash);
  if(!user||!match||(S.privileged(user)&&!S.strongPassword(password))){audit(req,'SIGN_IN_FAILED','FAILURE');return fail(res);}
+ if(process.env.ADMIN_AUTH_PROVIDER==='cloudflare' && S.privileged(user))return res.status(401).json({error:'Use Admin sign-in at /admin.'});
  req.user=user;
  const security=await Security.findOne({userId:user._id});
  const needsMfa=S.privileged(user)||security?.enabled;
@@ -33,11 +34,12 @@ exports.login=wrap(async(req,res)=>{
 });
 exports.getMe=wrap(async(req,res)=>{res.json({user:publicUser(req.user)});});
 exports.state=wrap(async(req,res)=>{
+ if(req.cloudflareIdentity)return res.json({csrfToken:req.cloudflareIdentity.csrfToken,user:publicUser(req.user),mfaRequired:false,enrollmentRequired:false,authProvider:'cloudflare'});
  const csrfToken=S.digest(`csrf:${S.tokenFrom(req)}`);
  const security=await Security.findOne({userId:req.user._id});
  res.json({csrfToken,mfaRequired:req.session.phase!=='complete'||(S.privileged(req.user)&&!req.session.mfaVerifiedAt),enrollmentRequired:!security?.enabled,...(req.session.phase==='complete'&&(!S.privileged(req.user)||req.session.mfaVerifiedAt)?{user:publicUser(req.user)}:{})});
 });
-exports.logout=wrap(async(req,res)=>{await Session.updateOne({_id:req.session._id},{$set:{status:'revoked',revokedAt:new Date()}});S.setCookie(res,'',0);audit(req,'SIGNED_OUT');res.json({message:'Signed out.'});});
+exports.logout=wrap(async(req,res)=>{if(req.cloudflareIdentity){await require('../middleware/cloudflareAdmin').identity(req,'logout');res.cookie('__Host-marcomm_admin_session','',{httpOnly:true,secure:true,sameSite:'strict',path:'/',maxAge:0});return res.json({message:'Signed out.'});}await Session.updateOne({_id:req.session._id},{$set:{status:'revoked',revokedAt:new Date()}});S.setCookie(res,'',0);audit(req,'SIGNED_OUT');res.json({message:'Signed out.'});});
 exports.setup=wrap(async(req,res)=>{
  const existing=await Security.findOne({userId:req.user._id});
  if(existing?.enabled)return res.status(409).json({error:'Authenticator already enrolled.'});

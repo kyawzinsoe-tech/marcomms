@@ -1,0 +1,3 @@
+ALTER TABLE admins ADD COLUMN auth_version INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE admin_sessions ADD COLUMN auth_version INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE admin_mfa_challenges ADD COLUMN auth_version INTEGER NOT NULL DEFAULT 0;

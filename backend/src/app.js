@@ -105,6 +105,15 @@ if (process.env.NODE_ENV === 'production') {
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
     res.setHeader('Content-Security-Policy', "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; frame-src https://drive.google.com https://docs.google.com; upgrade-insecure-requests");
   };
+  // The Worker owns Admin routes only on the canonical domain. Prevent the
+  // Render origin's SPA fallback from turning /admin into a sign-in loop.
+  app.get('/admin*', (req,res,next)=>{
+    if(process.env.ADMIN_AUTH_PROVIDER!=='cloudflare')return next();
+    const origin=new URL(require('./middleware/cloudflareAdmin').configuration()).origin;
+    if(req.hostname===new URL(origin).hostname)return next();
+    res.setHeader('Cache-Control','no-store');
+    return res.redirect(302,origin+req.originalUrl);
+  });
   if (fs.existsSync(indexFile)) {
     app.use(express.static(frontendDist, { setHeaders: setFrontendHeaders }));
     app.get('*', (req, res, next) => {

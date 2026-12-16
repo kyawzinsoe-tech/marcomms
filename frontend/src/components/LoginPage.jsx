@@ -7,6 +7,9 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/useAuth';
 import { Lock, Mail, ShieldAlert, ArrowRight, Loader2 } from 'lucide-react';
 
+// Admin sessions belong to the canonical domain, including when staff open the Render origin.
+const ADMIN_SIGN_IN_URL = 'https://brand.kbzmarcomm.com/admin';
+
 export function LoginPage({initialResetToken = '', onResetExit = ()=>{}}) {
   const { login } = useAuth();
   const [provider,setProvider]=useState(import.meta.env.VITE_ADMIN_AUTH_PROVIDER || null);
@@ -58,8 +61,8 @@ export function LoginPage({initialResetToken = '', onResetExit = ()=>{}}) {
           <p>Subscription Manager & AI Token Tracking</p>
         </div>
 
-        {!provider ? <p role="status">Loading sign-in options…</p> : provider==='unavailable' ? <div><p>Unable to load sign-in options. Please reload or open Admin sign-in.</p><a className="btn btn-primary" href="/admin">Open Portal · Admin sign-in</a></div> : provider==='cloudflare' && !staffSignIn ? <div className="login-form"><p>Sign in securely to open your Creative Hub dashboard.</p><a className="btn btn-primary" href="/admin">Open Portal · Admin sign-in</a><button type="button" className="btn" onClick={()=>setStaffSignIn(true)}>Staff sign-in</button></div> : <>
-        {provider==='cloudflare' && <div><a className="btn btn-primary" href="/admin">Open Portal · Admin sign-in</a><p>This form is for staff accounts. Admins use the Portal sign-in link above.</p></div>}
+        {!provider ? <p role="status">Loading sign-in options…</p> : provider==='unavailable' ? <div><p>Unable to load sign-in options. Please reload or open Admin sign-in.</p><a className="btn btn-primary" href={ADMIN_SIGN_IN_URL}>Open Portal · Admin sign-in</a></div> : provider==='cloudflare' && !staffSignIn ? <div className="login-form"><p>Sign in securely to open your Creative Hub dashboard.</p><a className="btn btn-primary" href={ADMIN_SIGN_IN_URL}>Open Portal · Admin sign-in</a><button type="button" className="btn" onClick={()=>setStaffSignIn(true)}>Staff sign-in</button></div> : <>
+        {provider==='cloudflare' && <div><a className="btn btn-primary" href={ADMIN_SIGN_IN_URL}>Open Portal · Admin sign-in</a><p>This form is for staff accounts. Admins use the Portal sign-in link above.</p></div>}
         {error && (
           <div className="login-error-box">
             <ShieldAlert size={16} />

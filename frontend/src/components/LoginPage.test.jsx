@@ -9,10 +9,10 @@ afterEach(()=>{cleanup();vi.clearAllMocks();});
 it('uses the server provider even when the build has no provider configured',async()=>{
  authRequest.mockResolvedValue({provider:'cloudflare'});render(<LoginPage/>);
  const link=await screen.findByRole('link',{name:'Open Portal · Admin sign-in'});
- expect(link.getAttribute('href')).toBe('/admin');
+ expect(link.getAttribute('href')).toBe('https://brand.kbzmarcomm.com/admin');
  expect(screen.queryByPlaceholderText('name@company.com')).toBeNull();
  fireEvent.click(screen.getByRole('button',{name:'Staff sign-in'}));
- expect(screen.getByRole('link',{name:'Open Portal · Admin sign-in'})).toBeTruthy();
+ expect(screen.getByRole('link',{name:'Open Portal · Admin sign-in'}).getAttribute('href')).toBe('https://brand.kbzmarcomm.com/admin');
  expect(screen.getByPlaceholderText('name@company.com')).toBeTruthy();
 });
 it('keeps local staff login available for a local provider',async()=>{

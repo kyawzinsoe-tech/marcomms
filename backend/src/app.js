@@ -97,7 +97,8 @@ app.use('/api/monthly-project-reports', monthlyProjectReportRoutes);
 if (process.env.NODE_ENV === 'production') {
   const frontendDist = path.resolve(__dirname, '../../frontend/dist');
   const indexFile = path.join(frontendDist, 'index.html');
-  const setFrontendHeaders = (res) => {
+  const setFrontendHeaders = (res, filePath) => {
+    if (!filePath || filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');

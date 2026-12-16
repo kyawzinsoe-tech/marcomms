@@ -3,14 +3,29 @@ import React, {useState,useEffect} from 'react';
 import {startRegistration,startAuthentication} from '@simplewebauthn/browser';
 import {authRequest} from '../services/secureFetch';
 export function AdminSecurityPanel(){
+ const [provider,setProvider]=useState(null),[loadFailed,setLoadFailed]=useState(false);
  const [data,setData]=useState(null),[code,setCode]=useState(''),[message,setMessage]=useState(''),[codes,setCodes]=useState([]);
  const load=()=>authRequest('security',null,'GET').then(setData).catch(e=>setMessage(e.message));
- useEffect(()=>{load();},[]);
+ useEffect(()=>{
+  let active=true;
+  authRequest('provider',null,'GET').then(async result=>{
+   if(!['cloudflare','local'].includes(result.provider))throw new Error('Security provider is unavailable.');
+   if(!active)return;
+   setProvider(result.provider);
+   if(result.provider==='local'){
+    const local=await authRequest('security',null,'GET');
+    if(active)setData(local);
+   }
+  }).catch(e=>{if(active){setLoadFailed(true);setMessage(e.message);}});
+  return ()=>{active=false;};
+ },[]);
  const run=async fn=>{try{setMessage('');await fn();setCode('');await load();}catch(e){setMessage(e.message);}};
- return <details open={data?.authProvider==='cloudflare'} style={{margin:'16px',padding:'16px',border:'1px solid #cbd5e1',borderRadius:12}}><summary>Account security · MFA, passkeys and sessions</summary>
- {data?.authProvider==='cloudflare' && <CloudflareAdminSecurity/>}
- <p role="status">{message}</p>{data?.authProvider!=='cloudflare' && <><p>Authenticator MFA: {data?.enabled?'Enabled':'Not enrolled'}. Passkeys add verification and do not replace authenticator MFA.</p>
- {data?.authProvider!=='cloudflare' && <><label>Fresh authenticator code <input autoComplete="one-time-code" value={code} onChange={e=>setCode(e.target.value)} /></label>
+ return <details open={provider==='cloudflare' || loadFailed} style={{margin:'16px',padding:'16px',border:'1px solid #cbd5e1',borderRadius:12}}><summary>Account security · MFA, passkeys and sessions</summary>
+ {provider==='cloudflare' && <CloudflareAdminSecurity/>}
+ {!provider && !loadFailed && <p role="status">Loading account security…</p>}
+ {loadFailed && <p>Security status could not be verified. Reload this page to retry.</p>}
+ <p role="status">{message}</p>{provider==='local' && data && !loadFailed && <><p>Authenticator MFA: {data?.enabled?'Enabled':'Not enrolled'}. Passkeys add verification and do not replace authenticator MFA.</p>
+ {provider==='local' && data && !loadFailed && <><label>Fresh authenticator code <input autoComplete="one-time-code" value={code} onChange={e=>setCode(e.target.value)} /></label>
  <button onClick={()=>run(async()=>{const d=await authRequest('mfa/recovery',{code});setCodes(d.recoveryCodes);})}>Replace recovery codes</button>
  {data?.passkeysAvailable&&<><button onClick={()=>run(async()=>{const options=await authRequest('passkeys/options',{purpose:'register',code});const response=await startRegistration({optionsJSON:options});await authRequest('passkeys/register',{response});setMessage('Passkey added.');})}>Add passkey</button>
  <button onClick={()=>run(async()=>{const options=await authRequest('passkeys/options',{purpose:'authenticate'});const response=await startAuthentication({optionsJSON:options});await authRequest('passkeys/verify',{response});setMessage('Passkey verified; authenticator MFA remains required.');})}>Test passkey</button></>}

@@ -16,3 +16,18 @@ query=re.search("\\.prepare\\('([^']*SELECT s.email[^']*)'\\)",(root/'src/lib/rs
 assert c.execute(query,('hash',2,-9999)).fetchone() is None
 assert c.execute('SELECT count(*) FROM admins').fetchone()[0]==1
 print('Passed: version-bound session creation and revocation; schema/migration constraints')
+# Recovery replacement must be bound to a currently valid MFA session.
+r=(root/'src/app/api/admin/mfa/recovery/route.ts').read_text()
+guard=re.search("liveSessionGuard='([^']+)'",r).group(1)
+c.execute('UPDATE admins SET auth_version=0')
+params=('hash','test@example.test',2,-9999)
+assert c.execute('SELECT '+guard,params).fetchone()[0]==1
+c.execute("INSERT INTO admin_mfa_recovery_codes(email,code_hash,created_at) VALUES ('test@example.test','old-hash',1)")
+c.execute('DELETE FROM admin_mfa_recovery_codes WHERE email=? AND '+guard,('test@example.test',*params))
+c.execute('INSERT INTO admin_mfa_recovery_codes(email,code_hash,created_at) SELECT ?,?,? WHERE '+guard,('test@example.test','new-hash',2,*params))
+assert c.execute('SELECT code_hash FROM admin_mfa_recovery_codes').fetchall()==[('new-hash',)]
+c.execute('UPDATE admins SET auth_version=2')
+c.execute('DELETE FROM admin_mfa_recovery_codes WHERE email=? AND '+guard,('test@example.test',*params))
+c.execute('INSERT INTO admin_mfa_recovery_codes(email,code_hash,created_at) SELECT ?,?,? WHERE '+guard,('test@example.test','stale-hash',3,*params))
+assert c.execute('SELECT code_hash FROM admin_mfa_recovery_codes').fetchall()==[('new-hash',)]
+print('Passed: recovery replacement invalidates old hashes; revoked sessions cannot replace codes')

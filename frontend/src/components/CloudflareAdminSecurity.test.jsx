@@ -20,3 +20,9 @@ it('revokes the selected Admin session with step-up proof and clears the code',a
  setup();const button=await screen.findByRole('button',{name:'Revoke this Admin session'});const form=button.closest('form');const input=within(form).getByLabelText('Fresh authenticator code');fireEvent.change(input,{target:{value:'test-only'}});fireEvent.submit(form);
  await waitFor(()=>expect(api).toHaveBeenCalledWith('sessions','DELETE',{id:'opaque-session-reference',code:'test-only'}));await waitFor(()=>expect(input.value).toBe(''));
 });
+it('replaces recovery codes with Worker MFA proof and shows them only until dismissed',async()=>{
+ setup();const original=api.getMockImplementation();api.mockImplementation(async(path,...args)=>path==='mfa/recovery'?{recoveryCodes:['TEST-ONLY-RECOVERY'],message:'Save codes.'}:original(path,...args));
+ const button=await screen.findByRole('button',{name:'Replace recovery codes'});const form=button.closest('form');fireEvent.change(within(form).getByLabelText('Fresh authenticator code'),{target:{value:'test-only'}});fireEvent.submit(form);
+ await screen.findByText('TEST-ONLY-RECOVERY');expect(api).toHaveBeenCalledWith('mfa/recovery','POST',{code:'test-only'});
+ fireEvent.click(screen.getByRole('button',{name:'I saved these recovery codes'}));expect(screen.queryByText('TEST-ONLY-RECOVERY')).toBeNull();expect(localStorage.getItem('recoveryCodes')).toBeNull();
+});

@@ -18,6 +18,7 @@ import * as route12 from './app/api/admin/passkeys/remove/route';
 import * as route13 from './app/api/admin/passkeys/login/options/route';
 import * as route14 from './app/api/admin/passkeys/login/verify/route';
 import * as route15 from './app/api/admin/passkeys/registration/options/route';
+import * as recoveryRoute from './app/api/admin/mfa/recovery/route';
 import * as route16 from './app/api/admin/passkeys/registration/verify/route';
 
 const routes: Record<string, Record<string, (request: Request, ctx: ExecutionContext) => Promise<Response>>> = {
@@ -32,6 +33,7 @@ const routes: Record<string, Record<string, (request: Request, ctx: ExecutionCon
   '/api/admin/mfa/reset': route8,
   '/api/admin/mfa/setup': route9,
   '/api/admin/mfa/verify': route10,
+  '/api/admin/mfa/recovery': recoveryRoute,
   '/api/admin/passkeys': route11,
   '/api/admin/passkeys/remove': route12,
   '/api/admin/passkeys/login/options': route13,

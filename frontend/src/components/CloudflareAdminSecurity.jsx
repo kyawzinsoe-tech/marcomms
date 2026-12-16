@@ -7,6 +7,7 @@ const Field=({label,...props})=><label className="form-group">{label}<input clas
 const Code=()=> <Field label="Fresh authenticator code" name="code" autoComplete="one-time-code" inputMode="numeric"/>;
 const date=value=>value?new Date(Number(value)).toLocaleString():'—';
 export function CloudflareAdminSecurity(){
+ const [recoveryCodes,setRecoveryCodes]=useState([]);
  const [session,setSession]=useState(null),[passkeys,setPasskeys]=useState([]),[admins,setAdmins]=useState([]),[sessions,setSessions]=useState({active:[],history:[]}),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[signInRequired,setSignInRequired]=useState(false);
  const load=useCallback(async()=>{
   const identity=await api('session');setSession(identity);
@@ -17,13 +18,17 @@ export function CloudflareAdminSecurity(){
  async function submit(event,action){
   event.preventDefault();const form=event.currentTarget;if(busy)return;
   const values=Object.fromEntries(new FormData(form));setBusy(true);setMessage('');
-  try{const result=await action(values);setMessage(result?.message || 'Security settings updated.');if(result?.signInRequired)setSignInRequired(true);else await load();}
+  try{const result=await action(values);if(result?.recoveryCodes)setRecoveryCodes(result.recoveryCodes);setMessage(result?.message || 'Security settings updated.');if(result?.signInRequired)setSignInRequired(true);else await load();}
   catch(e){setMessage(e.message);}finally{form.reset();setBusy(false);}
  }
  return <section aria-label="Admin account security" style={{display:'grid',gap:20}}>
  <p>Manage Admin security here. Authenticator MFA remains required. Sensitive changes require a fresh authenticator code.</p>
  <p role="status" aria-live="polite">{message}</p>
  {signInRequired?<a className="btn btn-primary" href="/admin">Sign in with your new password</a>:!session?<p>Loading Admin security…</p>:<>
+ <section style={box}><h3>Authenticator MFA and recovery codes</h3><p>Authenticator MFA: Enabled. Use a new app code if you just used the previous code to sign in.</p>
+ <form onSubmit={e=>submit(e,values=>api('mfa/recovery','POST',values))}><Code/><p>Replacing codes immediately invalidates your previous recovery codes.</p><button className="btn btn-primary" disabled={busy}>Replace recovery codes</button></form>
+ {recoveryCodes.length>0&&<div><p>Shown once. Save privately before leaving this page.</p><pre>{recoveryCodes.join('\n')}</pre><button className="btn" type="button" onClick={()=>setRecoveryCodes([])}>I saved these recovery codes</button></div>}
+ </section>
  <div style={grid}>
  <form style={box} onSubmit={e=>submit(e,async values=>{const result=await api('password','PATCH',values);return {...result,signInRequired:true,message:'Password updated. Sign in again with your new password to continue.'};})}>
  <h3>Change password</h3><p>Other signed-in sessions will be revoked.</p>

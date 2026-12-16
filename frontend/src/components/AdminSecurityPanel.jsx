@@ -7,7 +7,7 @@ export function AdminSecurityPanel(){
  useEffect(()=>{load();},[]);
  const run=async fn=>{try{setMessage('');await fn();setCode('');await load();}catch(e){setMessage(e.message);}};
  return <details style={{margin:'16px',padding:'16px',border:'1px solid #cbd5e1',borderRadius:12}}><summary>Account security · MFA, passkeys and sessions</summary>
- {data?.authProvider==='cloudflare' && <p><a href="/admin">Open Cloudflare Admin security · password, MFA, passkeys and sessions</a></p>}
+ {data?.authProvider==='cloudflare' && <p><a href="https://brand.kbzmarcomm.com/admin/security">Open Cloudflare Admin security · password, MFA, passkeys and sessions</a></p>}
  <p role="status">{message}</p><p>Authenticator MFA: {data?.enabled?'Enabled':'Not enrolled'}. Passkeys add verification and do not replace authenticator MFA.</p>
  {data?.authProvider!=='cloudflare' && <><label>Fresh authenticator code <input autoComplete="one-time-code" value={code} onChange={e=>setCode(e.target.value)} /></label>
  <button onClick={()=>run(async()=>{const d=await authRequest('mfa/recovery',{code});setCodes(d.recoveryCodes);})}>Replace recovery codes</button>

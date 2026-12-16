@@ -17,7 +17,7 @@ router.post('/mfa/enroll',pending,throttle,c.enroll);
 router.post('/mfa/verify',pending,throttle,c.verify);
 router.post('/mfa/recovery',protect,throttle,c.recovery);
 router.post('/exports',protect,require('../controllers/exportSecurityController').authorizeExport);
-router.get('/security',protect,(req,res,next)=>req.cloudflareIdentity?res.json({authProvider:'cloudflare',securityUrl:'/admin',enabled:true,passkeysAvailable:false,passkeys:[],sessions:[]}):next(),c.security);
+router.get('/security',protect,(req,res,next)=>req.cloudflareIdentity?res.json({authProvider:'cloudflare',securityUrl:'/admin/security',enabled:true,passkeysAvailable:false,passkeys:[],sessions:[]}):next(),c.security);
 router.delete('/security/sessions/:id',protect,c.revokeOwn);
 router.post('/passkeys/options',protect,throttle,p.options);
 router.post('/passkeys/register',protect,throttle,p.register);

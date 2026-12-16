@@ -67,14 +67,8 @@ async function mfaStage(isSetup: boolean, passkey = false) {
   show('mfa');
 }
 async function dashboard() {
-  const session = await api('session');
-  // Open the Portal after verified sign-in; settings are an explicit destination.
-  if (location.pathname !== '/admin/security') { location.replace('/#dashboard'); return; }
-  el('role').textContent = 'Role: ' + session.role;
-  el('directory').hidden = session.role !== 'super_admin';
-  show('dashboard');
-  await listPasskeys();
-  if (session.role === 'super_admin') await listAdmins();
+  await api('session');
+  location.replace(location.pathname === '/admin/security' ? '/#user-management' : '/#dashboard');
 }
 async function listPasskeys() {
   const data = await api('passkeys');

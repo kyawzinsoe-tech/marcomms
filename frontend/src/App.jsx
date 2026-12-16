@@ -523,7 +523,7 @@ function DashboardApp() {
           isAdmin={isAdmin}
         />
 
-        <AdminSecurityPanel />
+        {isAdmin && activeSection === 'user-management' && <AdminSecurityPanel />}
         {/* VIEW 1: EXECUTIVE DASHBOARD */}
         {activeSection === 'dashboard' && (
           <>

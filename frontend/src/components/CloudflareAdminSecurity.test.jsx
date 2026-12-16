@@ -1,0 +1,22 @@
+import React from 'react';
+import {render,screen,fireEvent,waitFor,cleanup,within} from '@testing-library/react';
+import {it,expect,vi,afterEach} from 'vitest';
+import {CloudflareAdminSecurity} from './CloudflareAdminSecurity';
+import {adminSecurityRequest as api} from '../services/adminSecurityService';
+vi.mock('../services/adminSecurityService',()=>({adminSecurityRequest:vi.fn()}));
+afterEach(()=>{cleanup();vi.resetAllMocks();});
+function setup(role='super_admin'){
+ api.mockImplementation(async(path,method='GET')=>method!=='GET'?{message:'Updated.'}:path==='session'?{role}:path==='passkeys'?{passkeys:[]}:path==='admins'?{rows:[]}:{active:[{id:'opaque-session-reference',email:'test@example.test',browser:'Test browser',signedInAt:1,lastSeenAt:2}],history:[]});
+ render(<CloudflareAdminSecurity/>);
+}
+it('keeps Super Admin directory actions out of regular Admin screens',async()=>{setup('admin');await screen.findByText('No passkeys registered.');expect(screen.queryByRole('button',{name:'Submit Admin action'})).toBeNull();expect(api.mock.calls.some(([path])=>path==='admins')).toBe(false);});
+it('submits scoped Admin invitations with fresh MFA to the existing endpoint',async()=>{
+ setup();const button=await screen.findByRole('button',{name:'Submit Admin action'});const form=button.closest('form');
+ fireEvent.change(within(form).getByLabelText('Corporate email'),{target:{value:'invited@example.test'}});
+ fireEvent.change(within(form).getByLabelText('Fresh authenticator code'),{target:{value:'test-only'}});
+ fireEvent.submit(form);await waitFor(()=>expect(api).toHaveBeenCalledWith('admins','POST',expect.objectContaining({email:'invited@example.test',code:'test-only',scope:'portal',action:'create'})));
+});
+it('revokes the selected Admin session with step-up proof and clears the code',async()=>{
+ setup();const button=await screen.findByRole('button',{name:'Revoke this Admin session'});const form=button.closest('form');const input=within(form).getByLabelText('Fresh authenticator code');fireEvent.change(input,{target:{value:'test-only'}});fireEvent.submit(form);
+ await waitFor(()=>expect(api).toHaveBeenCalledWith('sessions','DELETE',{id:'opaque-session-reference',code:'test-only'}));await waitFor(()=>expect(input.value).toBe(''));
+});

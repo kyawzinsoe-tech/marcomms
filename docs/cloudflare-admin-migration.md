@@ -41,3 +41,15 @@ The isolated owner bootstrap was applied only after an empty-admin count was ver
 
 
 Owner progress: metadata-only D1 check subsequently confirmed password_set=1 and mfa_enrolled=1. The initial screenshot exposed an unenrolled MFA seed; only that incomplete seed/challenge was invalidated and the owner enrolled a new seed privately. The actual Render provider cutover remains gated on private import of CLOUDFLARE_AUTH_BRIDGE_SECRET; its local import file is ignored, mode 0600, never included in source or logs. The UI entry change makes Cloudflare Admin sign-in the primary Portal entry after VITE_ADMIN_AUTH_PROVIDER is enabled, with ordinary staff login kept separate.
+
+### Portal management screens
+
+Admin security controls now live under Portal → User Management → Account security.
+The Portal calls the existing same-origin Worker endpoints with their separate,
+session-bound Worker CSRF proof. Password changes, passkey management, Super Admin
+invitations/password reset/MFA reset, active Admin sessions and sign-in history are
+available there. Fresh TOTP step-up and server-side role checks are unchanged.
+The separate local session table lists staff accounts only in Cloudflare mode.
+`/admin` remains the login/MFA entry and opens the Dashboard after verification;
+`/admin/security` routes authenticated Admins to `/#user-management`.
+No passwords, factor secrets or sessions are copied between identity stores.

@@ -29,6 +29,7 @@ import {
 import { formatDate, formatDateTime } from '../utils/formatters';
 import { ROLES, ROLE_HIERARCHY, PERMISSIONS, normalizeRole, canViewRole } from '../config/rbac';
 import { useAuth } from '../context/useAuth';
+import {authRequest} from '../services/secureFetch';
 import { fetchSessions, revokeSession, revokeAllUserSessions } from '../services/sessionService';
 import { exportUsersToCsv } from '../utils/exportCsv';
 import { ErrorDialog } from './common/ErrorDialog';
@@ -51,6 +52,7 @@ export function UserManagementSection({
 
   // Active sessions state
   const [sessions, setSessions] = useState([]);
+  const [cloudflareAdmin,setCloudflareAdmin]=useState(false);
   const [sessionsLoading, setSessionsLoading] = useState(false);
   const [sessionError, setSessionError] = useState('');
 
@@ -70,8 +72,10 @@ export function UserManagementSection({
     setSessionsLoading(true);
     setSessionError('');
     try {
+      const provider=await authRequest('provider',null,'GET');
+      const cloudflare=provider.provider==='cloudflare';setCloudflareAdmin(cloudflare);
       const data = await fetchSessions();
-      setSessions(data);
+      setSessions(cloudflare?data.filter(session=>!['admin','super_admin'].includes(session.user?.role)):data);
     } catch (err) {
       setSessionError(err.message || 'Unable to retrieve active sessions.');
     } finally {
@@ -471,7 +475,7 @@ export function UserManagementSection({
         <div className="sub-summary-item">
           <Laptop size={14} className="sub-summary-icon cost" />
           <span>
-            <b>{sessions.length}</b> Active Session{sessions.length === 1 ? '' : 's'}
+            <b>{sessions.length}</b> {cloudflareAdmin?'Staff':'Active'} Session{sessions.length === 1 ? '' : 's'}
           </span>
         </div>
 
@@ -739,10 +743,10 @@ export function UserManagementSection({
           <div>
             <h3 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
               <Activity size={16} color="var(--primary)" style={{ display: 'inline', marginRight: '6px', verticalAlign: 'text-bottom' }} />
-              Active Login Sessions & Device Governance
+              {cloudflareAdmin?'Staff Login Sessions & Device Governance':'Active Login Sessions & Device Governance'}
             </h3>
             <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: '2px 0 0' }}>
-              {isSuperAdmin
+              {cloudflareAdmin ? 'Staff sessions are listed here. Admin sessions and sign-in history are managed in Account security above.' : isSuperAdmin
                 ? 'Real-time overview of all authenticated user sessions across the Marcomms platform.'
                 : 'Your currently active sessions on this and other devices.'}
             </p>

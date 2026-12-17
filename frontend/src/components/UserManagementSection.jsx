@@ -40,7 +40,8 @@ export function UserManagementSection({
   onAddUser,
   onEditUser,
   onDeleteUser,
-  onSetProductionApprover
+  onSetProductionApprover,
+  securityPanel
 }) {
   const { can, user: currentUser, isSuperAdmin } = useAuth();
   const visibleRoles = useMemo(
@@ -659,7 +660,7 @@ export function UserManagementSection({
 
                       {/* Active Sessions Count */}
                       <td>
-                        {activeSessionsCount > 0 ? (
+                        {cloudflareAdmin && ['admin','super_admin'].includes(u.role) ? <span style={{fontSize:12,color:'var(--text-secondary)'}}>See Admin security below</span> : activeSessionsCount > 0 ? (
                           <div
                             style={{
                               display: 'inline-flex',
@@ -736,6 +737,8 @@ export function UserManagementSection({
           </div>
         )}
       </div>
+
+      {securityPanel}
 
       {/* Active Login Sessions Monitoring Section */}
       <div style={{ borderTop: '1px solid var(--border-light)', paddingTop: '20px' }}>

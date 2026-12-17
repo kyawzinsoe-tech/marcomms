@@ -26,3 +26,5 @@ it('replaces recovery codes with Worker MFA proof and shows them only until dism
  await screen.findByText('TEST-ONLY-RECOVERY');expect(api).toHaveBeenCalledWith('mfa/recovery','POST',{code:'test-only'});
  fireEvent.click(screen.getByRole('button',{name:'I saved these recovery codes'}));expect(screen.queryByText('TEST-ONLY-RECOVERY')).toBeNull();expect(localStorage.getItem('recoveryCodes')).toBeNull();
 });
+
+it('keeps a single account roster and does not fetch a duplicate Admin directory',async()=>{setup();await screen.findByRole('button',{name:'Submit Admin action'});expect(api.mock.calls.some(([path])=>path==='admins')).toBe(false);expect(screen.getByText(/The account roster above manages Portal roles/)).toBeTruthy();});

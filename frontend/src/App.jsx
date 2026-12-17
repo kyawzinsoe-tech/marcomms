@@ -524,7 +524,6 @@ function DashboardApp() {
           isAdmin={isAdmin}
         />
 
-        {isAdmin && activeSection === 'user-management' && <AdminSecurityPanel />}
         {/* VIEW 1: EXECUTIVE DASHBOARD */}
         {activeSection === 'dashboard' && (
           <>
@@ -736,6 +735,7 @@ function DashboardApp() {
             {isSuperAdmin && <AssetPillarSettings pillars={assetPillars} onRefresh={refreshPillars} onOpen={handleNavigate}/>}
             {isSuperAdmin && <PortalMenuSettings hiddenMenus={hiddenMenus} onSaved={setHiddenMenus}/> }
             <UserManagementSection
+              securityPanel={<AdminSecurityPanel />}
               users={usersList}
               currentUserId={user?.id}
               currentUserRole={user?.role}

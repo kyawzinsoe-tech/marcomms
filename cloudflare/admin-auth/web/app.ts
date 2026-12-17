@@ -50,14 +50,13 @@ async function initTurnstile() {
     'expired-callback': () => { turnstileToken = ''; } });
 }
 function resetWidget() { turnstileToken = ''; if (widget) turnstile()?.reset(widget); }
-async function mfaStage(isSetup: boolean, passkey = false) {
+async function mfaStage(isSetup: boolean) {
   setup = isSetup;
   el('mfa-title').textContent = setup ? 'Set up authenticator' : 'Verify MFA';
   el('mfa-help').textContent = setup ? 'Add the secret to your authenticator app, then enter its current code.' :
     'Enter your authenticator code or a saved recovery code.';
   el('mfa-secret').textContent = '';
   el<HTMLImageElement>('mfa-qr').removeAttribute('src');el('mfa-qr').hidden=true;
-  el('passkey-login').hidden = !passkey;
   el<HTMLFormElement>('mfa-form').reset();
   if (setup) {
     const data = await api('mfa/setup', 'POST', {});
@@ -93,7 +92,7 @@ async function listAdmins() {
 form('login-form', async (data, f) => {
   try {
     const result = await api('login', 'POST', { email: data.email, pin: data.password, turnstileToken });
-    f.reset(); await mfaStage(Boolean(result.mfaSetupRequired), Boolean(result.passkeyAvailable));
+    f.reset(); await mfaStage(Boolean(result.mfaSetupRequired));
   } finally { resetWidget(); }
 });
 form('forgot-form', async (data, f) => { const r = await api('forgot-password','POST',data); f.reset(); message(r.message); });
@@ -102,10 +101,18 @@ form('mfa-form', async (data, f) => {
   if (result.recoveryCodes) { el('recovery-codes').textContent = result.recoveryCodes.join('\n'); show('codes'); }
   else await dashboard();
 });
-click('passkey-login', async () => {
-  const { options } = await api('passkeys/login/options','POST',{});
-  const credential = await startAuthentication({ optionsJSON: options });
-  await api('passkeys/login/verify','POST',{ credential }); await dashboard();
+click('passkey-signin', async () => {
+  const emailInput = el<HTMLFormElement>('login-form').elements.namedItem('email') as HTMLInputElement;
+  if (!emailInput.reportValidity()) return;
+  const email=emailInput.value.trim();
+  const button=el<HTMLButtonElement>('passkey-signin');button.disabled=true;
+  try {
+    const {options}=await api('passkeys/login/options','POST',{email,turnstileToken});
+    const credential=await startAuthentication({optionsJSON:options});
+    await api('passkeys/login/verify','POST',{email,credential});
+    el<HTMLFormElement>('login-form').reset();
+    await mfaStage(false);
+  } finally {button.disabled=false;resetWidget();}
 });
 click('back-login', () => { show('login'); });
 click('codes-done', async () => { el('recovery-codes').textContent = ''; await dashboard(); });

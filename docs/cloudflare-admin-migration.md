@@ -53,3 +53,19 @@ The separate local session table lists staff accounts only in Cloudflare mode.
 `/admin` remains the login/MFA entry and opens the Dashboard after verification;
 `/admin/security` routes authenticated Admins to `/#user-management`.
 No passwords, factor secrets or sessions are copied between identity stores.
+
+### Passkey first-factor sign-in
+
+The branded Creative Hub login now offers password or passkey as the first factor.
+For passkey sign-in, enter the corporate email and choose “Sign in with passkey”.
+An approved-origin WebAuthn ceremony with required user verification validates the
+registered key and issues only a version-bound MFA challenge. Authenticator MFA
+(or a one-time recovery code) is still required before any Admin session is issued.
+Use password sign-in if the device cannot discover the registered passkey.
+
+Apply `cloudflare/admin-auth/migrations/003_passkey_challenge_versions.sql` before
+publishing this Worker version. It adds a credential-version binding to pending
+WebAuthn challenges without changing enrolled keys or active sessions. The
+isolated route tests run with `node --test tests/passkey-first-factor.mjs` inside
+the Worker directory; SQLite regression checks cover challenge version/scope and
+single use. An actual browser passkey ceremony remains a user verification step.

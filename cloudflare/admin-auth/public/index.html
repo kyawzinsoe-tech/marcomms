@@ -1,16 +1,16 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Marcomm Portal Admin</title><link rel="stylesheet" href="/admin/assets/style.css"><script src="/admin/assets/app.js" defer></script></head>
-<body><main><header><span>MARCOMM PORTAL</span><h1>Admin security</h1></header>
+<title>Creative Hub · Sign in</title><link rel="stylesheet" href="/admin/assets/style.css"><script src="/admin/assets/app.js" defer></script></head>
+<body><main><header><img class="portal-logo" src="/admin/assets/portal-logo.png" alt="KBZ Bank and KBZPay"><h1>Creative Hub</h1><p>Subscription Manager &amp; AI Token Tracking</p></header>
 <output id="message" aria-live="polite"></output>
 <section id="login"><h2>Sign in</h2><form id="login-form">
-<label>Corporate email<input name="email" type="email" autocomplete="username" required></label>
+<label>Work Email<input name="email" type="email" autocomplete="username" required></label>
 <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
-<div id="turnstile"></div><button>Continue</button></form>
+<div id="turnstile"></div><button>Sign in to Dashboard</button></form><button id="passkey-signin" class="secondary">Sign in with passkey</button><p class="hint">Passkey replaces your password. Your authenticator code is still required.</p>
 <details><summary>Forgot password?</summary><form id="forgot-form"><label>Corporate email<input name="email" type="email" required></label><button>Request reset link</button></form></details></section>
 <section id="mfa" hidden><h2 id="mfa-title">Verify MFA</h2><p id="mfa-help"></p><img id="mfa-qr" alt="Authenticator setup QR code" hidden><p id="mfa-secret"></p>
 <form id="mfa-form"><label>Authenticator code or recovery code<input name="code" autocomplete="one-time-code" required></label><button>Verify</button></form>
-<button id="passkey-login" hidden>Use passkey</button><button id="back-login">Back to sign in</button></section>
+<button id="back-login">Back to sign in</button></section>
 <section id="codes" hidden><h2>Save recovery codes</h2><p>Store these one-time codes in a secure place.</p><pre id="recovery-codes"></pre><button id="codes-done">I have saved them</button></section>
 <section id="reset" hidden><h2>Set a new password</h2><form id="reset-form">
 <label>New password<input name="newPassword" type="password" autocomplete="new-password" minlength="12" required></label>

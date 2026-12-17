@@ -4,6 +4,7 @@ root=pathlib.Path(__file__).resolve().parents[1]
 c=sqlite3.connect(':memory:')
 c.executescript((root/'schema.sql').read_text())
 c.executescript((root/'migrations/002_credential_versions.sql').read_text())
+c.executescript((root/'migrations/003_passkey_challenge_versions.sql').read_text())
 c.execute("INSERT INTO admins(email,role,active,created_by,created_at,mfa_enabled_at) VALUES ('test@example.test','super_admin',1,'test',1,1)")
 s=(root/'src/lib/admin-auth.ts').read_text()
 q=re.search("db.prepare\\('([^']*INSERT INTO admin_sessions[^']*)'\\)",s).group(1)
@@ -31,3 +32,20 @@ c.execute('DELETE FROM admin_mfa_recovery_codes WHERE email=? AND '+guard,('test
 c.execute('INSERT INTO admin_mfa_recovery_codes(email,code_hash,created_at) SELECT ?,?,? WHERE '+guard,('test@example.test','stale-hash',3,*params))
 assert c.execute('SELECT code_hash FROM admin_mfa_recovery_codes').fetchall()==[('new-hash',)]
 print('Passed: recovery replacement invalidates old hashes; revoked sessions cannot replace codes')
+
+# Pending passkey challenges cannot survive account credential-version changes.
+w=(root/'src/lib/admin-webauthn.ts').read_text()
+read_passkey=re.search(r'`(SELECT c.email,c.purpose,c.challenge.*?)`',w,re.S).group(1)
+consume_passkey=re.search(r'`(DELETE FROM admin_webauthn_challenges\s+WHERE token_hash=.*?)`',w,re.S).group(1)
+c.execute('UPDATE admins SET auth_version=0')
+c.execute("INSERT INTO admin_webauthn_challenges VALUES ('passkey-hash','test@example.test','login','challenge',9999,1,0)")
+args=('passkey-hash','test@example.test','login',2)
+assert c.execute(read_passkey,args).fetchone() is not None
+assert c.execute(read_passkey,('passkey-hash','other@example.test','login',2)).fetchone() is None
+c.execute('UPDATE admins SET auth_version=1')
+assert c.execute(read_passkey,args).fetchone() is None
+assert c.execute(consume_passkey,args).fetchone() is None
+c.execute('UPDATE admins SET auth_version=0')
+assert c.execute(consume_passkey,args).fetchone() is not None
+assert c.execute(consume_passkey,args).fetchone() is None
+print('Passed: passkey challenges are account/version-bound and single-use')

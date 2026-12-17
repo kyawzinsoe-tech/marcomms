@@ -21,6 +21,7 @@ export type StoredWebAuthnChallenge = {
   email: string;
   purpose: WebAuthnPurpose;
   challenge: string;
+  authVersion: number;
 };
 
 function b64url(bytes: Uint8Array) {
@@ -119,8 +120,8 @@ export async function issueAdminWebAuthnChallenge(
   await db.batch([
     db.prepare('DELETE FROM admin_webauthn_challenges WHERE expires_at<=? OR (email=? AND purpose=?)')
       .bind(now, email, purpose),
-    db.prepare('INSERT INTO admin_webauthn_challenges (token_hash,email,purpose,challenge,expires_at,created_at) VALUES (?,?,?,?,?,?)')
-      .bind(tokenHash, email, purpose, challenge, now + CHALLENGE_TTL_MS, now),
+    db.prepare('INSERT INTO admin_webauthn_challenges (token_hash,email,purpose,challenge,expires_at,created_at,auth_version) VALUES (?,?,?,?,?,?,COALESCE((SELECT auth_version FROM admins WHERE email=? AND active=1),-1))')
+      .bind(tokenHash, email, purpose, challenge, now + CHALLENGE_TTL_MS, now, email),
   ]);
   return token;
 }
@@ -134,8 +135,9 @@ export async function readAdminWebAuthnChallenge(
   if (!token) return null;
   return getDb()
     .prepare(
-      `SELECT email,purpose,challenge FROM admin_webauthn_challenges
-       WHERE token_hash=? AND email=? AND purpose=? AND expires_at>?`,
+      `SELECT c.email,c.purpose,c.challenge,c.auth_version AS authVersion FROM admin_webauthn_challenges c
+       JOIN admins a ON a.email=c.email AND a.active=1 AND a.auth_version=c.auth_version
+       WHERE c.token_hash=? AND c.email=? AND c.purpose=? AND c.expires_at>?`,
     )
     .bind(await sha256(token), email, purpose, Date.now())
     .first<StoredWebAuthnChallenge>();
@@ -152,6 +154,7 @@ export async function consumeAdminWebAuthnChallenge(
     .prepare(
       `DELETE FROM admin_webauthn_challenges
        WHERE token_hash=? AND email=? AND purpose=? AND expires_at>?
+       AND EXISTS (SELECT 1 FROM admins a WHERE a.email=admin_webauthn_challenges.email AND a.active=1 AND a.auth_version=admin_webauthn_challenges.auth_version)
        RETURNING token_hash`,
     )
     .bind(await sha256(token), email, purpose, Date.now())

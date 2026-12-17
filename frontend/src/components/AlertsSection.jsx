@@ -146,7 +146,7 @@ export function AlertsSection({ alerts = [], isAdmin = true, onEditSubscription,
             return (
               <div
                 key={sub.id}
-                className={`alert-item ${isOverdue ? 'alert-overdue' : 'alert-due'}`}
+                className={`alert-item surface-light ${isOverdue ? 'alert-overdue' : 'alert-due'}`}
               >
                 <div className="alert-item-info">
                   <div className="alert-title-row">

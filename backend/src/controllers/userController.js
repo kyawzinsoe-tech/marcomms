@@ -88,11 +88,13 @@ exports.createUser = async (req, res, next) => {
     if(req.body.canAssignDesignWork!==undefined&&requester.role!=='super_admin')return res.status(403).json({error:'Only Super Admin can assign design assignment access.'});
     if (req.body.assignedMenus !== undefined && requester.role !== 'super_admin') return res.status(403).json({error:'Only Super Admin can assign portal menus.'});
 
-    if (!name || !email || !password) {
+    const cloudflareAdmin=process.env.ADMIN_AUTH_PROVIDER==='cloudflare' && ['admin','super_admin'].includes(normalizeRole(role));
+    if(cloudflareAdmin && password)return res.status(400).json({error:'Admins set their own password through the Admin invitation. Do not submit a password here.'});
+    if (!name || !email || (!cloudflareAdmin && !password)) {
       return res.status(400).json({ error: 'Name, email, and password are required.' });
     }
 
-    if (!strongPassword(password)) {
+    if (!cloudflareAdmin && !strongPassword(password)) {
       return res.status(400).json({ error: 'Use a password with at least 12 characters and at most 72 UTF-8 bytes.' });
     }
 
@@ -124,7 +126,7 @@ exports.createUser = async (req, res, next) => {
     const newUser = await User.create({
       name: name.trim(),
       email: cleanEmail,
-      password,
+      ...(cloudflareAdmin?{authSource:'cloudflare'}:{password}),
       role: requestedRole,
       department: String(department).trim(),
       jobLevel,
@@ -241,7 +243,10 @@ exports.updateUser = async (req, res, next) => {
         user.email = cleanEmail;
       }
     }
+    if(password && process.env.ADMIN_AUTH_PROVIDER==='cloudflare' && ['admin','super_admin'].includes(user.role))return res.status(400).json({error:'Use Admin security to send a password reset link.'});
+    if(user.authSource==='cloudflare' && !['admin','super_admin'].includes(user.role) && !password)return res.status(400).json({error:'A staff password is required when converting an invited Admin profile to a staff account.'});
     if (password && typeof password === 'string' && password.trim().length > 0) {
+      user.authSource='local';
       if (!strongPassword(password)) {
         return res.status(400).json({ error: 'Use a password with at least 12 characters and at most 72 UTF-8 bytes.' });
       }

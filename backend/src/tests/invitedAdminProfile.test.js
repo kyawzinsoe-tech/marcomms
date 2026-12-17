@@ -1,0 +1,4 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const User=require('../models/User');
+test('Cloudflare Admin profiles do not require or generate a local password',()=>{const user=new User({name:'Fixture',email:'fixture@example.test',role:'admin',authSource:'cloudflare'});assert.equal(user.validateSync(),undefined);assert.equal(user.password,undefined);});
+test('local staff accounts still require a password',()=>{const user=new User({name:'Fixture',email:'fixture@example.test',role:'viewer'});assert.ok(user.validateSync().errors.password);});
+test('credential-free profiles cannot pass a local password check',async()=>{const user=new User({name:'Fixture',email:'fixture@example.test',role:'admin',authSource:'cloudflare'});assert.equal(await user.comparePassword('test-only'),false);});

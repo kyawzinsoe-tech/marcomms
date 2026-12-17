@@ -48,7 +48,7 @@ export function LoginPage({initialResetToken = '', onResetExit = ()=>{}}) {
     <div className="login-screen">
       <div className="login-backdrop-glow" />
       
-      <div className="login-card">
+      <div className="login-card surface-light">
         <div className="login-header">
           <div className="login-logo-wrap">
             <img

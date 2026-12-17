@@ -1,3 +1,4 @@
+import {authRequest} from '../services/secureFetch';
 import React, { useState, useEffect } from 'react';
 import {
   X,
@@ -110,6 +111,9 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
     designApprovalRole:null,canAssignDesignWork:false,jobLevel: '', menuAccess: [], assignedMenus: []
   });
 
+  const [provider,setProvider]=useState(null);
+  useEffect(()=>{if(isOpen)authRequest('provider',null,'GET').then(data=>setProvider(data.provider)).catch(()=>setProvider('unavailable'));},[isOpen]);
+  const invitedAdmin=provider==='cloudflare' && ['admin','super_admin'].includes(formData.role);
   const [validationErrors, setValidationErrors] = useState({});
   const [isSaving, setIsSaving] = useState(false);
 
@@ -174,11 +178,12 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if(!provider || provider==='unavailable'){setValidationErrors({password:'Unable to verify account setup. Reopen this form and retry.'});return;}
     const errors = {};
 
     const cleanName = (formData.name || '').trim();
     const cleanEmail = (formData.email || '').trim().toLowerCase();
-    const cleanPassword = (formData.password || '').trim();
+    const cleanPassword = invitedAdmin?'':(formData.password || '');
 
     if (!cleanName) {
       errors.name = 'Full name is required.';
@@ -190,7 +195,7 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
       errors.email = 'Please enter a valid email address.';
     }
 
-    if (!editingUser) {
+    if (!editingUser && !invitedAdmin) {
       if (!cleanPassword) {
         errors.password = 'Account password is required for new accounts.';
       } else if (cleanPassword.length < 12) {
@@ -305,7 +310,7 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
                 )}
               </div>
 
-              <div className="form-group col-span-2">
+              {invitedAdmin?<div className="form-group col-span-2"><b>Admin invitation · no password required here</b><p>Save this Portal profile and its permissions first. Then use Account security → Invite Admin with this same email and role. The owner receives a one-time link to set their password and enroll MFA.</p>{editingUser&&<p>Use Account security to send a password reset link. Admin passwords are managed by the account owner.</p>}</div>:<div className="form-group col-span-2">
                 <label htmlFor="user-password">
                   Account Password {editingUser ? '(leave blank to keep unchanged)' : '*'}
                 </label>
@@ -324,7 +329,7 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
                     <AlertCircle size={12} /> {validationErrors.password}
                   </span>
                 )}
-              </div>
+              </div>}
 
               <div className="form-group">
                 <label htmlFor="user-department">Business Unit / Department</label>

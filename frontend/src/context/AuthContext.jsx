@@ -6,10 +6,18 @@ import { AuthContext } from './authContextValue';
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    touchActiveSession().finally(()=>setLoading(false));
-  }, []);
+  const [authError,setAuthError]=useState('');
+  const retrySession=useCallback(async()=>{
+    setLoading(true);setAuthError('');
+    try {
+      for(let attempt=0;attempt<3;attempt++){
+        try{await touchActiveSession();return;}
+        catch(error){if(attempt===2)throw error;await new Promise(resolve=>setTimeout(resolve,1200));}
+      }
+    }catch{setAuthError('Your session could not be checked. The server may be starting. Please retry.');}
+    finally{setLoading(false);}
+  },[]);
+  useEffect(() => {retrySession();}, [retrySession]);
 
   // Keep an authenticated session alive only while the person is actively using the portal.
   useEffect(() => {
@@ -83,6 +91,8 @@ export function AuthProvider({ children }) {
     hasPermission: can,
     isAuthenticated: !!user,
     loading,
+    authError,
+    retrySession,
     login,
     logout
   };

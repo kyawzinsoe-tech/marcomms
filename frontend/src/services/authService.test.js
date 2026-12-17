@@ -1,5 +1,5 @@
 import {describe,it,expect,beforeEach,vi} from 'vitest';
-import {getCurrentUser,hasSession,loginUser,logoutUser} from './authService';
+import {getCurrentUser,hasSession,loginUser,logoutUser,touchActiveSession} from './authService';
 import {secureFetch,setCsrfToken} from './secureFetch';
 beforeEach(()=>{localStorage.clear();vi.restoreAllMocks();setCsrfToken('');});
 it('discards legacy bearer credentials',()=>{localStorage.setItem('creativeHubAuthUser',JSON.stringify({token:'legacy'}));expect(getCurrentUser()).toBeNull();expect(hasSession()).toBe(false);});
@@ -8,3 +8,6 @@ it('never persists server tokens and sends cookie-bound CSRF on mutations',async
 it('preserves password whitespace',async()=>{globalThis.fetch=vi.fn().mockResolvedValue(new Response(JSON.stringify({mfaRequired:true})));await loginUser('a@example.test','  twelve characters  ');expect(JSON.parse(globalThis.fetch.mock.calls[0][1].body).password).toBe('  twelve characters  ');});
 it('clears profile on logout',async()=>{localStorage.setItem('creativeHubAuthUser',JSON.stringify({id:'1'}));globalThis.fetch=vi.fn().mockResolvedValue(new Response('{}'));await logoutUser();expect(hasSession()).toBe(false);});
 it('validates empty credentials',async()=>{await expect(loginUser('','')).rejects.toThrow('Please enter both');});
+
+it('does not confuse a temporary session service failure with sign-out',async()=>{localStorage.setItem('creativeHubAuthUser',JSON.stringify({id:'fixture'}));globalThis.fetch=vi.fn().mockResolvedValue(new Response('{"error":"Service unavailable"}',{status:503}));await expect(touchActiveSession()).rejects.toMatchObject({status:503});expect(getCurrentUser().id).toBe('fixture');});
+it('clears an expired session only after an explicit authorization failure',async()=>{localStorage.setItem('creativeHubAuthUser',JSON.stringify({id:'fixture'}));globalThis.fetch=vi.fn().mockResolvedValue(new Response('{"error":"Sign in"}',{status:401}));expect(await touchActiveSession()).toBe(false);expect(getCurrentUser()).toBeNull();});

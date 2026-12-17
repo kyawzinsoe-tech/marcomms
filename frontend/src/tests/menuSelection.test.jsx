@@ -2,6 +2,7 @@ import React from 'react';
 import {render,screen,fireEvent,cleanup,waitFor} from '@testing-library/react';
 import {afterEach,test,expect,vi} from 'vitest';
 import {UserModal} from '../components/UserModal';
+vi.mock('../services/secureFetch',()=>({authRequest:vi.fn().mockResolvedValue({provider:'cloudflare'})}));
 afterEach(cleanup);
 const editingUser={id:'one',name:'Preview Admin',email:'admin@example.com',role:'admin',department:'Creative',assignedMenus:['reports'],menuAccess:[]};
 test('only Super Admin can see and save per-menu selections',async()=>{
@@ -9,6 +10,7 @@ test('only Super Admin can see and save per-menu selections',async()=>{
   render(<UserModal isOpen editingUser={editingUser} currentUserRole="super_admin" onSave={onSave}/>);
   const checkbox=screen.getByLabelText('Properties List',{selector:'input'});
   fireEvent.click(checkbox);
+  await screen.findByText('Admin invitation · no password required here');
   fireEvent.submit(checkbox.closest('form'));
   await waitFor(()=>expect(onSave).toHaveBeenCalled());
   expect(onSave.mock.calls[0][0].assignedMenus).toEqual(['reports','properties']);

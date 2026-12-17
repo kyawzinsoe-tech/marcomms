@@ -20,7 +20,7 @@ export function acceptSession(data) {
 }
 export async function touchActiveSession() {
   try {const data=await authRequest('state',null,'GET');if(data.user){acceptSession(data);return true;}return false;}
-  catch {localStorage.removeItem(AUTH_STORAGE_KEY);window.dispatchEvent(new CustomEvent('marcomms:session-expired'));return false;}
+  catch(error) {if(![401,403].includes(error.status))throw error;localStorage.removeItem(AUTH_STORAGE_KEY);window.dispatchEvent(new CustomEvent('marcomms:session-expired'));return false;}
 }
 export async function logoutUser() {
   try {await authRequest('logout');} finally {setCsrfToken('');localStorage.removeItem(AUTH_STORAGE_KEY);}
@@ -101,9 +101,9 @@ export async function createUser(userData, currentUser = null) {
   const requester = currentUser || getCurrentUser();
   const requestedRole = normalizeRole(userData.role || ROLES.VIEWER);
 
-  if (!cleanPassword) {
-    throw new Error('Password is required.');
-  }
+  const provider=await authRequest('provider',null,'GET');
+  const invitedAdmin=provider.provider==='cloudflare' && ['admin','super_admin'].includes(normalizeRole(userData.role));
+  if (!cleanPassword && !invitedAdmin) throw new Error('Password is required for staff accounts.');
 
   // Determine required permission
   let requiredPerm;
@@ -122,7 +122,7 @@ export async function createUser(userData, currentUser = null) {
   const payload = {
     ...userData,
     email: cleanEmail,
-    password: cleanPassword,
+    ...(!invitedAdmin?{password:cleanPassword}:{}),
     role: requestedRole
   };
 

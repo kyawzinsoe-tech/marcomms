@@ -14,6 +14,6 @@ export async function secureFetch(input, init = {}) {
 }
 export async function authRequest(path, body, method='POST') {
   const res=await secureFetch(`/api/auth/${path}`,{method,headers:{'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
-  const data=await res.json();if(!res.ok)throw new Error(data.error || 'Request failed.');
+  const data=await res.json().catch(()=>({}));if(!res.ok){const error=new Error(data.error || 'Request failed.');error.status=res.status;throw error;}
   if(data.csrfToken)setCsrfToken(data.csrfToken);return data;
 }

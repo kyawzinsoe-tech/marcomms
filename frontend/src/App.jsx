@@ -100,7 +100,7 @@ const incomingResetToken = consumePasswordResetLink(window.location, window.hist
 
 function DashboardApp() {
   const [resetToken,setResetToken] = useState(incomingResetToken);
-  const { user, isSuperAdmin, isAdmin, can, isAuthenticated, logout, loading } = useAuth();
+  const { user, isSuperAdmin, isAdmin, can, isAuthenticated, logout, loading, authError, retrySession } = useAuth();
 
   const {
     state,
@@ -488,6 +488,7 @@ function DashboardApp() {
 
   if (resetToken) return <LoginPage initialResetToken={resetToken} onResetExit={()=>setResetToken('')}/>;
   if (loading) return <div role="status">Checking your session…</div>;
+  if (authError && !isAuthenticated) return <div className="login-screen"><div className="login-card surface-light"><h2>Checking your Portal session</h2><p role="alert">{authError}</p><button className="btn btn-primary" onClick={retrySession}>Retry session check</button></div></div>;
   if (!isAuthenticated) {
     return <LoginPage />;
   }

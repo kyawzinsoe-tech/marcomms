@@ -14,7 +14,7 @@ export function AuthProvider({ children }) {
         try{await touchActiveSession();return;}
         catch(error){if(attempt===2)throw error;await new Promise(resolve=>setTimeout(resolve,1200));}
       }
-    }catch{setAuthError('Your session could not be checked. The server may be starting. Please retry.');}
+    }catch(error){setAuthError(error.status===403?error.message:'Your session could not be checked. The server may be starting. Please retry.');}
     finally{setLoading(false);}
   },[]);
   useEffect(() => {retrySession();}, [retrySession]);

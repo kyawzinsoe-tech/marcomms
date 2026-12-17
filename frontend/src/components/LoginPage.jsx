@@ -1,4 +1,4 @@
-import {authRequest} from '../services/secureFetch';
+import {authRequest,adminAuthRequest} from '../services/secureFetch';
 import {acceptSession} from '../services/authService';
 import QRCode from 'qrcode';
 import {RequestPasswordReset} from './RequestPasswordReset';
@@ -35,7 +35,16 @@ export function LoginPage({initialResetToken = '', onResetExit = ()=>{}}) {
     setIsLoading(true);
 
     try {
-      if(stage){const data=await authRequest(stage.enrollmentRequired?'mfa/enroll':'mfa/verify',recovery?{recoveryCode:code}:{code});if(data.recoveryCodes){setCodes(data.recoveryCodes);setPassword('');}else acceptSession(data);}
+      if(provider==='cloudflare' && !staffSignIn){
+        if(!stage){
+          if(window.location.origin!=='https://brand.kbzmarcomm.com'){setPassword('');window.location.assign(ADMIN_SIGN_IN_URL);return;}
+          const config=await adminAuthRequest('config',null,'GET');
+          if(config.turnstileSiteKey){window.location.assign(ADMIN_SIGN_IN_URL);return;}
+          const result=await adminAuthRequest('login',{email:email.trim().toLowerCase(),pin:password});setPassword('');
+          const enrollmentRequired=Boolean(result.mfaSetupRequired);setStage({enrollmentRequired});
+          if(enrollmentRequired){const s=await adminAuthRequest('mfa/setup',{});setSetup(s);setQr(await QRCode.toDataURL(s.setupUri));}
+        }else{const result=await adminAuthRequest('mfa/verify',{code});setCode('');if(result.recoveryCodes)setCodes(result.recoveryCodes);else acceptSession(await authRequest('state',null,'GET'));}
+      }else if(stage){const data=await authRequest(stage.enrollmentRequired?'mfa/enroll':'mfa/verify',recovery?{recoveryCode:code}:{code});if(data.recoveryCodes){setCodes(data.recoveryCodes);setPassword('');}else acceptSession(data);}
       else {const data=await login(email,password);setPassword('');if(data.mfaRequired){setStage(data);if(data.enrollmentRequired){const s=await authRequest('mfa/setup');setSetup(s);setQr(await QRCode.toDataURL(s.uri));}}}
     } catch (err) {
       setError(err.message || 'Login failed. Please verify credentials.');
@@ -61,8 +70,8 @@ export function LoginPage({initialResetToken = '', onResetExit = ()=>{}}) {
           <p>Subscription Manager & AI Token Tracking</p>
         </div>
 
-        {!provider ? <p role="status">Loading sign-in options…</p> : provider==='unavailable' ? <div><p>Unable to load sign-in options. Please reload or open Admin sign-in.</p><a className="btn btn-primary" href={ADMIN_SIGN_IN_URL}>Open Portal · Admin sign-in</a></div> : provider==='cloudflare' && !staffSignIn ? <div className="login-form"><p>Sign in securely to open your Creative Hub dashboard.</p><a className="btn btn-primary" href={ADMIN_SIGN_IN_URL}>Open Portal · Admin sign-in</a><button type="button" className="btn" onClick={()=>setStaffSignIn(true)}>Staff sign-in</button></div> : <>
-        {provider==='cloudflare' && <div><a className="btn btn-primary" href={ADMIN_SIGN_IN_URL}>Open Portal · Admin sign-in</a><p>This form is for staff accounts. Admins use the Portal sign-in link above.</p></div>}
+        {!provider ? <p role="status">Loading sign-in options…</p> : provider==='unavailable' ? <div><p>Unable to load sign-in options. Please reload or open Admin sign-in.</p><a className="btn btn-primary" href={ADMIN_SIGN_IN_URL}>Open Portal · Admin sign-in</a></div> : <>
+        {provider==='cloudflare' && !stage && <button type="button" className="btn" onClick={()=>{setStaffSignIn(!staffSignIn);setError('');setPassword('');}}>{staffSignIn?'Admin sign-in':'Staff sign-in'}</button>}
         {error && (
           <div className="login-error-box">
             <ShieldAlert size={16} />
@@ -124,7 +133,7 @@ export function LoginPage({initialResetToken = '', onResetExit = ()=>{}}) {
             )}
           </button>
         </form>}
-        {!resetPassword && !requestReset && !initialResetToken && !stage && <><button type="button" className="btn" onClick={()=>{setPassword('');setError('');setRequestReset(true);}}>Reset password</button><button type="button" className="btn" onClick={()=>{setPassword('');setError('');setResetPassword(true);}}>Operator recovery code</button></>}
+        {!resetPassword && !requestReset && !initialResetToken && !stage && <><button type="button" className="btn" onClick={()=>{setPassword('');setError('');provider==='cloudflare'&&!staffSignIn?window.location.assign(ADMIN_SIGN_IN_URL):setRequestReset(true);}}>Reset password</button>{(provider!=='cloudflare'||staffSignIn)&&<button type="button" className="btn" onClick={()=>{setPassword('');setError('');setResetPassword(true);}}>Operator recovery code</button>}</>}
         </>}
       </div>
     </div>

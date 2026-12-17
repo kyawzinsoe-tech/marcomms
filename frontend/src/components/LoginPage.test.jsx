@@ -3,16 +3,15 @@ import {render,screen,fireEvent,cleanup} from '@testing-library/react';
 import {afterEach,it,expect,vi} from 'vitest';
 import {LoginPage} from './LoginPage';
 vi.mock('../context/useAuth',()=>({useAuth:()=>({login:vi.fn()})}));
-vi.mock('../services/secureFetch',()=>({authRequest:vi.fn()}));
-import {authRequest} from '../services/secureFetch';
+vi.mock('../services/secureFetch',()=>({authRequest:vi.fn(),adminAuthRequest:vi.fn()}));
+import {authRequest,adminAuthRequest} from '../services/secureFetch';
 afterEach(()=>{cleanup();vi.clearAllMocks();});
 it('uses the server provider even when the build has no provider configured',async()=>{
  authRequest.mockResolvedValue({provider:'cloudflare'});render(<LoginPage/>);
- const link=await screen.findByRole('link',{name:'Open Portal · Admin sign-in'});
- expect(link.getAttribute('href')).toBe('https://brand.kbzmarcomm.com/admin');
- expect(screen.queryByPlaceholderText('name@company.com')).toBeNull();
+ expect(await screen.findByPlaceholderText('name@company.com')).toBeTruthy();
+ expect(screen.queryByRole('link',{name:'Open Portal · Admin sign-in'})).toBeNull();
  fireEvent.click(screen.getByRole('button',{name:'Staff sign-in'}));
- expect(screen.getByRole('link',{name:'Open Portal · Admin sign-in'}).getAttribute('href')).toBe('https://brand.kbzmarcomm.com/admin');
+ expect(screen.getByRole('button',{name:'Admin sign-in'})).toBeTruthy();
  expect(screen.getByPlaceholderText('name@company.com')).toBeTruthy();
 });
 it('keeps local staff login available for a local provider',async()=>{
@@ -23,4 +22,20 @@ it('does not silently choose local Admin login when provider discovery fails',as
  authRequest.mockRejectedValue(new Error('offline'));render(<LoginPage/>);
  expect(await screen.findByText(/Unable to load sign-in options/)).toBeTruthy();
  expect(screen.queryByPlaceholderText('name@company.com')).toBeNull();
+});
+
+it('keeps Admin password and mandatory MFA in the Portal form',async()=>{
+ authRequest.mockResolvedValue({provider:'cloudflare'});
+ const originalOrigin=window.location.href;
+ window.happyDOM.setURL('https://brand.kbzmarcomm.com/');
+ adminAuthRequest.mockResolvedValueOnce({turnstileSiteKey:null}).mockResolvedValueOnce({mfaRequired:true});
+ render(<LoginPage/>);
+ const email=await screen.findByPlaceholderText('name@company.com');
+ fireEvent.change(email,{target:{value:'fixture@kbzbank.com'}});
+ fireEvent.change(screen.getByPlaceholderText('••••••••'),{target:{value:'fixture-only-password'}});
+ fireEvent.submit(email.closest('form'));
+ expect(await screen.findByText('Verify your sign-in')).toBeTruthy();
+ expect(adminAuthRequest).toHaveBeenCalledWith('login',{email:'fixture@kbzbank.com',pin:'fixture-only-password'});
+ expect(screen.queryByPlaceholderText('••••••••')).toBeNull();
+ window.happyDOM.setURL(originalOrigin);
 });

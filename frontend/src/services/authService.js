@@ -20,7 +20,7 @@ export function acceptSession(data) {
 }
 export async function touchActiveSession() {
   try {const data=await authRequest('state',null,'GET');if(data.user){acceptSession(data);return true;}return false;}
-  catch(error) {if(![401,403].includes(error.status))throw error;localStorage.removeItem(AUTH_STORAGE_KEY);window.dispatchEvent(new CustomEvent('marcomms:session-expired'));return false;}
+  catch(error) {if(error.status!==401)throw error;localStorage.removeItem(AUTH_STORAGE_KEY);window.dispatchEvent(new CustomEvent('marcomms:session-expired'));return false;}
 }
 export async function logoutUser() {
   try {await authRequest('logout');} finally {setCsrfToken('');localStorage.removeItem(AUTH_STORAGE_KEY);}

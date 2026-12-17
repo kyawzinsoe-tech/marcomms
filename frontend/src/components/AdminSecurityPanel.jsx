@@ -20,7 +20,7 @@ export function AdminSecurityPanel(){
   return ()=>{active=false;};
  },[]);
  const run=async fn=>{try{setMessage('');await fn();setCode('');await load();}catch(e){setMessage(e.message);}};
- return <details open={provider==='cloudflare' || loadFailed} style={{margin:'16px',padding:'16px',border:'1px solid #cbd5e1',borderRadius:12}}><summary>Account security · MFA, passkeys and sessions</summary>
+ return <details className="account-security" open={provider==='cloudflare' || loadFailed} style={{margin:'16px',padding:'16px',border:'1px solid var(--border-default)',color:'var(--text-primary)',borderRadius:12}}><summary>Account security · MFA, passkeys and sessions</summary>
  {provider==='cloudflare' && <CloudflareAdminSecurity/>}
  {!provider && !loadFailed && <p role="status">Loading account security…</p>}
  {loadFailed && <p>Security status could not be verified. Reload this page to retry.</p>}

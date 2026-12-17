@@ -45,13 +45,13 @@ export function ErrorDialog({
     >
       <div
         style={{
-          background: '#ffffff',
+          background: 'var(--bg-surface)',
           borderRadius: '14px',
           padding: '24px',
           width: '100%',
           maxWidth: '440px',
           boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.1)',
-          border: '1px solid #fee2e2',
+          border: '1px solid var(--danger-border)',
           textAlign: 'center',
           position: 'relative'
         }}
@@ -67,7 +67,7 @@ export function ErrorDialog({
             right: '14px',
             background: 'transparent',
             border: 'none',
-            color: '#94a3b8',
+            color: 'var(--text-muted)',
             cursor: 'pointer',
             padding: '4px',
             borderRadius: '6px',
@@ -104,7 +104,7 @@ export function ErrorDialog({
             margin: '0 0 8px',
             fontSize: '18px',
             fontWeight: 700,
-            color: '#0f172a'
+            color: 'var(--text-primary)'
           }}
         >
           {title}
@@ -115,7 +115,7 @@ export function ErrorDialog({
           style={{
             margin: '0 0 20px',
             fontSize: '13.5px',
-            color: '#475569',
+            color: 'var(--text-secondary)',
             lineHeight: '1.5'
           }}
         >

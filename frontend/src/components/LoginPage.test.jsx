@@ -39,3 +39,22 @@ it('keeps Admin password and mandatory MFA in the Portal form',async()=>{
  expect(screen.queryByPlaceholderText('••••••••')).toBeNull();
  window.happyDOM.setURL(originalOrigin);
 });
+
+it('retries the Portal connection without reusing a consumed MFA code',async()=>{
+ window.happyDOM.setURL('https://brand.kbzmarcomm.com/');
+ authRequest.mockResolvedValue({provider:'cloudflare'});
+ adminAuthRequest.mockReset();
+ adminAuthRequest.mockResolvedValueOnce({turnstileSiteKey:null}).mockResolvedValueOnce({mfaRequired:true}).mockResolvedValueOnce({ok:true});
+ render(<LoginPage/>);
+ const email=await screen.findByPlaceholderText('name@company.com');
+ fireEvent.change(email,{target:{value:'fixture@kbzbank.com'}});
+ fireEvent.change(screen.getByPlaceholderText('••••••••'),{target:{value:'fixture-only-password'}});
+ fireEvent.submit(email.closest('form'));
+ const code=await screen.findByLabelText('Authenticator code');
+ authRequest.mockRejectedValueOnce(new Error('Server starting'));
+ fireEvent.change(code,{target:{value:'000000'}});fireEvent.submit(code.closest('form'));
+ expect(await screen.findByText('Server starting')).toBeTruthy();
+ authRequest.mockResolvedValueOnce({});
+ fireEvent.click(screen.getByRole('button',{name:/Verify and continue/}));
+ expect(adminAuthRequest.mock.calls.filter(call=>call[0]==='mfa/verify')).toHaveLength(1);
+});

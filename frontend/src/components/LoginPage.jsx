@@ -36,14 +36,15 @@ export function LoginPage({initialResetToken = '', onResetExit = ()=>{}}) {
 
     try {
       if(provider==='cloudflare' && !staffSignIn){
-        if(!stage){
+        if(stage?.complete){acceptSession(await authRequest('state',null,'GET'));}
+        else if(!stage){
           if(window.location.origin!=='https://brand.kbzmarcomm.com'){setPassword('');window.location.assign(ADMIN_SIGN_IN_URL);return;}
           const config=await adminAuthRequest('config',null,'GET');
           if(config.turnstileSiteKey){window.location.assign(ADMIN_SIGN_IN_URL);return;}
           const result=await adminAuthRequest('login',{email:email.trim().toLowerCase(),pin:password});setPassword('');
           const enrollmentRequired=Boolean(result.mfaSetupRequired);setStage({enrollmentRequired});
           if(enrollmentRequired){const s=await adminAuthRequest('mfa/setup',{});setSetup(s);setQr(await QRCode.toDataURL(s.setupUri));}
-        }else{const result=await adminAuthRequest('mfa/verify',{code});setCode('');if(result.recoveryCodes)setCodes(result.recoveryCodes);else acceptSession(await authRequest('state',null,'GET'));}
+        }else{const result=await adminAuthRequest('mfa/verify',{code});setCode('');if(result.recoveryCodes)setCodes(result.recoveryCodes);else {setStage({complete:true});acceptSession(await authRequest('state',null,'GET'));}}
       }else if(stage){const data=await authRequest(stage.enrollmentRequired?'mfa/enroll':'mfa/verify',recovery?{recoveryCode:code}:{code});if(data.recoveryCodes){setCodes(data.recoveryCodes);setPassword('');}else acceptSession(data);}
       else {const data=await login(email,password);setPassword('');if(data.mfaRequired){setStage(data);if(data.enrollmentRequired){const s=await authRequest('mfa/setup');setSetup(s);setQr(await QRCode.toDataURL(s.uri));}}}
     } catch (err) {
@@ -79,7 +80,7 @@ export function LoginPage({initialResetToken = '', onResetExit = ()=>{}}) {
           </div>
         )}
 
-        {initialResetToken?<PasswordResetForm initialToken={initialResetToken} onBack={onResetExit}/>:requestReset?<RequestPasswordReset onBack={()=>setRequestReset(false)}/>:resetPassword?<PasswordResetForm onBack={()=>setResetPassword(false)}/>:codes.length>0?<div><h3>Save your recovery codes</h3><p>Shown once. Store offline. Each code works once.</p><pre>{codes.join('\n')}</pre><button onClick={async()=>{setCodes([]);const data=await authRequest('state',null,'GET');acceptSession(data);}}>I saved my codes · Continue</button></div>:<form onSubmit={handleSubmit} className="login-form">
+        {initialResetToken?<PasswordResetForm initialToken={initialResetToken} onBack={onResetExit}/>:requestReset?<RequestPasswordReset onBack={()=>setRequestReset(false)}/>:resetPassword?<PasswordResetForm onBack={()=>setResetPassword(false)}/>:codes.length>0?<div><h3>Save your recovery codes</h3><p>Shown once. Store offline. Each code works once.</p><pre>{codes.join('\n')}</pre><button onClick={async()=>{try{const data=await authRequest('state',null,'GET');acceptSession(data);setCodes([]);}catch(err){setError(err.message || 'Unable to connect. Please retry.');}}}>I saved my codes · Continue</button></div>:<form onSubmit={handleSubmit} className="login-form">
           {!stage&&<><div className="form-group">
             <label>Work Email</label>
             <div className="input-icon-wrap">
@@ -111,7 +112,7 @@ export function LoginPage({initialResetToken = '', onResetExit = ()=>{}}) {
           </div>
 
           </>}
-          {stage&&<div><h3>{stage.enrollmentRequired?'Set up authenticator MFA':'Verify your sign-in'}</h3>
+          {stage?.complete?<p>Your Admin sign-in is verified. Connecting to the Portal… Retry below if the server is still starting.</p>:stage&&<div><h3>{stage.enrollmentRequired?'Set up authenticator MFA':'Verify your sign-in'}</h3>
           {setup&&<><p>Scan with your authenticator app, or enter the setup key manually.</p><img src={qr} alt="Authenticator enrollment QR code" /><p><code>{setup.secret}</code></p></>}
           <label>{recovery?'One-time recovery code':'Authenticator code'}<input required autoComplete="one-time-code" value={code} onChange={e=>setCode(e.target.value)} /></label>
           {!stage.enrollmentRequired&&<button type="button" onClick={()=>{setRecovery(!recovery);setCode('');}}>{recovery?'Use authenticator':'Use recovery code'}</button>}

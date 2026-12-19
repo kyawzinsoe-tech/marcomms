@@ -52,9 +52,9 @@ exports.confirm = async (req,res,next) => {
         const grant = await Reset.findOneAndDelete({tokenHash,expiresAt:{$gt:new Date()}},{session:transaction});
         if (!grant) throw Object.assign(new Error('Invalid grant'),{resetDenied:true});
         const user = await User.findById(grant._id).session(transaction);
-        if (!user || !S.privileged(user) || (user.credentialVersion||0)!==grant.credentialVersion) throw Object.assign(new Error('Stale grant'),{resetDenied:true});
+        if (!user || (!S.privileged(user)&&!(grant.purpose==='invitation'&&user.invitationPending)) || user.authSource==='cloudflare' || (user.credentialVersion||0)!==grant.credentialVersion) throw Object.assign(new Error('Stale grant'),{resetDenied:true});
         const versionFilter = user.credentialVersion ? {credentialVersion:user.credentialVersion} : {$or:[{credentialVersion:0},{credentialVersion:{$exists:false}}]};
-        const changed = await User.updateOne({_id:user._id,...versionFilter},{$set:{password:passwordHash},$inc:{credentialVersion:1}},{session:transaction});
+        const changed = await User.updateOne({_id:user._id,...versionFilter},{$set:{password:passwordHash,invitationPending:false},$inc:{credentialVersion:1}},{session:transaction});
         if (changed.modifiedCount !== 1) throw Object.assign(new Error('Concurrent reset'),{resetDenied:true});
         await Session.updateMany({userId:user._id},{$set:{status:'revoked',revokedAt:new Date()}},{session:transaction});
         actor=user;
@@ -62,7 +62,7 @@ exports.confirm = async (req,res,next) => {
     } finally {await transaction.endSession();}
     S.setCookie(res,'',0);
     audit(actor,'ADMIN_EMAIL_PASSWORD_RESET');
-    res.json({message:'Password updated. Sign in with your new password and complete authenticator verification.'});
+    res.json({message:'Password updated. Sign in with your new password and complete authenticator verification if required for your role.'});
   } catch (error) {if (error.resetDenied) return deny(); next(error);}
 };
 exports.deliver = deliver;

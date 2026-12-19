@@ -21,7 +21,7 @@ export function PasswordResetForm({onBack, initialToken = ''}) {
   }
   return <form onSubmit={submit} className="login-form">
     <h3>{initialToken ? 'Set your new password' : 'Operator password reset'}</h3>
-    <p>{initialToken ? 'This email link expires in 15 minutes and works once.' : 'Use the one-time code created privately by the portal owner in Render.'} Authenticator verification is still required after reset.</p>
+    <p>{initialToken ? 'This email link expires in 15 minutes and works once.' : 'Use the one-time code created privately by the portal owner in Render.'} Authenticator verification applies when required for your role.</p>
     {message && <p role="status">{message}</p>}
     {!done && <>
       {!initialToken && <label className="form-group">One-time reset code<input type="password" autoComplete="off" required value={resetToken} onChange={e=>setToken(e.target.value)} disabled={busy}/></label>}

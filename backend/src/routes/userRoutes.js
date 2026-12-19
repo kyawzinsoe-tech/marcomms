@@ -22,6 +22,8 @@ router.route('/:id')
   .put(updateUser)
   .delete(deleteUser);
 
+router.post('/:id/invitation',require('../middleware/authSecurity').throttle,require('../controllers/userController').resendInvitation);
+
 router.patch('/:id/production-approver', setProductionApprover);
 
 module.exports = router;

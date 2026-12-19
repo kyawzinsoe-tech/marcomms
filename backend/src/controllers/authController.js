@@ -23,8 +23,8 @@ exports.login=wrap(async(req,res)=>{
  const user=await User.findOne({email:email.trim().toLowerCase()}).select('+password');
  // Dummy work avoids an obvious missing-account timing distinction.
  const match=await bcrypt.compare(password,user?.password || await dummyHash);
- if(!user||!match||(S.privileged(user)&&!S.strongPassword(password))){audit(req,'SIGN_IN_FAILED','FAILURE');return fail(res);}
- if(process.env.ADMIN_AUTH_PROVIDER==='cloudflare' && S.privileged(user))return res.status(401).json({error:'Use Admin sign-in at /admin.'});
+ if(!user||user.invitationPending||!match||(S.privileged(user)&&!S.strongPassword(password))){audit(req,'SIGN_IN_FAILED','FAILURE');return fail(res);}
+ if(process.env.ADMIN_AUTH_PROVIDER==='cloudflare' && ['admin','super_admin'].includes(user.role))return res.status(401).json({error:'Use Admin sign-in at /admin.'});
  req.user=user;
  const security=await Security.findOne({userId:user._id});
  const needsMfa=S.privileged(user)||security?.enabled;

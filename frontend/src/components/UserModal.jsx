@@ -1,3 +1,4 @@
+import {resendUserInvitation} from '../services/authService';
 import {authRequest} from '../services/secureFetch';
 import React, { useState, useEffect } from 'react';
 import {
@@ -111,6 +112,8 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
     designApprovalRole:null,canAssignDesignWork:false,jobLevel: '', menuAccess: [], assignedMenus: []
   });
 
+  const [invitationCode,setInvitationCode]=useState('');
+  const [invitationMessage,setInvitationMessage]=useState('');
   const [provider,setProvider]=useState(null);
   useEffect(()=>{if(isOpen)authRequest('provider',null,'GET').then(data=>setProvider(data.provider)).catch(()=>setProvider('unavailable'));},[isOpen]);
   const invitedAdmin=provider==='cloudflare' && ['admin','super_admin'].includes(formData.role);
@@ -118,7 +121,7 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    setValidationErrors({});
+    setValidationErrors({});setInvitationCode('');setInvitationMessage('');
     setIsSaving(false);
 
     if (editingUser) {
@@ -183,7 +186,7 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
 
     const cleanName = (formData.name || '').trim();
     const cleanEmail = (formData.email || '').trim().toLowerCase();
-    const cleanPassword = invitedAdmin?'':(formData.password || '');
+    const cleanPassword = (!editingUser||invitedAdmin)?'':(formData.password || '');
 
     if (!cleanName) {
       errors.name = 'Full name is required.';
@@ -195,15 +198,8 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
       errors.email = 'Please enter a valid email address.';
     }
 
-    if (!editingUser && !invitedAdmin) {
-      if (!cleanPassword) {
-        errors.password = 'Account password is required for new accounts.';
-      } else if (cleanPassword.length < 12) {
-        errors.password = 'Password must be at least 12 characters long.';
-      }
-    } else if (cleanPassword && cleanPassword.length < 12) {
-      errors.password = 'Password must be at least 12 characters long if being changed.';
-    }
+    if (!editingUser&&invitedAdmin&&!/^\d{6}$/.test(invitationCode))errors.invitationCode='Enter your current authenticator code to authorize the Admin invitation.';
+    if(editingUser&&cleanPassword&&cleanPassword.length<12)errors.password='Password must be at least 12 characters long.';
 
     if (Object.keys(errors).length > 0) {
       setValidationErrors(errors);
@@ -211,6 +207,7 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
     }
 
     const payload = {
+      ...(!editingUser&&invitedAdmin?{invitationCode}:{}),
       name: cleanName,
       email: cleanEmail,
       role: formData.role,
@@ -229,7 +226,7 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
     } catch {
       // Error handled by parent
     } finally {
-      setIsSaving(false);
+      setInvitationCode('');setIsSaving(false);
     }
   };
 
@@ -310,7 +307,7 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
                 )}
               </div>
 
-              {invitedAdmin?<div className="form-group col-span-2"><b>Admin invitation · no password required here</b><p>Save this Portal profile and its permissions first. Then use Account security → Invite Admin with this same email and role. The owner receives a one-time link to set their password and enroll MFA.</p>{editingUser&&<p>Use Account security to send a password reset link. Admin passwords are managed by the account owner.</p>}</div>:<div className="form-group col-span-2">
+              {(!editingUser||invitedAdmin||editingUser?.invitationPending)?<div className="form-group col-span-2"><b>Account invitation · no password required here</b><p>The account owner receives a one-time email link and sets their own password. The link expires after 15 minutes for staff and 30 minutes for Admins.</p>{invitedAdmin&&(!editingUser||editingUser.invitationPending)&&<label>Fresh authenticator code<input aria-label="Invitation authenticator code" autoComplete="one-time-code" inputMode="numeric" value={invitationCode} onChange={e=>setInvitationCode(e.target.value)} disabled={isSaving}/></label>}{validationErrors.invitationCode&&<p role="alert">{validationErrors.invitationCode}</p>}{editingUser?.invitationPending&&<button type="button" className="btn" disabled={isSaving} onClick={async()=>{setIsSaving(true);try{await resendUserInvitation(editingUser.id,invitationCode);setInvitationCode('');setInvitationMessage('Invitation email sent.');}catch(error){setInvitationMessage(error.message);}finally{setIsSaving(false);}}}>Resend invitation email</button>}{invitationMessage&&<p role="status">{invitationMessage}</p>}{editingUser&&invitedAdmin&&!editingUser.invitationPending&&<p>Use Account security to send a password reset link.</p>}</div>:<div className="form-group col-span-2">
                 <label htmlFor="user-password">
                   Account Password {editingUser ? '(leave blank to keep unchanged)' : '*'}
                 </label>

@@ -35,6 +35,7 @@ async function authenticate(req,res,next){
   if(tokens.length!==1)return res.status(401).json({error:'Please sign in at /admin.'});
   const token=tokens[0].split('=')[1];
   if(/^[A-Za-z0-9_-]{43}$/.test(token)&&Number.isInteger(proof.cookieMaxAge))res.cookie('__Host-marcomm_admin_session',token,{httpOnly:true,secure:true,sameSite:'strict',path:'/',maxAge:Math.min(1800,proof.cookieMaxAge)*1000});
+  if(user.invitationPending)await User.updateOne({_id:user._id},{$set:{invitationPending:false}});
   req.user=user;req.cloudflareIdentity=proof;req.session={phase:'complete',mfaVerifiedAt:new Date()};next();
  }catch{return res.status(503).json({error:'Admin authentication is temporarily unavailable.'});}
 }

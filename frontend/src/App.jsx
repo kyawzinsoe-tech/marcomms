@@ -428,9 +428,9 @@ function DashboardApp() {
         await refreshUsers();
         showToast(`User "${userData.name}" updated successfully.`, 'success');
       } else {
-        await createUser(userData, user);
+        const created=await createUser(userData, user);
         await refreshUsers();
-        showToast(`New user "${userData.name}" (${(userData.role || 'viewer').toUpperCase()}) created!`, 'success');
+        if(created.invitation?.sent)showToast('Account created. Invitation email sent.','success');else setAppError('Account created, but the invitation email was not sent. Open Edit Account and choose Resend invitation email.');
       }
       setIsUserModalOpen(false);
       setEditingUser(null);

@@ -1,5 +1,6 @@
 import {getDb} from './db';
 import {readCookie,sha256} from './lib/rsvp-server';
+import {portalInvitation} from './lib/portal-invitation';
 import {portalSession} from './lib/portal-session';
 import { env } from 'cloudflare:workers';
 import * as route0 from './app/api/admin/login/route';
@@ -60,6 +61,9 @@ export default {
     const url = new URL(request.url);
     let origin = '';
     try { origin = new URL(env.APP_ORIGIN).origin; } catch { /* fail closed */ }
+    if(url.pathname==='/api/admin/internal/portal-invitation' && request.method==='POST'){
+      try{const response=await portalInvitation(request);response.headers.set('Cache-Control','no-store');return response;}catch{return Response.json({error:'Invitation unavailable.'},{status:503});}
+    }
     if (url.pathname === '/api/admin/internal/portal-session' && request.method === 'POST') {
       try { const result = await portalSession(request); result.headers.set('Cache-Control','no-store');return result; }
       catch {return Response.json({error:'Authentication unavailable'},{status:503});}

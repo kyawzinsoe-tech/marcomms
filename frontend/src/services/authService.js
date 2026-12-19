@@ -82,7 +82,7 @@ export async function fetchUsersApi() {
           designApprovalRole:u.designApprovalRole??null,canAssignDesignWork:Boolean(u.canAssignDesignWork),menuAccess:u.menuAccess || [], assignedMenus:u.assignedMenus ?? null,
           productionApprover: Boolean(u.productionApprover),
           avatar: u.avatar,
-          createdAt: u.createdAt
+          invitationPending:Boolean(u.invitationPending),createdAt: u.createdAt
         }));
         saveStoredUsers(formatted);
         return formatted;
@@ -97,13 +97,8 @@ export async function fetchUsersApi() {
 export async function createUser(userData, currentUser = null) {
   const token = hasSession();
   const cleanEmail = (userData.email || '').trim().toLowerCase();
-  const cleanPassword = (userData.password || '');
   const requester = currentUser || getCurrentUser();
   const requestedRole = normalizeRole(userData.role || ROLES.VIEWER);
-
-  const provider=await authRequest('provider',null,'GET');
-  const invitedAdmin=provider.provider==='cloudflare' && ['admin','super_admin'].includes(normalizeRole(userData.role));
-  if (!cleanPassword && !invitedAdmin) throw new Error('Password is required for staff accounts.');
 
   // Determine required permission
   let requiredPerm;
@@ -122,10 +117,11 @@ export async function createUser(userData, currentUser = null) {
   const payload = {
     ...userData,
     email: cleanEmail,
-    ...(!invitedAdmin?{password:cleanPassword}:{}),
+
     role: requestedRole
   };
 
+  delete payload.password;
   if (!token) {
     throw new Error('Authentication required. Please sign in to create accounts.');
   }
@@ -145,7 +141,7 @@ export async function createUser(userData, currentUser = null) {
       email: data.user.email,
       role: normalizeRole(data.user.role),
       avatar: data.user.avatar,
-      createdAt: data.user.createdAt
+      invitation:data.invitation,invitationPending:Boolean(data.user.invitationPending),createdAt: data.user.createdAt
     };
     const users = getStoredUsers().filter((u) => u.email.toLowerCase() !== cleanEmail);
     saveStoredUsers([...users, userObj]);
@@ -305,4 +301,11 @@ export async function deleteUser(id, currentUser = null) {
     } catch {}
     throw new Error(errMsg);
   }
+}
+
+export async function resendUserInvitation(id,invitationCode=''){
+ const response=await secureFetch(`/api/users/${id}/invitation`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({invitationCode})});
+ const data=await response.json();
+ if(!response.ok||!data.invitation?.sent)throw Error(data.invitation?.message||data.error||'Invitation email was not sent.');
+ return data;
 }

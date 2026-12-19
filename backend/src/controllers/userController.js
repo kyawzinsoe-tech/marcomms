@@ -44,7 +44,7 @@ exports.getUsers = async (req, res, next) => {
         canAssignDesignWork: Boolean(u.canAssignDesignWork), designApprovalRole:u.designApprovalRole??null,
         productionApprover: Boolean(u.productionApprover),
         avatar: u.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(u.email)}`,
-        createdAt: u.createdAt
+        invitationPending:Boolean(u.invitationPending),createdAt: u.createdAt
       }))
     });
   } catch (error) {
@@ -89,14 +89,9 @@ exports.createUser = async (req, res, next) => {
     if (req.body.assignedMenus !== undefined && requester.role !== 'super_admin') return res.status(403).json({error:'Only Super Admin can assign portal menus.'});
 
     const cloudflareAdmin=process.env.ADMIN_AUTH_PROVIDER==='cloudflare' && ['admin','super_admin'].includes(normalizeRole(role));
-    if(cloudflareAdmin && password)return res.status(400).json({error:'Admins set their own password through the Admin invitation. Do not submit a password here.'});
-    if (!name || !email || (!cloudflareAdmin && !password)) {
-      return res.status(400).json({ error: 'Name, email, and password are required.' });
-    }
-
-    if (!cloudflareAdmin && !strongPassword(password)) {
-      return res.status(400).json({ error: 'Use a password with at least 12 characters and at most 72 UTF-8 bytes.' });
-    }
+    if(password)return res.status(400).json({error:'Do not submit a password. The account owner sets it from their invitation email.'});
+    if(!name || !email)return res.status(400).json({error:'Name and Work Email are required.'});
+    if(cloudflareAdmin && !/^\d{6}$/.test(String(req.body.invitationCode||'')))return res.status(400).json({error:'A fresh authenticator code is required to invite an Admin.'});
 
     const cleanEmail = email.toLowerCase().trim();
     const existing = await User.findOne({ email: cleanEmail });
@@ -126,7 +121,8 @@ exports.createUser = async (req, res, next) => {
     const newUser = await User.create({
       name: name.trim(),
       email: cleanEmail,
-      ...(cloudflareAdmin?{authSource:'cloudflare'}:{password}),
+      ...(cloudflareAdmin?{authSource:'cloudflare'}:{}),
+      invitationPending:true,
       role: requestedRole,
       department: String(department).trim(),
       jobLevel,
@@ -148,7 +144,9 @@ exports.createUser = async (req, res, next) => {
       metadata: { email: cleanEmail, role: requestedRole }
     });
 
+    const invitation=await require('../services/accountInvitation').send(req,newUser);
     res.status(201).json({
+      invitation,
       user: {
         id: String(newUser._id),
         name: newUser.name,
@@ -160,7 +158,7 @@ exports.createUser = async (req, res, next) => {
         canAssignDesignWork: Boolean(newUser.canAssignDesignWork), designApprovalRole:newUser.designApprovalRole??null,
         productionApprover: Boolean(newUser.productionApprover),
         avatar: newUser.avatar,
-        createdAt: newUser.createdAt
+        invitationPending:Boolean(newUser.invitationPending),createdAt: newUser.createdAt
       }
     });
   } catch (error) {
@@ -240,6 +238,7 @@ exports.updateUser = async (req, res, next) => {
         if (existing) {
           return res.status(400).json({ error: `A user with email "${email}" already exists.` });
         }
+        user.credentialVersion=(user.credentialVersion||0)+1;
         user.email = cleanEmail;
       }
     }
@@ -391,4 +390,16 @@ exports.deleteUser = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+};
+
+exports.resendInvitation=async(req,res,next)=>{
+ try{
+ const target=await findUserFlexible(req.params.id);
+ if(!target)return res.status(404).json({error:'Account not found.'});
+ const permission=target.role==='super_admin'?PERMISSIONS.USER_CREATE_SUPER_ADMIN:target.role==='admin'?PERMISSIONS.USER_CREATE_ADMIN:PERMISSIONS.USER_CREATE_VIEWER;
+ if(!hasPermission(req.user,permission)||(['admin','super_admin'].includes(target.role)&&req.user.role!=='super_admin'))return res.status(403).json({error:'Not authorized to invite this role.'});
+ if(!target.invitationPending)return res.status(409).json({error:'This account has already completed setup. Use password reset.'});
+ const invitation=await require('../services/accountInvitation').send(req,target,'reset');
+ res.status(invitation.sent?200:503).json({invitation});
+ }catch(error){next(error);}
 };

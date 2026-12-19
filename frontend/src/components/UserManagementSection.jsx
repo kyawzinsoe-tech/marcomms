@@ -612,7 +612,7 @@ export function UserManagementSection({
                           />
                           <div>
                             <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '13px' }}>
-                              {u.name}{' '}
+                              {u.name}{' '}{u.invitationPending&&<span className="badge">Setup pending</span>}
                               {isCurrent && (
                                 <span
                                   style={{

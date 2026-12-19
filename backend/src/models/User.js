@@ -4,6 +4,7 @@ const bcrypt = require('bcryptjs');
 const userSchema = new mongoose.Schema(
   {
     authSource:{type:String,enum:['local','cloudflare'],default:'local'},
+    invitationPending:{type:Boolean,default:false},
     credentialVersion: {type: Number, default: 0},
     name: {
       type: String,
@@ -19,7 +20,7 @@ const userSchema = new mongoose.Schema(
     },
     password: {
       type: String,
-      required: function(){return this.authSource!=='cloudflare';},
+      required: function(){return this.authSource!=='cloudflare'&&!this.invitationPending;},
       minlength: 12,
       select: false
     },

@@ -56,3 +56,21 @@ test('changed credentials invalidate an outstanding link',async()=>{
  mock.method(Reset,'findOne',async()=>({_id:'u1'}));mock.method(mongoose,'startSession',async()=>tx);mock.method(Reset,'findOneAndDelete',async()=>({_id:'u1',credentialVersion:1}));mock.method(User,'findById',()=>({session:async()=>({_id:'u1',role:'admin',credentialVersion:2})}));mock.method(User,'updateOne',()=>assert.fail('stale link'));
  const r=res();await c.confirm({body:{resetToken:S.random(),password:'A new strong password!'}},r,e=>{throw e;});assert.equal(r.statusCode,400);
 });
+test('pending staff invitation activates a password once without issuing a login session',async()=>{
+ const token=S.random(),tx={withTransaction:async fn=>fn(),endSession:async()=>{}};
+ mock.method(Reset,'findOne',async()=>({_id:'staff'}));mock.method(mongoose,'startSession',async()=>tx);
+ mock.method(Reset,'findOneAndDelete',async()=>({_id:'staff',credentialVersion:0,purpose:'invitation'}));
+ mock.method(User,'findById',()=>({session:async()=>({_id:'staff',role:'viewer',invitationPending:true,authSource:'local',credentialVersion:0})}));
+ let activated=false;
+ mock.method(User,'updateOne',async(filter,update)=>{assert.equal(update.$set.invitationPending,false);assert.equal(await bcrypt.compare('Fixture strong password!',update.$set.password),true);activated=true;return {modifiedCount:1};});
+ mock.method(Session,'updateMany',async()=>({}));
+ const r=res();await c.confirm({body:{resetToken:token,password:'Fixture strong password!'}},r,error=>{throw error;});assert.ok(activated);assert.equal(r.body.user,undefined);assert.equal(r.statusCode,200);
+});
+test('local email confirmation cannot change a Cloudflare Admin password',async()=>{
+ const tx={withTransaction:async fn=>fn(),endSession:async()=>{}};
+ mock.method(Reset,'findOne',async()=>({_id:'admin'}));mock.method(mongoose,'startSession',async()=>tx);
+ mock.method(Reset,'findOneAndDelete',async()=>({_id:'admin',credentialVersion:0,purpose:'invitation'}));
+ mock.method(User,'findById',()=>({session:async()=>({_id:'admin',role:'admin',authSource:'cloudflare',credentialVersion:0})}));
+ mock.method(User,'updateOne',()=>assert.fail('Cloudflare password must stay in D1'));
+ const r=res();await c.confirm({body:{resetToken:S.random(),password:'Fixture strong password!'}},r,error=>{throw error;});assert.equal(r.statusCode,400);
+});

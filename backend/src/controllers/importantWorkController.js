@@ -47,6 +47,8 @@ function payload(body) {
     boardGroup:['Today Urgent','Tomorrow','Main Campaign','WIP','Video & Photo','KBZ Bank','KBZPay','Comms Team','Pay & Bank Seasonal','MiniApp','KBZPay Market'].includes(body.boardGroup)?body.boardGroup:'WIP',
     description: safeText(body.description, 2000),
     title: safeText(body.title, 160),
+    projectName: safeText(body.projectName,160),
+    parentTask: safeText(body.parentTask,160),
     designerName: safeText(body.designerName, 120),
     supervisorName: safeText(body.supervisorName, 120),
     process: 'Planned',
@@ -225,4 +227,44 @@ exports.moveBoard = async (req, res, next) => {
     if (!item) return res.status(409).json({error:'This card changed or was removed. Refresh the board and try again.'});
     res.json({item:visibleWork(item,req.user)});
   } catch(error) { next(error); }
+};
+
+// Task collaboration is separate from the regulated design approval workflow.
+exports.taskAction = async(req,res,next)=>{
+ try{
+  if(!mongoose.Types.ObjectId.isValid(req.params.id))return res.status(400).json({error:'Invalid work ID.'});
+  const {action,version}=req.body;
+  if(!Number.isInteger(version)||version<0)return res.status(400).json({error:'Reload the latest task before saving.'});
+  const item=await ImportantWork.findById(req.params.id);
+  if(!item)return res.status(404).json({error:'Task not found.'});
+  const email=String(req.user.email||'').toLowerCase();
+  const manages=canManage(req.user);
+  const assigned=String(item.createdBy)===String(req.user._id)||[item.designerEmail,item.businessHeadEmail,item.bpEmail,item.merchandisingEmail].some(value=>value&&value===email);
+  if(!manages&&!assigned)return res.status(403).json({error:'Only task participants may update this task.'});
+  const update={$set:{updatedBy:req.user._id},$inc:{__v:1}};
+  if(action==='comment'){
+   const text=safeText(req.body.text,2000);if(!text)return res.status(400).json({error:'Write a comment first.'});
+   if((item.comments||[]).length>=500)return res.status(400).json({error:'This task has reached its comment limit.'});
+   update.$push={comments:{text,actor:req.user._id,actorName:req.user.name,at:new Date()}};
+  }else if(action==='complete'){
+   if(!manages&&item.designerEmail!==email)return res.status(403).json({error:'Only the assignee or manager may complete this task.'});
+   if(typeof req.body.completed!=='boolean')return res.status(400).json({error:'Choose a completion state.'});
+   update.$set.taskCompleted=req.body.completed;
+  }else if(action==='add-subtask'){
+   if(!manages&&item.designerEmail!==email)return res.status(403).json({error:'Only the assignee or manager may add subtasks.'});
+   const title=safeText(req.body.title,160);if(!title)return res.status(400).json({error:'Enter a subtask name.'});
+   if((item.subtasks||[]).length>=100)return res.status(400).json({error:'This task has reached its subtask limit.'});
+   update.$push={subtasks:{title,completed:false,createdBy:req.user._id}};
+  }else if(action==='subtask-complete'){
+   if(!manages&&item.designerEmail!==email)return res.status(403).json({error:'Only the assignee or manager may update subtasks.'});
+   if(typeof req.body.completed!=='boolean')return res.status(400).json({error:'Choose a completion state.'});
+   const index=(item.subtasks||[]).findIndex(row=>String(row._id)===String(req.body.subtaskId));
+   if(index<0)return res.status(404).json({error:'Subtask not found.'});
+   update.$set[`subtasks.${index}.completed`]=req.body.completed;
+  }else return res.status(400).json({error:'Unknown task action.'});
+  update.$push={...update.$push,history:{action:'TASK_'+action.replaceAll('-','_').toUpperCase(),actor:req.user._id,actorName:req.user.name,at:new Date()}};
+  const saved=await ImportantWork.findOneAndUpdate({_id:item._id,__v:version},update,{new:true,runValidators:true});
+  if(!saved)return res.status(409).json({error:'Task changed. Refresh and retry.'});
+  res.json({item:visibleWork(saved,req.user)});
+ }catch(error){next(error)}
 };

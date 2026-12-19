@@ -8,7 +8,7 @@ describe('Design team assignment',()=>{
  const source={fetchImportantWork:async()=>[],fetchDesignTeams:async()=>DESIGN_TEAM_DEFAULTS};
  render(<ImportantWorkSection user={{canAssignDesignWork:true,role:'super_admin',email:'kyawzin.soe@kbzbank.com'}} dataSource={source}/>);
  await waitFor(()=>expect(screen.queryByText('Loading important work…')).toBeNull());
- fireEvent.click(screen.getByRole('button',{name:'+ Add Important Work'}));
+ fireEvent.click(screen.getAllByRole('button',{name:'+ Add task'})[0]);
  const creator=screen.getByLabelText('Assigned Designer / Creator');
  expect(creator.querySelectorAll('optgroup').length).toBe(3);
  expect(creator.textContent).toContain('thu.aung@kbzbank.com');
@@ -19,6 +19,7 @@ describe('Design team assignment',()=>{
  it('lets only assigned designer open the link editor',async()=>{
  const update=vi.fn().mockResolvedValue({});const source={fetchImportantWork:async()=>[{_id:'w',title:'My Design',designerEmail:'thu.aung@kbzbank.com',process:'Designing'}],updateImportantWork:update};
  render(<ImportantWorkSection user={{role:'bank_design',email:'thu.aung@kbzbank.com'}} dataSource={source}/>);
+ fireEvent.click(await screen.findByRole('button',{name:'My Design'}));
  fireEvent.click(await screen.findByText('Submit for Review'));
  fireEvent.change(screen.getByLabelText('Google Drive Link'),{target:{value:'https://drive.google.com/file/d/test/view'}});
  fireEvent.click(screen.getAllByRole('button',{name:'Submit for Review',exact:true}).at(-1));
@@ -31,7 +32,7 @@ it('Bank/Pay/Comms selectors only offer contacts belonging to that unit',async()
  const contacts=[{_id:'b',unit:'Bank',kind:'BP',name:'Bank BP',email:'bank.bp@example.com'},{_id:'p',unit:'Pay',kind:'BP',name:'Pay BP',email:'pay.bp@example.com'}];
  const source={fetchImportantWork:async()=>[],fetchBusinessContacts:async()=>contacts};
  render(<ImportantWorkSection user={{canAssignDesignWork:true,role:'super_admin',email:'kyawzin.soe@kbzbank.com'}} dataSource={source}/>);
- fireEvent.click(screen.getByRole('button',{name:'+ Add Important Work'}));
+ fireEvent.click(screen.getAllByRole('button',{name:'+ Add task'})[0]);
  const form=within(screen.getByText('Add important work').closest('form'));
  await waitFor(()=>expect(form.getByLabelText(/^Bank BP/).textContent).toContain('bank.bp@example.com'));
  expect(form.getByLabelText(/^Bank BP/).textContent).not.toContain('pay.bp@example.com');
@@ -42,5 +43,6 @@ it('approved video displays Sent action for its assigned creator',async()=>{
  const sent=vi.fn().mockResolvedValue({});const source={fetchImportantWork:async()=>[{_id:'v',title:'Video Project',designerEmail:'kyawchan.myae@kbzbank.com',designType:'Video & Photography',approvalStatus:'Approved',process:'Approved'}],markDesignSent:sent};
  const originalConfirm=window.confirm;window.confirm=vi.fn(()=>true);
  render(<ImportantWorkSection user={{role:'bank_design',email:'kyawchan.myae@kbzbank.com'}} dataSource={source}/>);
+ fireEvent.click(await screen.findByRole('button',{name:'Video Project'}));
  fireEvent.click(await screen.findByText('Mark Sent'));await waitFor(()=>expect(sent).toHaveBeenCalledWith('v'));window.confirm=originalConfirm;cleanup();
 });

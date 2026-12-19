@@ -46,3 +46,5 @@ export const acceptProductionDesign=id=>request(`/${id}/accept-production`,{meth
 export const sendPrintFiles=(id,printReadyUrl)=>request(`/${id}/send-print`,{method:'POST',body:JSON.stringify({printReadyUrl})});
 
 export const moveImportantWork=(id,boardGroup,version)=>request(`/${id}/board`,{method:'PATCH',body:JSON.stringify({boardGroup,version})}).then(d=>d.item);
+
+export const actOnImportantWork=(id,action,version,fields={})=>request(`/${id}/task`,{method:'PATCH',body:JSON.stringify({...fields,action,version})}).then(d=>d.item);

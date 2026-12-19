@@ -7,6 +7,7 @@ it('approved print keeps review link separate and sends an explicitly selected p
 const item={_id:'w',title:'Print campaign',designerName:'Designer',designerEmail:'designer@example.com',process:'Approved',approvalStatus:'Approved',designType:'Print',designDriveUrl:'https://drive.google.com/file/d/review/view',merchandisingEmail:'merch@example.com'};
 const sendPrintFiles=vi.fn().mockResolvedValue({});const dataSource={fetchImportantWork:async()=>[item],sendPrintFiles};
 render(<ImportantWorkSection user={{email:item.designerEmail,role:'bank_design'}} dataSource={dataSource}/>);
+fireEvent.click(await screen.findByRole('button',{name:'Print campaign'}));
 fireEvent.click(await screen.findByRole('button',{name:'Add Print-ready Link & Send'}));
 expect(screen.getByLabelText('Print-ready Drive Link').value).toBe('');
 fireEvent.click(screen.getByRole('button',{name:'Use same link as Review'}));

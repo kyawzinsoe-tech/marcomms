@@ -11,14 +11,20 @@ test('search filters persisted board tasks',async()=>{
 test('manager column changes wait for database response and report saved',async()=>{
  const move=vi.fn(async()=>({...item,boardGroup:'Tomorrow',__v:3}));
  render(<ImportantWorkSection user={{role:'admin',canAssignDesignWork:true,email:'manager@test.com'}} dataSource={{fetchImportantWork:async()=>[item],moveImportantWork:move}}/>);
- fireEvent.click(await screen.findByRole('button',{name:'Campaign launch'}));const control=await screen.findByLabelText('Move Campaign launch');fireEvent.change(control,{target:{value:'Tomorrow'}});await waitFor(()=>expect(move).toHaveBeenCalledWith('work1','Tomorrow',2));await screen.findByText('Moved to Tomorrow. Saved.');expect(screen.getByLabelText('Move Campaign launch').value).toBe('Tomorrow');
+ fireEvent.click(await screen.findByRole('button',{name:'Campaign launch'}));const control=await screen.findByLabelText('Move Campaign launch');fireEvent.change(control,{target:{value:'Tomorrow'}});await waitFor(()=>expect(move).toHaveBeenCalledWith('work1','Tomorrow',2));await screen.findAllByText('Moved to Tomorrow. Saved.');expect(screen.getByLabelText('Move Campaign launch').value).toBe('Tomorrow');
 });
 test('failed database move keeps the card in its original column',async()=>{
  render(<ImportantWorkSection user={{role:'admin',canAssignDesignWork:true}} dataSource={{fetchImportantWork:async()=>[item],moveImportantWork:async()=>{throw Error('Connection lost')}}}/>);
- fireEvent.click(await screen.findByRole('button',{name:'Campaign launch'}));const control=await screen.findByLabelText('Move Campaign launch');fireEvent.change(control,{target:{value:'Tomorrow'}});await screen.findByText('Connection lost');expect(screen.getByLabelText('Move Campaign launch').value).toBe('WIP');
+ fireEvent.click(await screen.findByRole('button',{name:'Campaign launch'}));const control=await screen.findByLabelText('Move Campaign launch');fireEvent.change(control,{target:{value:'Tomorrow'}});await screen.findAllByText('Connection lost');expect(screen.getByLabelText('Move Campaign launch').value).toBe('WIP');
 });
 
 test('opens a task inspector beside the board and closes with Escape',async()=>{
  render(<ImportantWorkSection user={{role:'viewer'}} dataSource={{fetchImportantWork:async()=>[item]}}/>);
  fireEvent.click(await screen.findByRole('button',{name:'Campaign launch'}));expect(screen.getByRole('dialog',{name:'Task details'})).toBeTruthy();expect(screen.getByText('KBZPay Market')).toBeTruthy();fireEvent.keyDown(window,{key:'Escape'});expect(screen.queryByRole('dialog')).toBeNull();expect(screen.getByRole('button',{name:'Campaign launch'})).toBeTruthy();
+});
+test('task comments and completion use the persisted task action endpoint',async()=>{
+ const action=vi.fn(async(id,type,version,fields)=>({...item,__v:3,taskCompleted:type==='complete',comments:type==='comment'?[{text:fields.text,actorName:'Manager'}]:[]}));
+ render(<ImportantWorkSection user={{role:'admin',canAssignDesignWork:true}} dataSource={{fetchImportantWork:async()=>[item],actOnImportantWork:action}}/>);
+ fireEvent.click(await screen.findByRole('button',{name:'Campaign launch'}));fireEvent.change(screen.getByLabelText('Task comment'),{target:{value:'Ready for review'}});fireEvent.click(screen.getByRole('button',{name:'Post comment'}));await screen.findByText('Ready for review');expect(action).toHaveBeenCalledWith('work1','comment',2,{text:'Ready for review'});
+ fireEvent.click(screen.getByRole('button',{name:'✓ Mark complete'}));await screen.findByRole('button',{name:'✓ Completed'});expect(action).toHaveBeenLastCalledWith('work1','complete',3,{completed:true});
 });

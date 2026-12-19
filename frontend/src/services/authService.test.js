@@ -1,5 +1,5 @@
 import {describe,it,expect,beforeEach,vi} from 'vitest';
-import {getCurrentUser,hasSession,loginUser,logoutUser,touchActiveSession} from './authService';
+import {getCurrentUser,hasSession,loginUser,logoutUser,touchActiveSession,connectPortalSession} from './authService';
 import {secureFetch,setCsrfToken} from './secureFetch';
 beforeEach(()=>{localStorage.clear();vi.restoreAllMocks();setCsrfToken('');});
 it('discards legacy bearer credentials',()=>{localStorage.setItem('creativeHubAuthUser',JSON.stringify({token:'legacy'}));expect(getCurrentUser()).toBeNull();expect(hasSession()).toBe(false);});
@@ -13,3 +13,15 @@ it('does not confuse a temporary session service failure with sign-out',async()=
 it('clears an expired session only after an explicit authorization failure',async()=>{localStorage.setItem('creativeHubAuthUser',JSON.stringify({id:'fixture'}));globalThis.fetch=vi.fn().mockResolvedValue(new Response('{"error":"Sign in"}',{status:401}));expect(await touchActiveSession()).toBe(false);expect(getCurrentUser()).toBeNull();});
 
 it('does not discard a valid identity when Portal permissions need linking',async()=>{localStorage.setItem('creativeHubAuthUser',JSON.stringify({id:'fixture'}));globalThis.fetch=vi.fn().mockResolvedValue(new Response('{"error":"Link portal permissions"}',{status:403}));await expect(touchActiveSession()).rejects.toMatchObject({status:403});expect(getCurrentUser().id).toBe('fixture');});
+
+it('automatically reconnects on temporary failure and accepts only the server session',async()=>{
+ globalThis.fetch=vi.fn().mockResolvedValueOnce(new Response('{"error":"Temporarily unavailable"}',{status:503})).mockResolvedValueOnce(new Response('{"user":{"id":"fixture","role":"admin"},"csrfToken":"fixture-csrf"}'));
+ await connectPortalSession({delayMs:0});expect(globalThis.fetch).toHaveBeenCalledTimes(2);expect(getCurrentUser().id).toBe('fixture');
+});
+it('does not retry or accept an unauthorized or unlinked Portal session',async()=>{
+ for(const status of [401,403]){globalThis.fetch=vi.fn().mockResolvedValue(new Response('{"error":"Sign in or link your profile"}',{status}));await expect(connectPortalSession({delayMs:0})).rejects.toMatchObject({status});expect(globalThis.fetch).toHaveBeenCalledTimes(1);expect(getCurrentUser()).toBeNull();}
+});
+it('bounds temporary retries and never revives a missing session',async()=>{
+ globalThis.fetch=vi.fn().mockResolvedValue(new Response('{"error":"Unavailable"}',{status:503}));await expect(connectPortalSession({delayMs:0})).rejects.toMatchObject({status:503});expect(globalThis.fetch).toHaveBeenCalledTimes(3);expect(getCurrentUser()).toBeNull();
+ globalThis.fetch=vi.fn().mockResolvedValue(new Response('{}'));await expect(connectPortalSession({delayMs:0})).rejects.toMatchObject({status:401});expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+});

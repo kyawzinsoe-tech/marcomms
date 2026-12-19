@@ -53,11 +53,11 @@ it('retries the Portal connection without reusing a consumed MFA code',async()=>
  fireEvent.change(screen.getByPlaceholderText('••••••••'),{target:{value:'fixture-only-password'}});
  fireEvent.submit(email.closest('form'));
  const code=await screen.findByLabelText('Authenticator code');
- authRequest.mockRejectedValueOnce(new Error('Server starting'));
+ authRequest.mockRejectedValueOnce(Object.assign(new Error('Server starting'),{status:403}));
  fireEvent.change(code,{target:{value:'000000'}});fireEvent.submit(code.closest('form'));
  expect(await screen.findByText('Server starting')).toBeTruthy();
- authRequest.mockResolvedValueOnce({});
- fireEvent.click(screen.getByRole('button',{name:/Verify and continue/}));
+ authRequest.mockResolvedValueOnce({user:{id:'fixture',role:'super_admin'}});
+ fireEvent.click(screen.getByRole('button',{name:'Retry Portal connection'}));
  expect(adminAuthRequest.mock.calls.filter(call=>call[0]==='mfa/verify')).toHaveLength(1);
 });
 

@@ -1,6 +1,6 @@
 import {startAuthentication} from '@simplewebauthn/browser';
 import {authRequest,adminAuthRequest} from '../services/secureFetch';
-import {acceptSession} from '../services/authService';
+import {acceptSession,connectPortalSession} from '../services/authService';
 import QRCode from 'qrcode';
 import {RequestPasswordReset} from './RequestPasswordReset';
 import {PasswordResetForm} from './PasswordResetForm';
@@ -55,7 +55,7 @@ export function LoginPage({initialResetToken = '', onResetExit = ()=>{}}) {
 
     try {
       if(provider==='cloudflare' && !staffSignIn){
-        if(stage?.complete){acceptSession(await authRequest('state',null,'GET'));}
+        if(stage?.complete){await connectPortalSession();}
         else if(!stage){
           if(window.location.origin!=='https://brand.kbzmarcomm.com'){setPassword('');window.location.assign(ADMIN_SIGN_IN_URL);return;}
           const config=await adminAuthRequest('config',null,'GET');
@@ -63,7 +63,7 @@ export function LoginPage({initialResetToken = '', onResetExit = ()=>{}}) {
           const result=await adminAuthRequest('login',{email:email.trim().toLowerCase(),pin:password});setPassword('');
           const enrollmentRequired=Boolean(result.mfaSetupRequired);setStage({enrollmentRequired});
           if(enrollmentRequired){const s=await adminAuthRequest('mfa/setup',{});setSetup(s);setQr(await QRCode.toDataURL(s.setupUri));}
-        }else{const result=await adminAuthRequest('mfa/verify',{code});setCode('');if(result.recoveryCodes)setCodes(result.recoveryCodes);else {setStage({complete:true});acceptSession(await authRequest('state',null,'GET'));}}
+        }else{const result=await adminAuthRequest('mfa/verify',{code});setCode('');if(result.recoveryCodes)setCodes(result.recoveryCodes);else {setStage({complete:true});await connectPortalSession();}}
       }else if(stage){const data=await authRequest(stage.enrollmentRequired?'mfa/enroll':'mfa/verify',recovery?{recoveryCode:code}:{code});if(data.recoveryCodes){setCodes(data.recoveryCodes);setPassword('');}else acceptSession(data);}
       else {const data=await login(email,password);setPassword('');if(data.mfaRequired){setStage(data);if(data.enrollmentRequired){const s=await authRequest('mfa/setup');setSetup(s);setQr(await QRCode.toDataURL(s.uri));}}}
     } catch (err) {
@@ -131,7 +131,7 @@ export function LoginPage({initialResetToken = '', onResetExit = ()=>{}}) {
           </div>
 
           </>}
-          {stage?.complete?<p>Your Admin sign-in is verified. Connecting to the Portal… Retry below if the server is still starting.</p>:stage&&<div><h3>{stage.enrollmentRequired?'Set up authenticator MFA':'Verify your sign-in'}</h3>
+          {stage?.complete?<p>Your Admin sign-in is verified. Connecting to the Portal… You do not need to enter your authenticator code again.</p>:stage&&<div><h3>{stage.enrollmentRequired?'Set up authenticator MFA':'Verify your sign-in'}</h3>
           {!stage.enrollmentRequired&&<p>{stage.method==='passkey'?'Passkey verified. ':''}Enter the current 6-digit code from your authenticator app. This is separate from your passkey or email.</p>}
           {setup&&<><p>Scan with your authenticator app, or enter the setup key manually.</p><img src={qr} alt="Authenticator enrollment QR code" /><p><code>{setup.secret}</code></p></>}
           <label>{recovery?'One-time recovery code':'Authenticator code'}<input required inputMode={recovery?'text':'numeric'} autoComplete="one-time-code" value={code} onChange={e=>setCode(e.target.value)} /></label>
@@ -146,14 +146,15 @@ export function LoginPage({initialResetToken = '', onResetExit = ()=>{}}) {
           >
             {isLoading ? (
               <>
-                <Loader2 size={16} className="animate-spin" /> Authenticating...
+                <Loader2 size={16} className="animate-spin" /> {stage?.complete?'Connecting to Portal…':'Authenticating…'}
               </>
             ) : (
               <>
-                {stage?'Verify and continue':'Sign In to Dashboard'} <ArrowRight size={16} />
+                {stage?.complete?'Retry Portal connection':stage?'Verify and continue':'Sign In to Dashboard'} <ArrowRight size={16} />
               </>
             )}
           </button>
+          {stage?.complete&&<button type="button" className="btn" disabled={isLoading} onClick={()=>{setStage(null);setError('');setPassword('');setCode('');}}>Back to sign in</button>}
         </form>}
         {provider==='cloudflare'&&!staffSignIn&&!stage&&!initialResetToken&&!requestReset&&!resetPassword&&<div><button className="btn" type="button" disabled={isLoading} onClick={handlePasskey}>Sign in with passkey</button><p>Use your saved passkey instead of your password. Authenticator MFA is still required.</p></div>}
         {!resetPassword && !requestReset && !initialResetToken && !stage && <><button type="button" className="btn" onClick={()=>{setPassword('');setError('');provider==='cloudflare'&&!staffSignIn?window.location.assign(ADMIN_SIGN_IN_URL):setRequestReset(true);}}>Reset password</button>{(provider!=='cloudflare'||staffSignIn)&&<button type="button" className="btn" onClick={()=>{setPassword('');setError('');setResetPassword(true);}}>Operator recovery code</button>}</>}

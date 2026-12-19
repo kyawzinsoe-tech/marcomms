@@ -22,6 +22,20 @@ export async function touchActiveSession() {
   try {const data=await authRequest('state',null,'GET');if(data.user){acceptSession(data);return true;}return false;}
   catch(error) {if(error.status!==401)throw error;localStorage.removeItem(AUTH_STORAGE_KEY);window.dispatchEvent(new CustomEvent('marcomms:session-expired'));return false;}
 }
+// Only retry read-only session establishment after the identity service is verified.
+export async function connectPortalSession({attempts=3,delayMs=1000}={}) {
+  for(let attempt=0;attempt<attempts;attempt++){
+    try{
+      const data=await authRequest('state',null,'GET');
+      if(!data.user)throw Object.assign(new Error('Your Portal session is not active. Return to sign in.'),{status:401});
+      return acceptSession(data);
+    }catch(error){
+      const transient=error.status===undefined||[502,503,504].includes(error.status);
+      if(!transient||attempt===attempts-1)throw error;
+      await new Promise(resolve=>setTimeout(resolve,delayMs));
+    }
+  }
+}
 export async function logoutUser() {
   try {await authRequest('logout');} finally {setCsrfToken('');localStorage.removeItem(AUTH_STORAGE_KEY);}
 }

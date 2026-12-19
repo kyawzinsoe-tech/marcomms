@@ -44,3 +44,5 @@ export async function downloadWorkBrief(id){const res=await secureFetch(`/api/im
 export const acceptProductionDesign=id=>request(`/${id}/accept-production`,{method:'POST'});
 
 export const sendPrintFiles=(id,printReadyUrl)=>request(`/${id}/send-print`,{method:'POST',body:JSON.stringify({printReadyUrl})});
+
+export const moveImportantWork=(id,boardGroup,version)=>request(`/${id}/board`,{method:'PATCH',body:JSON.stringify({boardGroup,version})}).then(d=>d.item);

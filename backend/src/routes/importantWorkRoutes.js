@@ -27,6 +27,7 @@ router.put('/teams',controller.saveTeams);
 router.get('/', controller.list);
 router.post('/', controller.create);
 router.post('/:id/approve', controller.approve);
+router.patch('/:id/board', controller.moveBoard);
 router.put('/:id', controller.update);
 router.delete('/:id', controller.remove);
 module.exports = router;

@@ -209,3 +209,20 @@ exports.sendPrint=async(req,res,next)=>{try{
  item.printReadyUrl=url;item.handoffTo=item.printDestination==='Supplier'?'Supplier':'Production';item.recipientName=item.printDestination==='Supplier'?item.supplierName:item.merchandisingEmail;item.handedOffAt=new Date();item.updatedBy=req.user._id;
  item.history.push({action:'PRINT_FILES_SENT',actor:req.user._id,actorName:req.user.name,actorEmail:req.user.email,designDriveUrl:url,note:item.recipientName});await item.save();res.json({item:visibleWork(item,req.user)});
 }catch(e){next(e)}};
+
+// Moving a card is independent of design edits and must preserve approval history.
+exports.moveBoard = async (req, res, next) => {
+  try {
+    if (!canManage(req.user)) return res.status(403).json({error:'Only a work manager may move cards.'});
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(400).json({error:'Invalid work ID.'});
+    const {boardGroup, version} = req.body;
+    if (!['Today Urgent','Tomorrow','Main Campaign','WIP'].includes(boardGroup) || !Number.isInteger(version) || version < 0)
+      return res.status(400).json({error:'Select a valid column and reload the latest card.'});
+    const item = await ImportantWork.findOneAndUpdate({_id:req.params.id,__v:version}, {
+      $set:{boardGroup,updatedBy:req.user._id}, $inc:{__v:1},
+      $push:{history:{action:'BOARD_MOVED',actor:req.user._id,actorName:req.user.name,at:new Date(),note:boardGroup}}
+    }, {new:true,runValidators:true});
+    if (!item) return res.status(409).json({error:'This card changed or was removed. Refresh the board and try again.'});
+    res.json({item:visibleWork(item,req.user)});
+  } catch(error) { next(error); }
+};

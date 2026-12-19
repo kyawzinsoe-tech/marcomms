@@ -55,7 +55,13 @@ export function ImportantWorkSection({ user, users = [], onNotify, dataSource=DE
 
   const load = useCallback(async () => {
     setLoading(true);
-    try { setItems(await dataSource.fetchImportantWork());if(dataSource.fetchDesignTeams)setGroups(await dataSource.fetchDesignTeams());if(dataSource.fetchCreativeMembers)setMembers(await dataSource.fetchCreativeMembers()); if(dataSource.fetchBusinessContacts)setContacts(await dataSource.fetchBusinessContacts());setError(''); }
+    try {
+      const [work,teams,roster,accounts]=await Promise.all([
+        dataSource.fetchImportantWork(),dataSource.fetchDesignTeams?.(),
+        dataSource.fetchCreativeMembers?.(),dataSource.fetchBusinessContacts?.()
+      ]);
+      setItems(work);if(teams)setGroups(teams);if(roster)setMembers(roster);if(accounts)setContacts(accounts);setError('');
+    }
     catch (loadError) { setError(loadError.message); }
     finally { setLoading(false); }
   }, [dataSource]);

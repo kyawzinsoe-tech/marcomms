@@ -7,15 +7,35 @@ function configuration(){
  if((process.env.CLOUDFLARE_AUTH_BRIDGE_SECRET||'').length<32)throw Error('Missing auth bridge secret');
  return url.href;
 }
+async function fetchIdentity(req,action){
+ const endpoint=configuration();
+ // The lookup is idempotent. Retry transport/temporary upstream failures only;
+ // never retry a denial or reuse a proof across separate HTTP requests.
+ for(let attempt=0;attempt<2;attempt++){
+  let response;
+  try{
+   response=await fetch(endpoint,{method:'POST',redirect:'error',signal:AbortSignal.timeout(5000),headers:{
+    'User-Agent':'MarcommsPortalAuth/1.0',
+    Authorization:`Bearer ${process.env.CLOUDFLARE_AUTH_BRIDGE_SECRET}`,
+    Cookie:String(req.headers.cookie||'').split(';').map(s=>s.trim()).filter(s=>s.startsWith('__Host-marcomm_admin_session=')).join(';'),
+    ...(action?{'X-Portal-Action':action,'X-CSRF-Token':req.get('x-csrf-token')||''}:{})
+   }});
+  }catch(error){if(!action&&attempt===0)continue;throw error;}
+  if(response.status===401)return null;
+  if(!response.ok){
+   if(!action&&attempt===0&&[502,503,504].includes(response.status))continue;
+   throw Error('Cloudflare identity unavailable');
+  }
+  return response.json();
+ }
+}
+const requestProof=Symbol('cloudflareIdentityProof');
 async function identity(req,action){
- const response=await fetch(configuration(),{method:'POST',redirect:'error',signal:AbortSignal.timeout(5000),headers:{
-  'User-Agent':'MarcommsPortalAuth/1.0',
-  Authorization:`Bearer ${process.env.CLOUDFLARE_AUTH_BRIDGE_SECRET}`,
-  Cookie:String(req.headers.cookie||'').split(';').map(s=>s.trim()).filter(s=>s.startsWith('__Host-marcomm_admin_session=')).join(';'),
-  ...(action?{'X-Portal-Action':action,'X-CSRF-Token':req.get('x-csrf-token')||''}:{})
- }});
- if(!response.ok){if(response.status===401)return null;throw Error('Cloudflare identity unavailable');}
- return response.json();
+ if(action)return fetchIdentity(req,action);
+ // Global API protection and the resource router both validate permissions.
+ // Share only their lookup inside this exact request, not a session cache.
+ if(!req[requestProof])req[requestProof]=fetchIdentity(req);
+ return req[requestProof];
 }
 async function authenticate(req,res,next){
  try{

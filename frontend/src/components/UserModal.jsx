@@ -1,6 +1,6 @@
 import {resendUserInvitation} from '../services/authService';
 import {authRequest} from '../services/secureFetch';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   X,
   Crown,
@@ -118,10 +118,18 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
   useEffect(()=>{if(isOpen)authRequest('provider',null,'GET').then(data=>setProvider(data.provider)).catch(()=>setProvider('unavailable'));},[isOpen]);
   const invitedAdmin=provider==='cloudflare' && ['admin','super_admin'].includes(formData.role);
   const [validationErrors, setValidationErrors] = useState({});
+  const [submitError,setSubmitError]=useState('');
+  const formRef=useRef(null),feedbackRef=useRef(null),focusFeedback=useRef(false);
+  useEffect(()=>{
+    if(!focusFeedback.current)return;
+    focusFeedback.current=false;
+    const target=formRef.current?.querySelector('[aria-invalid="true"]') || feedbackRef.current;
+    target?.focus();target?.scrollIntoView?.({block:'nearest'});
+  },[validationErrors,submitError]);
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    setValidationErrors({});setInvitationCode('');setInvitationMessage('');
+    setValidationErrors({});setSubmitError('');setInvitationCode('');setInvitationMessage('');
     setIsSaving(false);
 
     if (editingUser) {
@@ -181,7 +189,9 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if(!provider || provider==='unavailable'){setValidationErrors({password:'Unable to verify account setup. Reopen this form and retry.'});return;}
+    if(isSaving)return;
+    setSubmitError('');
+    if(!provider || provider==='unavailable'){focusFeedback.current=true;setValidationErrors({password:'Unable to verify account setup. Reopen this form and retry.'});return;}
     const errors = {};
 
     const cleanName = (formData.name || '').trim();
@@ -202,7 +212,7 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
     if(editingUser&&cleanPassword&&cleanPassword.length<12)errors.password='Password must be at least 12 characters long.';
 
     if (Object.keys(errors).length > 0) {
-      setValidationErrors(errors);
+      focusFeedback.current=true;setValidationErrors(errors);
       return;
     }
 
@@ -223,8 +233,8 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
     setIsSaving(true);
     try {
       await onSave(payload);
-    } catch {
-      // Error handled by parent
+    } catch (error) {
+      focusFeedback.current=true;setSubmitError(['TypeError','AbortError','TimeoutError'].includes(error.name)?'We could not confirm the result. Check User Management for this email before trying again.':error.message || 'Account request could not be completed. Please retry.');
     } finally {
       setInvitationCode('');setIsSaving(false);
     }
@@ -259,7 +269,7 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} noValidate>
+        <form ref={formRef} onSubmit={handleSubmit} noValidate aria-busy={isSaving}>
           {/* Section 1: User Identity & Credentials */}
           <div className="modal-form-section">
             <div className="modal-section-title">
@@ -307,7 +317,7 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
                 )}
               </div>
 
-              {(!editingUser||invitedAdmin||editingUser?.invitationPending)?<div className="form-group col-span-2"><b>Account invitation · no password required here</b><p>The account owner receives a one-time email link and sets their own password. The link expires after 15 minutes for staff and 30 minutes for Admins.</p>{invitedAdmin&&(!editingUser||editingUser.invitationPending)&&<label>Fresh authenticator code<input aria-label="Invitation authenticator code" autoComplete="one-time-code" inputMode="numeric" value={invitationCode} onChange={e=>setInvitationCode(e.target.value)} disabled={isSaving}/></label>}{validationErrors.invitationCode&&<p role="alert">{validationErrors.invitationCode}</p>}{editingUser?.invitationPending&&<button type="button" className="btn" disabled={isSaving} onClick={async()=>{setIsSaving(true);try{await resendUserInvitation(editingUser.id,invitationCode);setInvitationCode('');setInvitationMessage('Invitation email sent.');}catch(error){setInvitationMessage(error.message);}finally{setIsSaving(false);}}}>Resend invitation email</button>}{invitationMessage&&<p role="status">{invitationMessage}</p>}{editingUser&&invitedAdmin&&!editingUser.invitationPending&&<p>Use Account security to send a password reset link.</p>}</div>:<div className="form-group col-span-2">
+              {(!editingUser||invitedAdmin||editingUser?.invitationPending)?<div className="form-group col-span-2"><b>Account invitation · no password required here</b><p>The account owner receives a one-time email link and sets their own password. The link expires after 15 minutes for staff and 30 minutes for Admins.</p>{invitedAdmin&&(!editingUser||editingUser.invitationPending)&&<label>Fresh authenticator code<input aria-label="Invitation authenticator code" aria-invalid={!!validationErrors.invitationCode} autoComplete="one-time-code" inputMode="numeric" value={invitationCode} onChange={e=>{setInvitationCode(e.target.value);if(validationErrors.invitationCode)setValidationErrors(previous=>{const next={...previous};delete next.invitationCode;return next;});}} disabled={isSaving}/></label>}{validationErrors.invitationCode&&<p role="alert">{validationErrors.invitationCode}</p>}{editingUser?.invitationPending&&<button type="button" className="btn" disabled={isSaving} onClick={async()=>{setIsSaving(true);try{await resendUserInvitation(editingUser.id,invitationCode);setInvitationCode('');setInvitationMessage('Invitation email sent.');}catch(error){setInvitationMessage(error.message);}finally{setIsSaving(false);}}}>Resend invitation email</button>}{invitationMessage&&<p role="status">{invitationMessage}</p>}{editingUser&&invitedAdmin&&!editingUser.invitationPending&&<p>Use Account security to send a password reset link.</p>}</div>:<div className="form-group col-span-2">
                 <label htmlFor="user-password">
                   Account Password {editingUser ? '(leave blank to keep unchanged)' : '*'}
                 </label>
@@ -450,7 +460,12 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
           </div>
 
           {/* Modal Footer */}
-          <div className="modal-footer" style={{ marginTop: '20px' }}>
+          <div className="modal-footer" style={{ marginTop:'20px',position:'sticky',bottom:0,background:'var(--bg-surface)',paddingTop:'12px',paddingBottom:'8px',flexWrap:'wrap',zIndex:1 }}>
+            {(submitError||Object.keys(validationErrors).length>0)&&<div ref={feedbackRef} role="alert" tabIndex={-1} style={{width:'100%',color:'var(--text-primary)',background:'var(--bg-surface)',padding:'10px',border:'1px solid var(--danger, #b91c1c)',borderRadius:'8px'}}>
+              <strong>{submitError?'Account request needs attention':'Please complete the required fields'}</strong>
+              <p style={{margin:'4px 0 0'}}>{submitError || Object.values(validationErrors).join(' ')}</p>
+            </div>}
+            {isSaving&&<p role="status" style={{width:'100%',margin:0}}>Please wait — {editingUser?'saving account changes':'creating the account and sending its invitation email'}…</p>}
             <button
               type="button"
               className="btn btn-outline"
@@ -466,7 +481,7 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
             >
               {isSaving ? (
                 <>
-                  <Loader2 size={14} className="animate-spin" /> Saving...
+                  <Loader2 size={14} className="animate-spin" /> {editingUser?'Saving…':'Creating and sending…'}
                 </>
               ) : (
                 <>

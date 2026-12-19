@@ -421,22 +421,22 @@ function DashboardApp() {
   };
 
   const handleSaveUser = async (userData) => {
-    if (!isAdmin) return;
-    try {
-      if (editingUser) {
-        await updateUser(editingUser.id, userData, user);
-        await refreshUsers();
-        showToast(`User "${userData.name}" updated successfully.`, 'success');
+    if (!isAdmin) throw new Error('Please sign in with an authorized Admin account.');
+    if (editingUser) {
+      await updateUser(editingUser.id, userData, user);
+      await refreshUsers();
+      showToast(`User "${userData.name}" updated successfully.`, 'success');
+    } else {
+      const created=await createUser(userData, user);
+      await refreshUsers();
+      if(created.invitation?.sent) {
+        showToast(`Account created. Invitation email sent to ${userData.email}. Ask the owner to check Inbox and Spam.`, 'success');
       } else {
-        const created=await createUser(userData, user);
-        await refreshUsers();
-        if(created.invitation?.sent)showToast('Account created. Invitation email sent.','success');else setAppError('Account created, but the invitation email was not sent. Open Edit Account and choose Resend invitation email.');
+        setAppError('Account created, but the invitation email was not sent. Open Edit Account and choose Resend invitation email.');
       }
-      setIsUserModalOpen(false);
-      setEditingUser(null);
-    } catch (err) {
-      setAppError(err.message || 'Failed to save user account.');
     }
+    setIsUserModalOpen(false);
+    setEditingUser(null);
   };
 
   const handleDeleteUser = async (userId) => {

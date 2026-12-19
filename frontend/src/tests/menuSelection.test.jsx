@@ -34,3 +34,38 @@ test('new staff accounts use an email invitation without a creator-chosen passwo
  await waitFor(()=>expect(onSave).toHaveBeenCalled());
  expect(onSave.mock.calls[0][0]).not.toHaveProperty('password');
 });
+
+test('missing Admin MFA is summarized beside Create Account and focuses its field',async()=>{
+ const onSave=vi.fn();const {container}=render(<UserModal isOpen currentUserRole="super_admin" onSave={onSave}/>);
+ await screen.findByText('Account invitation · no password required here');
+ fireEvent.change(screen.getByLabelText(/Full Name/),{target:{value:'Fixture'}});
+ fireEvent.change(screen.getByLabelText(/Work Email/),{target:{value:'fixture@kbzbank.com'}});
+ fireEvent.click(container.querySelector('#role-option-admin'));
+ const code=screen.getByLabelText('Invitation authenticator code');
+ fireEvent.click(screen.getByRole('button',{name:'Create Account'}));
+ const summary=screen.getAllByRole('alert').find(element=>element.closest('.modal-footer'));expect(summary.textContent).toContain('Enter your current authenticator code');
+ expect(summary.closest('.modal-footer')).toBeTruthy();expect(document.activeElement).toBe(code);expect(onSave).not.toHaveBeenCalled();
+});
+test('shows server errors inside the account dialog and keeps it open for correction',async()=>{
+ const onSave=vi.fn().mockRejectedValue(new Error('This account already exists. Open Edit Account.'));
+ render(<UserModal isOpen currentUserRole="super_admin" onSave={onSave}/>);
+ await screen.findByText('Account invitation · no password required here');
+ fireEvent.change(screen.getByLabelText(/Full Name/),{target:{value:'Fixture'}});
+ fireEvent.change(screen.getByLabelText(/Work Email/),{target:{value:'fixture@kbzbank.com'}});
+ fireEvent.click(screen.getByRole('button',{name:'Create Account'}));
+ const summary=await screen.findByRole('alert');expect(summary.textContent).toContain('This account already exists');expect(summary.closest('[role="dialog"]')).toBeTruthy();
+ await waitFor(()=>expect(screen.getByRole('button',{name:'Create Account'}).disabled).toBe(false));
+});
+test('announces account and email progress and prevents repeated submission while saving',async()=>{
+ let fail;const onSave=vi.fn(()=>new Promise((resolve,reject)=>{fail=reject;}));
+ render(<UserModal isOpen currentUserRole="super_admin" onSave={onSave}/>);
+ await screen.findByText('Account invitation · no password required here');
+ fireEvent.change(screen.getByLabelText(/Full Name/),{target:{value:'Fixture'}});
+ const email=screen.getByLabelText(/Work Email/);fireEvent.change(email,{target:{value:'fixture@kbzbank.com'}});
+ fireEvent.submit(email.closest('form'));
+ expect(screen.getByRole('status').textContent).toContain('creating the account and sending');
+ expect(screen.getByRole('button',{name:'Creating and sending…'}).disabled).toBe(true);
+ fireEvent.submit(email.closest('form'));expect(onSave).toHaveBeenCalledTimes(1);
+ fail(new Error('Temporary service failure'));
+ expect(await screen.findByRole('alert')).toBeTruthy();expect(screen.queryByRole('status')).toBeNull();
+});

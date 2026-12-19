@@ -109,7 +109,7 @@ if (process.env.NODE_ENV === 'production') {
   };
   // The Worker owns Admin routes only on the canonical domain. Prevent the
   // Render origin's SPA fallback from turning /admin into a sign-in loop.
-  app.get(['/', '/index.html', '/admin*', '/brand/identity', '/brand/identity/'], (req,res,next)=>{
+  app.get(['/', '/index.html', '/admin*', '/brand/identity', '/brand/identity/', '/brand/identity/colors', '/brand/identity/colors/'], (req,res,next)=>{
     if(process.env.ADMIN_AUTH_PROVIDER!=='cloudflare')return next();
     const origin=new URL(require('./middleware/cloudflareAdmin').configuration()).origin;
     if(req.hostname===new URL(origin).hostname)return next();

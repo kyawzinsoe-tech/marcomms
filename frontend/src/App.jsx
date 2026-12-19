@@ -1,3 +1,4 @@
+import {BrandColourEditor} from './components/BrandColourEditor';
 import {BrandIdentityPage} from './components/BrandIdentityPage';
 import {authRequest} from './services/secureFetch';
 import {AdminSecurityPanel} from './components/AdminSecurityPanel';
@@ -63,6 +64,7 @@ const HASH_MAP = {
   'dashboard': 'dashboard',
   'alerts': 'alerts',
   'production-guidelines': 'production-guidelines',
+  'brand-settings':'brand-settings',
   'subscriptions': 'subscriptions',
   'tokens': 'tokens',
   'token-usage': 'tokens',
@@ -260,6 +262,7 @@ function DashboardApp() {
 
   // Route permission validator
   const checkPermissionForSection = useCallback((sec) => {
+    if(sec==='brand-settings')return isSuperAdmin&&!hiddenMenus.includes(sec);
     if(sec==='production-guidelines') return isSuperAdmin && !hiddenMenus.includes(sec);
     if(sec.startsWith('asset-custom_')) {const pillar=assetPillars.find(p=>'asset-'+p.key===sec);return !!pillar&&!pillar.archived&&!pillar.mergedInto&&(isSuperAdmin||[...(pillar.viewRoles||[]),...(pillar.writeRoles||[])].includes(user?.role));}
     const builtinPillar=assetPillars.find(p=>p.key===sec.replaceAll('-','_'));
@@ -693,6 +696,7 @@ function DashboardApp() {
         )}
 
         {assetPillars.filter(p=>p.key.startsWith('custom_')&&activeSection==='asset-'+p.key&&checkPermissionForSection(activeSection)).map(p=><AssetLibrarySection key={p.key} library={p.key} title={p.label+' Asset Library'} user={user} onNotify={showToast} customPillar={p}/>)}
+        {activeSection==='brand-settings'&&isSuperAdmin&&<BrandColourEditor/>}
         {activeSection==='production-guidelines'&&isSuperAdmin&&<ProductionGuidelines/>}
         {/* VIEW 9: PROCUREMENT SUPPLIER DIRECTORY */}
         {activeSection === 'suppliers' && can(PERMISSIONS.SUPPLIER_READ) && (
@@ -837,10 +841,12 @@ function DashboardApp() {
 }
 
 export function App() {
-  // Automatically remove URL query parameters (e.g. ?utm_source=...) on initial load while preserving path and hash
+  // Remove tracking queries while retaining a validated public brand selection.
   useEffect(() => {
     if (typeof window !== 'undefined' && window.location.search) {
-      const cleanUrl = window.location.pathname + window.location.hash;
+      const brand=new URLSearchParams(window.location.search).get('brand');
+      const isBrandPage=/^\/brand\/identity(?:\/colors)?\/?$/.test(window.location.pathname);
+      const cleanUrl = window.location.pathname+(isBrandPage&&['kbz_bank','kbz_pay','kbz_comms'].includes(brand)?'?brand='+brand:'')+window.location.hash;
       window.history.replaceState({}, document.title, cleanUrl);
     }
   }, []);
@@ -848,7 +854,7 @@ export function App() {
   return (
     <ErrorBoundary>
       <AuthProvider>
-        {window.location.pathname.replace(/\/$/,'')==='/brand/identity'?<BrandIdentityPage/>:<DashboardApp />}
+        {/^\/brand\/identity(?:\/colors)?\/?$/.test(window.location.pathname)?<BrandIdentityPage/>:<DashboardApp />}
       </AuthProvider>
     </ErrorBoundary>
   );

@@ -17,7 +17,8 @@ import {
   BellRing,
   BriefcaseBusiness,
   Boxes,
-  PackageSearch
+  PackageSearch,
+  Palette
 } from 'lucide-react';
 import {viewUnits, canOpenMenu, isHead} from '../utils/menuAccess';
 import { PERMISSIONS, hasPermission } from '../config/rbac';
@@ -69,6 +70,7 @@ export function Sidebar({
   ].filter((item) => item.visible);
 
   const adminNavItems = [
+    {id:'brand-settings',label:'Brand Content',icon:Palette,visible:isSuperAdmin},
     { id: 'user-management', label: 'User Management', icon: Users, visible: canViewUsers }
   ].filter((item) => item.visible);
 

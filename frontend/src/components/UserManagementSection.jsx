@@ -400,10 +400,10 @@ export function UserManagementSection({
         <div>
           <h2>
             <Users size={20} color="var(--primary)" />
-            User Management & Role Governance
+            User accounts
           </h2>
           <p>
-            Configure user accounts, assign Role-Based Access Controls (RBAC), and monitor active authentication sessions.
+            Manage accounts, roles and menu access. Review active sessions.
           </p>
         </div>
 
@@ -453,7 +453,7 @@ export function UserManagementSection({
         </div>
 
         <div className="sub-summary-item">
-          <Crown size={14} style={{ color: '#8b5cf6' }} />
+          <Crown size={14} style={{ color: 'var(--primary)' }} />
           <span>
             <b>{superAdminCount}</b> Super Admin{superAdminCount === 1 ? '' : 's'}
           </span>
@@ -746,7 +746,7 @@ export function UserManagementSection({
           <div>
             <h3 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
               <Activity size={16} color="var(--primary)" style={{ display: 'inline', marginRight: '6px', verticalAlign: 'text-bottom' }} />
-              {cloudflareAdmin?'Staff Login Sessions & Device Governance':'Active Login Sessions & Device Governance'}
+              {cloudflareAdmin?'Staff sessions':'Active Login Sessions & Device Governance'}
             </h3>
             <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: '2px 0 0' }}>
               {cloudflareAdmin ? 'Staff sessions are listed here. Admin sessions and sign-in history are managed in Account security above.' : isSuperAdmin

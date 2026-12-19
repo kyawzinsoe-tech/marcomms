@@ -33,7 +33,7 @@ export function ErrorDialog({
         right: 0,
         bottom: 0,
         backgroundColor: 'rgba(15, 23, 42, 0.65)',
-        backdropFilter: 'blur(3px)',
+        backdropFilter: 'none',
         zIndex: 10000,
         display: 'flex',
         alignItems: 'center',
@@ -46,13 +46,13 @@ export function ErrorDialog({
       <div
         style={{
           background: 'var(--bg-surface)',
-          borderRadius: '14px',
+          borderRadius: '6px',
           padding: '24px',
           width: '100%',
           maxWidth: '440px',
           boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.1)',
           border: '1px solid var(--danger-border)',
-          textAlign: 'center',
+          textAlign: 'left',
           position: 'relative'
         }}
         onClick={(e) => e.stopPropagation()}

@@ -75,7 +75,6 @@ export function LoginPage({initialResetToken = '', onResetExit = ()=>{}}) {
 
   return (
     <div className="login-screen">
-      <div className="login-backdrop-glow" />
       
       <div className="login-card surface-light">
         <div className="login-header">
@@ -87,7 +86,7 @@ export function LoginPage({initialResetToken = '', onResetExit = ()=>{}}) {
             />
           </div>
           <h2>Creative Hub</h2>
-          <p>Subscription Manager & AI Token Tracking</p>
+          <p>Marcomms Portal</p>
         </div>
 
         {!provider ? <p role="status">Loading sign-in options…</p> : provider==='unavailable' ? <div><p>Unable to load sign-in options. Please reload or open Admin sign-in.</p><a className="btn btn-primary" href={ADMIN_SIGN_IN_URL}>Open Portal · Admin sign-in</a></div> : <>

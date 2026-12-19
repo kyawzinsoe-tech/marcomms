@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar, Printer, Sparkles, Crown, Shield, Eye, Search, Sun, Moon, WifiOff } from 'lucide-react';
+import { Calendar, Printer, Search, Sun, Moon, WifiOff } from 'lucide-react';
 
 export function Header({
   activeSection = 'dashboard',
@@ -30,127 +30,27 @@ export function Header({
     };
   }, []);
   const getHeaderInfo = () => {
-    switch (activeSection) {
-      case 'alerts':
-        return {
-          eyebrow: 'EXPIRATION & RENEWALS',
-          title: 'Alert Center',
-          desc: 'Monitor expiring subscriptions, upcoming renewals, and dispatch automated email reminders.',
-          showMonthPicker: false,
-          showPrint: false
-        };
-      case 'subscriptions':
-        return {
-          eyebrow: 'TOOL LICENSES & BILLING',
-          title: 'Subscription Management',
-          desc: isSuperAdmin
-            ? 'Super Administrator control: manage tool licenses, renewal intervals, reminder alerts, and billing accounts.'
-            : isAdmin
-            ? 'Administrator control: manage creative tool subscriptions, plans, renewal schedules, and budget allocations.'
-            : 'Read-only overview of active creative tool subscriptions, plans, and vendor accounts.',
-          showMonthPicker: true,
-          showPrint: true
-        };
-      case 'tokens':
-        return {
-          eyebrow: 'AI GENERATION & BURN RATE',
-          title: 'AI Token Analytics',
-          desc: isSuperAdmin
-            ? 'Super Administrator control: monitor Magnific AI token allocations, generation records, daily burn trends, and project costs.'
-            : isAdmin
-            ? 'Administrator control: track AI token allotments, record generation entries, and inspect monthly burn rates.'
-            : 'Read-only summary of Magnific AI token consumption and monthly usage trends.',
-          showMonthPicker: true,
-          showPrint: true
-        };
-      case 'reports':
-        return {
-          eyebrow: reportView==='workspace'?'CREATIVE TEAM':'REPORTS & DATA',
-          title: reportView==='workspace'?'Creative Team Workspace':'Reports & Data Management',
-          desc: reportView==='workspace'?'Monthly Excel / Sheets · Organization Chart · Approval Slides':'Creative project reports, charts, exports and backups.',
-          showMonthPicker: reportView!=='workspace',
-          showPrint: reportView!=='workspace'
-        };
-      case 'kbz-bank':
-        return {
-          eyebrow: 'BRAND IDENTITY & GUIDELINES',
-          title: 'KBZ Bank Brand Assets',
-          desc: 'Official vector logomarks, typography specifications, key visuals, and marketing collateral templates.',
-          showMonthPicker: false,
-          showPrint: false
-        };
-      case 'kbz-pay':
-        return {
-          eyebrow: 'DIGITAL WALLET & APP ASSETS',
-          title: 'KBZPay Brand Assets',
-          desc: 'Mobile application icon sets, merchant partner lockups, digital campaign banners, and UX design systems.',
-          showMonthPicker: false,
-          showPrint: false
-        };
-      case 'kbz-comms':
-        return {
-          eyebrow: 'CORPORATE COMMUNICATIONS & PR',
-          title: 'KBZBank Comms Brand Assets',
-          desc: 'Official press kit lockups, media releases, executive announcements, and public relations design materials.',
-          showMonthPicker: false,
-          showPrint: false
-        };
-      case 'suppliers':
-        return {
-          eyebrow: 'PROCUREMENT & FABRICATION',
-          title: 'Procurement Supplier Directory',
-          desc: 'Master directory of approved printing houses, merchandise fabricators, POSM production vendors, and agencies.',
-          showMonthPicker: false,
-          showPrint: false
-        };
-      case 'production-orders':
-        return {
-          eyebrow: 'FABRICATION & QUALITY CONTROL',
-          title: 'Production Orders Matrix',
-          desc: 'Purchase orders tracker, print specifications, fabrication milestones, and Head of Brand sample proof sign-offs.',
-          showMonthPicker: false,
-          showPrint: false
-        };
-      case 'properties':
-        return {
-          eyebrow: 'PROPERTY & EQUIPMENT CONTROL',
-          title: 'Marcomms Properties List',
-          desc: 'Track property ownership, quantities, condition, included accessories, and responsible owners across every business unit.',
-          showMonthPicker: false,
-          showPrint: false
-        };
-      case 'user-management':
-        return {
-          eyebrow: 'SECURITY & RBAC GOVERNANCE',
-          title: 'User Management & Active Sessions',
-          desc: isSuperAdmin
-            ? 'Super Administrator governance: provision 8-tier RBAC accounts, assign specialist roles, and monitor active sessions.'
-            : 'Administrator control: manage Viewer accounts and inspect user access roles.',
-          showMonthPicker: false,
-          showPrint: false
-        };
-      case 'recruitment':
-        return {
-          eyebrow: 'PEOPLE & RECRUITMENT',
-          title: 'Interview Process',
-          desc: 'Department-controlled candidate interviews, management review, approvals, access notifications, and audit history.',
-          showMonthPicker: false,
-          showPrint: false
-        };
-      case 'dashboard':
-      default:
-        return {
-          eyebrow: 'ALL-IN-ONE CREATIVE TOOLS',
-          title: 'Executive Dashboard',
-          desc: isSuperAdmin
-            ? 'Super Administrator control: provision all user roles, subscriptions, AI token budgets, and system data.'
-            : isAdmin
-            ? 'Administrator control: manage subscriptions, AI token allocations, email reminders, and viewer accounts.'
-            : 'Read-only overview of creative tool subscriptions, plans, and Magnific AI token usage.',
-          showMonthPicker: true,
-          showPrint: true
-        };
-    }
+    const pages={
+      dashboard:{eyebrow:'Overview',title:'Dashboard',desc:'Subscriptions, renewals and token usage for the selected month.'},
+      alerts:{eyebrow:'Subscriptions',title:'Renewal alerts',desc:'Review upcoming renewals and send reminders.'},
+      subscriptions:{eyebrow:'Creative tools',title:'Subscriptions',desc:'Plans, renewal dates and billing accounts.'},
+      tokens:{eyebrow:'Creative tools',title:'Token usage',desc:'Track allocations, generation records and monthly usage.'},
+      reports:{eyebrow:'Creative team',title:reportView==='workspace'?'Creative workspace':'Reports',desc:reportView==='workspace'?'Team projects, approval slides and monthly worksheets.':'Project reports, exports and backups.'},
+      'important-work':{eyebrow:'Team',title:'Important work',desc:'Priorities, deadlines and assigned work.'},
+      'kbz-bank':{eyebrow:'Brand assets',title:'KBZ Bank',desc:'Logos, artwork and documents for KBZ Bank.'},
+      'kbz-pay':{eyebrow:'Brand assets',title:'KBZPay',desc:'Logos, artwork and documents for KBZPay.'},
+      'kbz-comms':{eyebrow:'Brand assets',title:'Communications',desc:'Press materials and communication assets.'},
+      suppliers:{eyebrow:'Procurement',title:'Suppliers',desc:'Supplier contacts, services and production details.'},
+      'production-orders':{eyebrow:'Production',title:'Production orders',desc:'Orders, specifications, approvals and delivery progress.'},
+      'production-inventory':{eyebrow:'Production',title:'Item store',desc:'Production items, quantities and availability.'},
+      'production-guidelines':{eyebrow:'Production',title:'Production guidelines',desc:'Specifications and reference documents.'},
+      properties:{eyebrow:'Operations',title:'Properties',desc:'Equipment, quantities, condition and responsible owners.'},
+      'brand-settings':{eyebrow:'Administration',title:'Brand content',desc:'Manage colours and publish approved references to the Brand page.'},
+      'user-management':{eyebrow:'Administration',title:'Users and access',desc:'Manage accounts, roles, menu access and active sessions.'},
+      recruitment:{eyebrow:'Team',title:'Interviews',desc:'Candidates, interview schedules and feedback.'}
+    };
+    const monthPicker=['dashboard','subscriptions','tokens','reports'].includes(activeSection)&&!(activeSection==='reports'&&reportView==='workspace');
+    return {...(pages[activeSection]||pages.dashboard),showMonthPicker:monthPicker,showPrint:monthPicker};
   };
 
   const headerInfo = getHeaderInfo();
@@ -160,7 +60,7 @@ export function Header({
       <div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
           <span className="eyebrow">
-            <Sparkles size={13} /> {headerInfo.eyebrow}
+            {headerInfo.eyebrow}
           </span>
           {user && (
             <span
@@ -172,8 +72,7 @@ export function Header({
                   : 'badge-role-user'
               }`}
             >
-              {isSuperAdmin ? <Crown size={11} color="#9333ea" /> : isAdmin ? <Shield size={10} /> : <Eye size={10} />}
-              {isSuperAdmin ? 'SUPER ADMIN' : isAdmin ? 'ADMINISTRATOR' : 'VIEWER (READ-ONLY)'}
+              {({super_admin:'Super Admin',admin:'Administrator',head_brand:'Head of Brand',bank_design:'KBZ Bank Marketing',pay_design:'KBZPay Marketing',comms_design:'Communication Team',procurement_officer:'Procurement',viewer:'Viewer'})[user.role]||'Staff'}
             </span>
           )}
           {!isOnline && (

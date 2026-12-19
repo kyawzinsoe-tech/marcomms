@@ -1,6 +1,6 @@
 import {secureFetch} from './secureFetch';
 async function json(response){const data=await response.json().catch(()=>({}));if(!response.ok)throw Object.assign(new Error(data.error||'Brand resources are temporarily unavailable.'),{status:response.status});return data;}
-export async function loadBrandResources(manage=false){return (await json(await secureFetch(`/api/brand-identity${manage?'/manage':''}`,{signal:AbortSignal.timeout(20000)}))).resources || [];}
+export async function loadBrandResources(manage=false){return (await json(await (manage?secureFetch:globalThis.fetch)(`/api/brand-identity${manage?'/manage':''}`,{signal:AbortSignal.timeout(20000),...(!manage?{credentials:'omit'}:{})}))).resources || [];}
 export async function publishBrandResource(metadata,file,previewFile=null){
  if(!file||file.size<1||file.size>10*1024*1024)throw Error('Choose a file up to 10 MB.');
  const bytes=new TextEncoder().encode(JSON.stringify({...metadata,fileName:file.name}));

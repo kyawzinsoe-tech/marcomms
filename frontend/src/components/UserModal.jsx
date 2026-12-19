@@ -254,9 +254,9 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
         <div className="modal-header">
           <div>
             <h3 id="user-modal-title">
-              {editingUser ? `Edit Account (${editingUser.name})` : 'Provision New User Account'}
+              {editingUser ? `Edit Account (${editingUser.name})` : 'Create user account'}
             </h3>
-            <p>Assign designated Role-Based Access Control (RBAC) permissions across Marcomms modules.</p>
+            <p>Set the account details, role and menu access.</p>
           </div>
           <button
             type="button"
@@ -274,7 +274,7 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
           <div className="modal-form-section">
             <div className="modal-section-title">
               <User size={15} />
-              <span>1. User Identity & Credentials</span>
+              <span>Account details</span>
             </div>
 
             <div className="form-grid">
@@ -369,7 +369,7 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
           <div className="modal-form-section" style={{ borderBottom: 'none', paddingBottom: 0 }}>
             <div className="modal-section-title">
               <Shield size={15} />
-              <span>2. Assigned Role & Access Level (RBAC)</span>
+              <span>Role and access</span>
             </div>
 
             <div style={{ marginTop: '8px' }}>
@@ -407,9 +407,9 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
                           alignItems: 'center',
                           gap: '12px',
                           padding: '10px 14px',
-                          border: isSelected ? `2px solid ${def.borderColor}` : '1px solid var(--border-light)',
-                          borderRadius: 'var(--radius-md)',
-                          background: isSelected ? def.bgColor : 'var(--bg-surface)',
+                          border: isSelected ? '2px solid var(--primary)' : '1px solid var(--border-light)',
+                          borderRadius: '4px',
+                          background: isSelected ? 'var(--primary-surface)' : 'var(--bg-surface)',
                           cursor: 'pointer',
                           transition: 'all 0.15s ease'
                         }}
@@ -432,16 +432,16 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
                               gap: '6px',
                               fontWeight: 700,
                               fontSize: '12.5px',
-                              color: def.activeColor
+                              color: 'var(--text-primary)'
                             }}
                           >
-                            <Icon size={14} color={def.iconColor} /> {def.label}
+                            <Icon size={14} color={isSelected?'var(--primary)':'var(--text-muted)'} /> {def.label}
                           </div>
                           <span
                             style={{
-                              fontSize: '11px',
+                              fontSize: '12px',
                               color: 'var(--text-muted)',
-                              lineHeight: '1.3',
+                              lineHeight: '1.55',
                               display: 'block',
                               marginTop: '2px'
                             }}

@@ -11,7 +11,7 @@ beforeEach(()=>{vi.resetAllMocks();useAuth.mockReturnValue({user:null,loading:fa
 afterEach(cleanup);
 it('public visitors can browse published resources but must sign in to download',async()=>{
  render(<BrandIdentityPage/>);expect(await screen.findByText('Logo collection')).toBeTruthy();
- expect(screen.getByRole('link',{name:/Sign in to download/}).getAttribute('href')).toBe('https://brand.kbzmarcomm.com/admin?next=brand-identity');
+ expect(screen.getByRole('link',{name:/Sign in to download/}).getAttribute('href')).toBe('https://brand.kbzmarcomm.com/admin?next=brand-identity&brand=kbz_bank');
  expect(screen.queryByRole('button',{name:/Download resource/})).toBeNull();expect(screen.queryByRole('button',{name:'Publish resource'})).toBeNull();expect(downloadBrandResource).not.toHaveBeenCalled();
 });
 it('Admin downloads through the protected endpoint and receives progress feedback',async()=>{

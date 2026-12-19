@@ -67,7 +67,10 @@ async function mfaStage(isSetup: boolean) {
 }
 async function dashboard() {
   await api('session');
-  location.replace(new URLSearchParams(location.search).get('next')==='brand-identity'?'/brand/identity':location.pathname === '/admin/security' ? '/#user-management' : '/#dashboard');
+  const params=new URLSearchParams(location.search);
+  const destination=params.get('next')==='brand-identity'?'/brand/identity':params.get('next')==='brand-colours'?'/brand/identity/colors':null;
+  const brand=params.get('brand')||'';
+  location.replace(destination?destination+(['kbz_bank','kbz_pay','kbz_comms'].includes(brand)?'?brand='+brand:''):location.pathname === '/admin/security' ? '/#user-management' : '/#dashboard');
 }
 async function listPasskeys() {
   const data = await api('passkeys');

@@ -1,7 +1,9 @@
 import React from 'react';
 import {render,screen,fireEvent,cleanup} from '@testing-library/react';
 import {afterEach,it,expect,vi} from 'vitest';
+import {startAuthentication} from '@simplewebauthn/browser';
 import {LoginPage} from './LoginPage';
+vi.mock('@simplewebauthn/browser',()=>({startAuthentication:vi.fn()}));
 vi.mock('../context/useAuth',()=>({useAuth:()=>({login:vi.fn()})}));
 vi.mock('../services/secureFetch',()=>({authRequest:vi.fn(),adminAuthRequest:vi.fn()}));
 import {authRequest,adminAuthRequest} from '../services/secureFetch';
@@ -57,4 +59,32 @@ it('retries the Portal connection without reusing a consumed MFA code',async()=>
  authRequest.mockResolvedValueOnce({});
  fireEvent.click(screen.getByRole('button',{name:/Verify and continue/}));
  expect(adminAuthRequest.mock.calls.filter(call=>call[0]==='mfa/verify')).toHaveLength(1);
+});
+
+it('offers passkey sign-in in the Portal and still requires authenticator MFA',async()=>{
+ window.happyDOM.setURL('https://brand.kbzmarcomm.com/');
+ authRequest.mockResolvedValue({provider:'cloudflare'});adminAuthRequest.mockReset();
+ adminAuthRequest.mockResolvedValueOnce({turnstileSiteKey:null}).mockResolvedValueOnce({options:{challenge:'fixture'}}).mockResolvedValueOnce({mfaRequired:true});
+ startAuthentication.mockResolvedValue({id:'fixture-credential',type:'public-key'});
+ render(<LoginPage/>);
+ fireEvent.change(await screen.findByPlaceholderText('name@company.com'),{target:{value:'Fixture@kbzbank.com'}});
+ fireEvent.click(screen.getByRole('button',{name:'Sign in with passkey'}));
+ expect(await screen.findByText(/Passkey verified/)).toBeTruthy();
+ expect(startAuthentication).toHaveBeenCalledWith({optionsJSON:{challenge:'fixture'}});
+ expect(adminAuthRequest).toHaveBeenCalledWith('passkeys/login/verify',{email:'fixture@kbzbank.com',credential:{id:'fixture-credential',type:'public-key'}});
+ expect(screen.getByLabelText('Authenticator code')).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'Back to sign in'}));
+ expect(screen.getByRole('button',{name:'Sign in with passkey'})).toBeTruthy();
+});
+it('does not verify or advance MFA when the passkey prompt is cancelled',async()=>{
+ window.happyDOM.setURL('https://brand.kbzmarcomm.com/');
+ authRequest.mockResolvedValue({provider:'cloudflare'});adminAuthRequest.mockReset();
+ adminAuthRequest.mockResolvedValueOnce({turnstileSiteKey:null}).mockResolvedValueOnce({options:{challenge:'fixture'}});
+ startAuthentication.mockRejectedValue(Object.assign(new Error('cancelled'),{name:'NotAllowedError'}));
+ render(<LoginPage/>);
+ fireEvent.change(await screen.findByPlaceholderText('name@company.com'),{target:{value:'fixture@kbzbank.com'}});
+ fireEvent.click(screen.getByRole('button',{name:'Sign in with passkey'}));
+ expect(await screen.findByText(/Passkey sign-in was cancelled/)).toBeTruthy();
+ expect(adminAuthRequest.mock.calls.some(call=>call[0]==='passkeys/login/verify')).toBe(false);
+ expect(screen.queryByLabelText('Authenticator code')).toBeNull();
 });

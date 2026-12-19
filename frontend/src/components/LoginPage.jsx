@@ -1,3 +1,4 @@
+import {startAuthentication} from '@simplewebauthn/browser';
 import {authRequest,adminAuthRequest} from '../services/secureFetch';
 import {acceptSession} from '../services/authService';
 import QRCode from 'qrcode';
@@ -28,6 +29,24 @@ export function LoginPage({initialResetToken = '', onResetExit = ()=>{}}) {
   const [isLoading, setIsLoading] = useState(false);
   const [resetPassword, setResetPassword] = useState(false);
   const [requestReset, setRequestReset] = useState(false);
+
+  const handlePasskey = async () => {
+    setError('');
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())){setError('Enter your Work Email before using a passkey.');return;}
+    setIsLoading(true);
+    try{
+      if(window.location.origin!=='https://brand.kbzmarcomm.com'){window.location.assign(ADMIN_SIGN_IN_URL);return;}
+      const config=await adminAuthRequest('config',null,'GET');
+      if(config.turnstileSiteKey){window.location.assign(ADMIN_SIGN_IN_URL);return;}
+      const account=email.trim().toLowerCase();
+      const result=await adminAuthRequest('passkeys/login/options',{email:account});
+      const credential=await startAuthentication({optionsJSON:result.options});
+      const verified=await adminAuthRequest('passkeys/login/verify',{email:account,credential});
+      if(!verified.mfaRequired)throw Error('Passkey verification did not complete. Try again.');
+      setPassword('');setCode('');setRecovery(false);setStage({enrollmentRequired:false,method:'passkey'});
+    }catch(error){setError(error.name==='NotAllowedError'?'Passkey sign-in was cancelled or no matching passkey was found. Use the device or password manager where you saved this account’s passkey.':error.message || 'Passkey sign-in failed. Try your password.');}
+    finally{setIsLoading(false);}
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -113,9 +132,11 @@ export function LoginPage({initialResetToken = '', onResetExit = ()=>{}}) {
 
           </>}
           {stage?.complete?<p>Your Admin sign-in is verified. Connecting to the Portal… Retry below if the server is still starting.</p>:stage&&<div><h3>{stage.enrollmentRequired?'Set up authenticator MFA':'Verify your sign-in'}</h3>
+          {!stage.enrollmentRequired&&<p>{stage.method==='passkey'?'Passkey verified. ':''}Enter the current 6-digit code from your authenticator app. This is separate from your passkey or email.</p>}
           {setup&&<><p>Scan with your authenticator app, or enter the setup key manually.</p><img src={qr} alt="Authenticator enrollment QR code" /><p><code>{setup.secret}</code></p></>}
-          <label>{recovery?'One-time recovery code':'Authenticator code'}<input required autoComplete="one-time-code" value={code} onChange={e=>setCode(e.target.value)} /></label>
-          {!stage.enrollmentRequired&&<button type="button" onClick={()=>{setRecovery(!recovery);setCode('');}}>{recovery?'Use authenticator':'Use recovery code'}</button>}
+          <label>{recovery?'One-time recovery code':'Authenticator code'}<input required inputMode={recovery?'text':'numeric'} autoComplete="one-time-code" value={code} onChange={e=>setCode(e.target.value)} /></label>
+          {!stage.enrollmentRequired&&<button className="btn" type="button" disabled={isLoading} onClick={()=>{setRecovery(!recovery);setCode('');}}>{recovery?'Use authenticator':'Use recovery code'}</button>}
+          <button className="btn" type="button" disabled={isLoading} onClick={()=>{setStage(null);setCode('');setRecovery(false);setSetup(null);setQr('');setError('');}}>Back to sign in</button>
           <p>If you have lost both factors, contact an authorized Super Admin for identity-verified recovery.</p></div>}
           <button
             type="submit"
@@ -134,6 +155,7 @@ export function LoginPage({initialResetToken = '', onResetExit = ()=>{}}) {
             )}
           </button>
         </form>}
+        {provider==='cloudflare'&&!staffSignIn&&!stage&&!initialResetToken&&!requestReset&&!resetPassword&&<div><button className="btn" type="button" disabled={isLoading} onClick={handlePasskey}>Sign in with passkey</button><p>Use your saved passkey instead of your password. Authenticator MFA is still required.</p></div>}
         {!resetPassword && !requestReset && !initialResetToken && !stage && <><button type="button" className="btn" onClick={()=>{setPassword('');setError('');provider==='cloudflare'&&!staffSignIn?window.location.assign(ADMIN_SIGN_IN_URL):setRequestReset(true);}}>Reset password</button>{(provider!=='cloudflare'||staffSignIn)&&<button type="button" className="btn" onClick={()=>{setPassword('');setError('');setResetPassword(true);}}>Operator recovery code</button>}</>}
         </>}
       </div>

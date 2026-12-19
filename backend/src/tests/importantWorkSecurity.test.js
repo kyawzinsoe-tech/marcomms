@@ -27,3 +27,5 @@ describe('Important Work Link Security', () => {
     assert.throws(() => _importantWorkValidation.payload({ title: 'Missing people', dueDate: '2026-10-01' }), /Designer name/);
   });
 });
+itDateRange();
+function itDateRange(){it('validates optional start date and real calendar end dates',()=>{const base={title:'Task',designerName:'Designer',supervisorName:'Lead',dueDate:'2027-01-31'};assert.equal(_importantWorkValidation.payload({...base,startDate:'2027-01-01'}).startDate,'2027-01-01');assert.equal(_importantWorkValidation.payload(base).startDate,'');for(const patch of [{startDate:'2027-02-01'},{startDate:'2027-02-30'},{dueDate:'2027-02-30'}])assert.throws(()=>_importantWorkValidation.payload({...base,...patch}));});}

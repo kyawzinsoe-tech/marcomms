@@ -23,8 +23,8 @@ async function fetchIdentity(req,action){
   }catch(error){if(!action&&attempt===0)continue;throw error;}
   if(response.status===401)return null;
   if(!response.ok){
-   if(!action&&attempt===0&&[502,503,504].includes(response.status))continue;
-   throw Error('Cloudflare identity unavailable');
+   if(!action&&attempt===0&&[500,502,503,504].includes(response.status))continue;
+   throw Object.assign(new Error('Cloudflare identity unavailable'),{upstreamStatus:response.status});
   }
   return response.json();
  }
@@ -57,6 +57,6 @@ async function authenticate(req,res,next){
   if(/^[A-Za-z0-9_-]{43}$/.test(token)&&Number.isInteger(proof.cookieMaxAge))res.cookie('__Host-marcomm_admin_session',token,{httpOnly:true,secure:true,sameSite:'strict',path:'/',maxAge:Math.min(1800,proof.cookieMaxAge)*1000});
   if(user.invitationPending)await User.updateOne({_id:user._id},{$set:{invitationPending:false}});
   req.user=user;req.cloudflareIdentity=proof;req.session={phase:'complete',mfaVerifiedAt:new Date()};next();
- }catch{return res.status(503).json({error:'Admin authentication is temporarily unavailable.'});}
+ }catch(error){console.warn('[Admin bridge unavailable]',JSON.stringify({kind:['TimeoutError','AbortError','TypeError'].includes(error?.name)?error.name:'IdentityError',upstreamStatus:error?.upstreamStatus||null,method:req.method}));return res.status(503).json({error:'Admin authentication is temporarily unavailable.'});}
 }
 module.exports={configuration,identity,authenticate};

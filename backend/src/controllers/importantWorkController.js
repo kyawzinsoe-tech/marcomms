@@ -33,10 +33,13 @@ async function validateAssignment(data){const doc=await DesignTeams.findById('de
 
 function payload(body) {
   const dueDate = safeText(body.dueDate, 10);
+  const startDate = safeText(body.startDate,10);
+  const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
+  if(startDate&&(!validDate(startDate)||startDate>dueDate))throw Object.assign(new Error('Start date must be a valid date on or before the end date.'),{statusCode:400});
   if (!safeText(body.title, 160)) throw Object.assign(new Error('Work title is required.'), { statusCode: 400 });
   if (!safeText(body.designerName, 120)) throw Object.assign(new Error('Designer name is required.'), { statusCode: 400 });
   if (!safeText(body.supervisorName, 120)) throw Object.assign(new Error('Supervising designer name is required.'), { statusCode: 400 });
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) throw Object.assign(new Error('A valid due date is required.'), { statusCode: 400 });
+  if (!validDate(dueDate)) throw Object.assign(new Error('A valid due date is required.'), { statusCode: 400 });
   const designDriveUrl = safeText(body.designDriveUrl, 2000);
   if (designDriveUrl) {let url;try{url=new URL(designDriveUrl);}catch{}if(!url||url.protocol!=='https:'||!['drive.google.com','docs.google.com'].includes(url.hostname)||url.username||url.password)throw Object.assign(new Error('Use the full Google Drive / Docs design link.'),{statusCode:400});}
   return {
@@ -52,7 +55,7 @@ function payload(body) {
     designerName: safeText(body.designerName, 120),
     supervisorName: safeText(body.supervisorName, 120),
     process: 'Planned',
-    dueDate
+    startDate, dueDate
   };
 }
 

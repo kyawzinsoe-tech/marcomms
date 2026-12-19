@@ -44,6 +44,7 @@ const importantWorkSchema = new mongoose.Schema({
   description: { type: String, default: '', trim: true, maxlength: 2000 },
   ownerName: { type: String, default: '', trim: true, maxlength: 120 },
   reminderEmail: { type: String, default: '', trim: true, lowercase: true, maxlength: 254 },
+  startDate: {type:String,default:''},
   dueDate: { type: String, required: true },
   reminderDaysBefore: { type: Number, default: 3, min: 0, max: 90 },
   priority: { type: String, enum: ['Low', 'Medium', 'High', 'Critical'], default: 'High' },

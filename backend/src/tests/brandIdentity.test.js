@@ -65,3 +65,16 @@ test('SVG previews are rasterised rather than served as active SVG content',asyn
  const input=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="500"><rect width="1000" height="500" fill="#005baa"/></svg>');
  const output=await createBrandPreview(input);assert.ok(output.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));assert.equal(output.includes(Buffer.from('<svg')),false);
 });
+test('full app exposes only published catalogue/previews without login and still gates original downloads',async()=>{
+ const {once}=require('node:events');const app=require('../app');
+ const sharp=require('sharp');const preview=await sharp({create:{width:10,height:10,channels:4,background:'#005baa'}}).png().toBuffer();
+ mock.method(Resource,'find',query=>{assert.equal(query.published,true);return {select:()=>({sort:async()=>[{...resource,hasPreview:true}]})};});
+ mock.method(Resource,'findOne',query=>{assert.equal(query.published,true);return {select:async field=>{assert.equal(field,'+previewData');return {...resource,previewData:preview};}};});
+ const server=app.listen(0,'127.0.0.1');
+ try{
+ await once(server,'listening');const base=`http://127.0.0.1:${server.address().port}`;
+ const list=await fetch(base+'/api/brand-identity');assert.equal(list.status,200);const body=await list.json();assert.equal(body.resources[0].fileData,undefined);assert.ok(body.resources[0].previewUrl);
+ const image=await fetch(base+`/api/brand-identity/resources/${id}/preview`);assert.equal(image.status,200);assert.equal(image.headers.get('content-type'),'image/png');
+ const original=await fetch(base+`/api/brand-identity/resources/${id}/download`);assert.equal(original.status,401);
+ }finally{await new Promise(resolve=>server.close(resolve));}
+});

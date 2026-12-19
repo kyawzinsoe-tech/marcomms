@@ -69,6 +69,8 @@ app.get(['/health', '/api/health'], (req, res) => {
 app.use('/api', require('./middleware/authSecurity').originGuard);
 // API Routes
 app.use('/api/auth', authRoutes);
+// The catalogue/previews are public; this router authenticates every private operation.
+app.use('/api/brand-identity',require('./routes/brandIdentityRoutes'));
 app.use('/api', require('./middleware/authMiddleware').protect);
 app.use('/api', (req,res,next)=>{
  res.on('finish',()=>{if(res.statusCode<400 && (req.method==='DELETE'||/export|reset|import/.test(req.path)))require('./utils/auditLogger').logAuditEvent({actorId:req.user._id,actorRole:req.user.role,action:req.method==='DELETE'?'RECORD_DELETED':'SENSITIVE_DATA_OPERATION',targetEntity:String(req.path).split('/')[1]});});next();
@@ -83,7 +85,6 @@ app.use('/api/backup', backupRoutes);
 app.use('/api/production-guidelines', require('./routes/productionGuidelineRoutes'));
 app.use('/api/asset-pillars', require('./routes/assetPillarRoutes'));
 app.use('/api/assets', assetRoutes);
-app.use('/api/brand-identity',require('./routes/brandIdentityRoutes'));
 app.use('/api/suppliers', supplierRoutes);
 app.use('/api/production-orders', productionOrderRoutes);
 app.use('/api/sessions', sessionRoutes);

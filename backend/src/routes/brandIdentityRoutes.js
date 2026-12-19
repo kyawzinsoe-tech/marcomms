@@ -1,0 +1,11 @@
+const express=require('express');
+const {protect}=require('../middleware/authMiddleware');
+const {requireAdmin,requireSuperAdmin}=require('../middleware/adminMiddleware');
+const c=require('../controllers/brandIdentityController');
+const router=express.Router();
+router.get('/',c.list);
+router.get('/manage',protect,requireSuperAdmin,(req,res,next)=>{req.brandManagement=true;next();},c.list);
+router.post('/resources',protect,requireSuperAdmin,express.raw({type:'application/octet-stream',limit:'10mb'}),c.upload);
+router.patch('/resources/:id',protect,requireSuperAdmin,c.publish);
+router.get('/resources/:id/download',protect,requireAdmin,c.download);
+module.exports=router;

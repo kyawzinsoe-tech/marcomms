@@ -1,3 +1,4 @@
+import {BrandIdentityPage} from './components/BrandIdentityPage';
 import {authRequest} from './services/secureFetch';
 import {AdminSecurityPanel} from './components/AdminSecurityPanel';
 import { ProductionGuidelines } from './components/ProductionGuidelines';
@@ -847,7 +848,7 @@ export function App() {
   return (
     <ErrorBoundary>
       <AuthProvider>
-        <DashboardApp />
+        {window.location.pathname.replace(/\/$/,'')==='/brand/identity'?<BrandIdentityPage/>:<DashboardApp />}
       </AuthProvider>
     </ErrorBoundary>
   );

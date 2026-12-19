@@ -143,6 +143,7 @@ export function Sidebar({
       {/* Core Subscriptions & Tools */}
       {renderNavGroup(mainNavItems)}
 
+      <a href="/brand/identity" className="nav-item" style={{display:'flex',alignItems:'center',gap:'12px',padding:'12px 18px',marginTop:'12px'}}><Layers size={20}/><span>Brand Identity ↗</span></a>
       {/* Asset Pillars Group */}
       {assetPillarItems.length > 0 && (
         <div style={{ marginTop: '18px' }}>

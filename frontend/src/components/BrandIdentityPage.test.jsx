@@ -1,0 +1,40 @@
+import React from 'react';
+import {render,screen,fireEvent,cleanup,waitFor} from '@testing-library/react';
+import {it,expect,vi,beforeEach,afterEach} from 'vitest';
+import {BrandIdentityPage} from './BrandIdentityPage';
+import {useAuth} from '../context/useAuth';
+import {loadBrandResources,downloadBrandResource,publishBrandResource} from '../services/brandIdentityService';
+vi.mock('../context/useAuth',()=>({useAuth:vi.fn()}));
+vi.mock('../services/brandIdentityService',()=>({loadBrandResources:vi.fn(),downloadBrandResource:vi.fn(),publishBrandResource:vi.fn(),setBrandResourcePublished:vi.fn()}));
+const resource={id:'fixture',title:'Logo collection',description:'Official resource fixture',category:'Logo',brand:'kbz_bank',fileType:'ZIP',fileSize:1024,published:true};
+beforeEach(()=>{vi.resetAllMocks();useAuth.mockReturnValue({user:null,loading:false});loadBrandResources.mockResolvedValue([resource]);});
+afterEach(cleanup);
+it('public visitors can browse published resources but must sign in to download',async()=>{
+ render(<BrandIdentityPage/>);expect(await screen.findByText('Logo collection')).toBeTruthy();
+ expect(screen.getByRole('link',{name:/Sign in to download/}).getAttribute('href')).toBe('https://brand.kbzmarcomm.com/admin?next=brand-identity');
+ expect(screen.queryByRole('button',{name:/Download resource/})).toBeNull();expect(screen.queryByRole('button',{name:'Publish resource'})).toBeNull();expect(downloadBrandResource).not.toHaveBeenCalled();
+});
+it('Admin downloads through the protected endpoint and receives progress feedback',async()=>{
+ useAuth.mockReturnValue({user:{role:'admin'},loading:false});downloadBrandResource.mockResolvedValue(undefined);
+ render(<BrandIdentityPage/>);fireEvent.click(await screen.findByRole('button',{name:/Download resource/}));
+ expect(await screen.findByText('Download started: Logo collection')).toBeTruthy();expect(downloadBrandResource).toHaveBeenCalledWith(resource);expect(screen.queryByRole('button',{name:'Publish resource'})).toBeNull();
+});
+it('staff cannot download original resources from the public page',async()=>{
+ useAuth.mockReturnValue({user:{role:'viewer'},loading:false});render(<BrandIdentityPage/>);
+ expect(await screen.findByRole('link',{name:/Sign in to download/})).toBeTruthy();expect(screen.queryByRole('button',{name:/Download resource/})).toBeNull();
+});
+it('Super Admin explicitly publishes selected files and public metadata',async()=>{
+ useAuth.mockReturnValue({user:{role:'super_admin'},loading:false});publishBrandResource.mockResolvedValue({});
+ render(<BrandIdentityPage/>);fireEvent.click(await screen.findByRole('button',{name:'Publish resource'}));
+ fireEvent.change(screen.getByLabelText('Title'),{target:{value:'Approved resource'}});
+ const file=new File(['%PDF-1.7 fixture'],'approved.pdf',{type:'application/pdf'});
+ fireEvent.change(screen.getByLabelText('Original file'),{target:{files:[file]}});
+ fireEvent.submit(screen.getByRole('button',{name:'Publish to KBZ Bank'}).closest('form'));
+ await waitFor(()=>expect(publishBrandResource).toHaveBeenCalledWith(expect.objectContaining({title:'Approved resource',brand:'kbz_bank',published:true}),file));
+ expect(await screen.findByText(/Resource published\./)).toBeTruthy();
+});
+it('search filters resources and does not invent results',async()=>{
+ render(<BrandIdentityPage/>);await screen.findByText('Logo collection');
+ fireEvent.change(screen.getByLabelText('Search brand resources'),{target:{value:'unpublished font'}});
+ expect(screen.getByText('No matching resources')).toBeTruthy();expect(screen.queryByText('Logo collection')).toBeNull();
+});

@@ -67,7 +67,7 @@ async function mfaStage(isSetup: boolean) {
 }
 async function dashboard() {
   await api('session');
-  location.replace(location.pathname === '/admin/security' ? '/#user-management' : '/#dashboard');
+  location.replace(new URLSearchParams(location.search).get('next')==='brand-identity'?'/brand/identity':location.pathname === '/admin/security' ? '/#user-management' : '/#dashboard');
 }
 async function listPasskeys() {
   const data = await api('passkeys');

@@ -36,7 +36,7 @@ app.use((req, res, next) => cors({
   },
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   credentials: true,
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-File-Name', 'X-Device-ID', 'X-CSRF-Token']
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-File-Name', 'X-Device-ID', 'X-CSRF-Token', 'X-Brand-Metadata']
 })(req, res, next));
 app.use((req, res, next) => {
   if (!req.path.startsWith('/api') && req.path !== '/health') return next();
@@ -83,6 +83,7 @@ app.use('/api/backup', backupRoutes);
 app.use('/api/production-guidelines', require('./routes/productionGuidelineRoutes'));
 app.use('/api/asset-pillars', require('./routes/assetPillarRoutes'));
 app.use('/api/assets', assetRoutes);
+app.use('/api/brand-identity',require('./routes/brandIdentityRoutes'));
 app.use('/api/suppliers', supplierRoutes);
 app.use('/api/production-orders', productionOrderRoutes);
 app.use('/api/sessions', sessionRoutes);
@@ -107,7 +108,7 @@ if (process.env.NODE_ENV === 'production') {
   };
   // The Worker owns Admin routes only on the canonical domain. Prevent the
   // Render origin's SPA fallback from turning /admin into a sign-in loop.
-  app.get(['/', '/index.html', '/admin*'], (req,res,next)=>{
+  app.get(['/', '/index.html', '/admin*', '/brand/identity', '/brand/identity/'], (req,res,next)=>{
     if(process.env.ADMIN_AUTH_PROVIDER!=='cloudflare')return next();
     const origin=new URL(require('./middleware/cloudflareAdmin').configuration()).origin;
     if(req.hostname===new URL(origin).hostname)return next();

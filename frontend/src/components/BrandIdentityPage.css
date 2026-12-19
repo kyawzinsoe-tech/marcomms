@@ -1,7 +1,7 @@
 /* Public brand guidelines: restrained typography, actual assets and clear hierarchy. */
 .brand-site {
   --brand-ink: #172d40;
-  --brand-blue: #005baa;
+  --brand-blue: #002d7b;
   --brand-muted: #596c7b;
   --brand-line: #dce3e8;
   min-height: 100vh;
@@ -16,7 +16,7 @@
 .brand-site button, .brand-site input, .brand-site select, .brand-site textarea { font: inherit; }
 .brand-site button { cursor: pointer; }
 .brand-site button:disabled { opacity: .55; cursor: wait; }
-.brand-site :is(a,button,input,select,textarea):focus-visible { outline: 2px solid #005baa; outline-offset: 4px; }
+.brand-site :is(a,button,input,select,textarea):focus-visible { outline: 2px solid #002d7b; outline-offset: 4px; }
 .brand-topbar { height: 90px; display: flex; align-items: center; justify-content: space-between; gap: 30px; padding: 0 42px; border-bottom: 1px solid var(--brand-line); }
 .brand-wordmark { display: flex; align-items: center; gap: 22px; white-space: nowrap; }
 .brand-wordmark img { width: 108px; height: 62px; object-fit: contain; }

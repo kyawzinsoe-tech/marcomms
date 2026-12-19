@@ -5,7 +5,7 @@ import {BrandIdentityPage} from './BrandIdentityPage';
 import {useAuth} from '../context/useAuth';
 import {loadBrandResources,downloadBrandResource,publishBrandResource} from '../services/brandIdentityService';
 vi.mock('../context/useAuth',()=>({useAuth:vi.fn()}));
-vi.mock('../services/brandIdentityService',()=>({loadBrandResources:vi.fn(),downloadBrandResource:vi.fn(),publishBrandResource:vi.fn(),setBrandResourcePublished:vi.fn()}));
+vi.mock('../services/brandIdentityService',()=>({loadBrandResources:vi.fn(),downloadBrandResource:vi.fn(),publishBrandResource:vi.fn(),setBrandResourcePublished:vi.fn(),uploadBrandPreview:vi.fn()}));
 const resource={id:'fixture',title:'Logo collection',description:'Official resource fixture',category:'Logo',brand:'kbz_bank',fileType:'ZIP',fileSize:1024,published:true};
 beforeEach(()=>{vi.resetAllMocks();useAuth.mockReturnValue({user:null,loading:false});loadBrandResources.mockResolvedValue([resource]);});
 afterEach(cleanup);
@@ -37,4 +37,12 @@ it('search filters resources and does not invent results',async()=>{
  render(<BrandIdentityPage/>);await screen.findByText('Logo collection');
  fireEvent.change(screen.getByLabelText('Search brand resources'),{target:{value:'unpublished font'}});
  expect(screen.getByText('No matching resources')).toBeTruthy();expect(screen.queryByText('Logo collection')).toBeNull();
+});
+
+it('shows a published logo preview to public visitors while preserving Admin-only download',async()=>{
+ loadBrandResources.mockResolvedValue([{...resource,previewUrl:'/api/brand-identity/resources/fixture/preview'}]);
+ render(<BrandIdentityPage/>);
+ const image=await screen.findByAltText('Logo collection preview');expect(image.getAttribute('src')).toBe('/api/brand-identity/resources/fixture/preview');
+ expect(screen.getByRole('link',{name:/Sign in to download/})).toBeTruthy();expect(screen.queryByRole('button',{name:/Download resource/})).toBeNull();
+ fireEvent.error(image);expect(screen.queryByAltText('Logo collection preview')).toBeNull();expect(screen.getByText('Logo collection')).toBeTruthy();
 });

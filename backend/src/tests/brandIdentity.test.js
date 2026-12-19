@@ -40,3 +40,28 @@ test('upload accepts supported file signatures and rejects renamed or oversized 
 test('Admin cannot publish resources; publication is reserved to Super Admin',()=>{
  const {requireSuperAdmin}=require('../middleware/adminMiddleware');const r=response();requireSuperAdmin({user:{role:'admin'}},r,()=>assert.fail('publication permitted'));assert.equal(r.statusCode,403);
 });
+test('public preview is a smaller PNG and never returns the original upload',async()=>{
+ const sharp=require('sharp');const {createBrandPreview}=require('../services/brandPreview');
+ const original=await sharp({create:{width:1600,height:900,channels:4,background:{r:0,g:91,b:170,alpha:1}}}).png().toBuffer();
+ const bytes=await createBrandPreview(original),size=await sharp(bytes).metadata();
+ assert.ok(size.width<=480&&size.height<=280);assert.equal(size.format,'png');assert.notDeepEqual(bytes,original);
+ let count=0,stored;
+ mock.method(Resource,'findOne',query=>{assert.equal(query.published,true);count++;return {select:async selection=>selection==='+previewData'?{...resource,extension:'png',previewData:null}:{...resource,extension:'png',fileData:original}};});
+ mock.method(Resource,'updateOne',async(filter,update,options)=>{assert.equal(filter.published,true);assert.equal(options.timestamps,false);stored=update.$set.previewData;return {matchedCount:1};});
+ const r=response();await c.preview({params:{id}},r,error=>{throw error;});assert.equal(count,2);assert.equal(r.headers['Content-Type'],'image/png');assert.equal(r.headers['Cache-Control'],'no-store');assert.deepEqual(r.body,stored);assert.notDeepEqual(r.body,original);
+});
+test('cached preview does not select original file bytes',async()=>{
+ const preview=Buffer.from('fixture-derivative');
+ mock.method(Resource,'findOne',query=>{assert.equal(query.published,true);return {select:async selection=>{assert.equal(selection,'+previewData');return {...resource,previewData:preview};}};});
+ const r=response();await c.preview({params:{id}},r,error=>{throw error;});assert.deepEqual(r.body,preview);
+});
+test('unpublished resources have no public preview',async()=>{
+ mock.method(Resource,'findOne',query=>{assert.equal(query.published,true);return {select:async()=>null};});
+ mock.method(Resource,'updateOne',()=>assert.fail('preview generation for unpublished resource'));
+ const r=response();await c.preview({params:{id}},r,error=>{throw error;});assert.equal(r.statusCode,404);
+});
+test('SVG previews are rasterised rather than served as active SVG content',async()=>{
+ const {createBrandPreview}=require('../services/brandPreview');
+ const input=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="500"><rect width="1000" height="500" fill="#005baa"/></svg>');
+ const output=await createBrandPreview(input);assert.ok(output.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));assert.equal(output.includes(Buffer.from('<svg')),false);
+});

@@ -7,5 +7,6 @@ module.exports=mongoose.model('BrandResource',new mongoose.Schema({
  published:{type:Boolean,default:false},archived:{type:Boolean,default:false},
  fileName:{type:String,required:true},extension:{type:String,required:true},fileSize:{type:Number,required:true},
  fileData:{type:Buffer,required:true,select:false},
+ previewData:{type:Buffer,select:false},hasPreview:{type:Boolean,default:false},
  createdBy:{type:mongoose.Schema.Types.ObjectId,ref:'User',required:true}
 },{timestamps:true}));

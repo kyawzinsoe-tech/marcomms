@@ -11,9 +11,14 @@ test('search filters persisted board tasks',async()=>{
 test('manager column changes wait for database response and report saved',async()=>{
  const move=vi.fn(async()=>({...item,boardGroup:'Tomorrow',__v:3}));
  render(<ImportantWorkSection user={{role:'admin',canAssignDesignWork:true,email:'manager@test.com'}} dataSource={{fetchImportantWork:async()=>[item],moveImportantWork:move}}/>);
- const control=await screen.findByLabelText('Move Campaign launch');fireEvent.change(control,{target:{value:'Tomorrow'}});await waitFor(()=>expect(move).toHaveBeenCalledWith('work1','Tomorrow',2));await screen.findByText('Moved to Tomorrow. Saved.');expect(screen.getByLabelText('Move Campaign launch').value).toBe('Tomorrow');
+ fireEvent.click(await screen.findByRole('button',{name:'Campaign launch'}));const control=await screen.findByLabelText('Move Campaign launch');fireEvent.change(control,{target:{value:'Tomorrow'}});await waitFor(()=>expect(move).toHaveBeenCalledWith('work1','Tomorrow',2));await screen.findByText('Moved to Tomorrow. Saved.');expect(screen.getByLabelText('Move Campaign launch').value).toBe('Tomorrow');
 });
 test('failed database move keeps the card in its original column',async()=>{
  render(<ImportantWorkSection user={{role:'admin',canAssignDesignWork:true}} dataSource={{fetchImportantWork:async()=>[item],moveImportantWork:async()=>{throw Error('Connection lost')}}}/>);
- const control=await screen.findByLabelText('Move Campaign launch');fireEvent.change(control,{target:{value:'Tomorrow'}});await screen.findByText('Connection lost');expect(screen.getByLabelText('Move Campaign launch').value).toBe('WIP');
+ fireEvent.click(await screen.findByRole('button',{name:'Campaign launch'}));const control=await screen.findByLabelText('Move Campaign launch');fireEvent.change(control,{target:{value:'Tomorrow'}});await screen.findByText('Connection lost');expect(screen.getByLabelText('Move Campaign launch').value).toBe('WIP');
+});
+
+test('opens a task inspector beside the board and closes with Escape',async()=>{
+ render(<ImportantWorkSection user={{role:'viewer'}} dataSource={{fetchImportantWork:async()=>[item]}}/>);
+ fireEvent.click(await screen.findByRole('button',{name:'Campaign launch'}));expect(screen.getByRole('dialog',{name:'Task details'})).toBeTruthy();expect(screen.getByText('KBZPay Market')).toBeTruthy();fireEvent.keyDown(window,{key:'Escape'});expect(screen.queryByRole('dialog')).toBeNull();expect(screen.getByRole('button',{name:'Campaign launch'})).toBeTruthy();
 });

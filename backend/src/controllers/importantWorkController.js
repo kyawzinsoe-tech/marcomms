@@ -44,7 +44,7 @@ function payload(body) {
     designerEmail:safeText(body.designerEmail,254).toLowerCase(), merchandisingEmail:body.designType!=='Print'?'':safeText(body.merchandisingEmail,254).toLowerCase(),
     printDestination:body.printDestination==='Supplier'?'Supplier':'Production', supplierName:safeText(body.supplierName,160),
     designType: ['Social','Video & Photography','Other'].includes(body.designType)?body.designType:'Print', designDriveUrl, designChecked:false,
-    boardGroup:['Today Urgent','Main Campaign','Tomorrow','WIP'].includes(body.boardGroup)?body.boardGroup:'WIP',
+    boardGroup:['Today Urgent','Tomorrow','Main Campaign','WIP','Video & Photo','KBZ Bank','KBZPay','Comms Team','Pay & Bank Seasonal','MiniApp','KBZPay Market'].includes(body.boardGroup)?body.boardGroup:'WIP',
     description: safeText(body.description, 2000),
     title: safeText(body.title, 160),
     designerName: safeText(body.designerName, 120),
@@ -216,7 +216,7 @@ exports.moveBoard = async (req, res, next) => {
     if (!canManage(req.user)) return res.status(403).json({error:'Only a work manager may move cards.'});
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(400).json({error:'Invalid work ID.'});
     const {boardGroup, version} = req.body;
-    if (!['Today Urgent','Tomorrow','Main Campaign','WIP'].includes(boardGroup) || !Number.isInteger(version) || version < 0)
+    if (!['Today Urgent','Tomorrow','Main Campaign','WIP','Video & Photo','KBZ Bank','KBZPay','Comms Team','Pay & Bank Seasonal','MiniApp','KBZPay Market'].includes(boardGroup) || !Number.isInteger(version) || version < 0)
       return res.status(400).json({error:'Select a valid column and reload the latest card.'});
     const item = await ImportantWork.findOneAndUpdate({_id:req.params.id,__v:version}, {
       $set:{boardGroup,updatedBy:req.user._id}, $inc:{__v:1},

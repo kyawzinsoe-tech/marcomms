@@ -14,10 +14,10 @@ async function request(path = '', options = {}) {
   return data;
 }
 
-export const fetchImportantWork = () => request('/').then((data) => data.items || []);
+export const fetchImportantWork = (options={}) => request(options.deleted?'/?deleted=true':'/').then((data) => data.items || []);
 export const createImportantWork = (item) => request('/', { method: 'POST', body: JSON.stringify(item) }).then((data) => data.item);
 export const updateImportantWork = (id, item) => request(Object.keys(item).length===1&&'designDriveUrl' in item?`/${id}/submit-review`:`/${id}`, { method: Object.keys(item).length===1&&'designDriveUrl' in item?'POST':'PUT', body: JSON.stringify(item) }).then((data) => data.item);
-export const deleteImportantWork = (id) => request(`/${id}`, { method: 'DELETE' });
+export const deleteImportantWork = (id,version) => request(`/${id}`, { method: 'DELETE',body:JSON.stringify({version}) });
 
 export const approveImportantWork=id=>request(`/${id}/approve`,{method:'POST'}).then(d=>d.item);
 export const fetchDesignTeams=()=>request('/teams').then(d=>d.groups);
@@ -51,3 +51,5 @@ export const actOnImportantWork=(id,action,version,fields={})=>request(`/${id}/t
 
 export const fetchWorkBoard=()=>request('/board-columns');
 export const changeWorkBoard=body=>request('/board-columns',{method:'PATCH',body:JSON.stringify(body)});
+
+export const restoreImportantWork=(id,boardGroup,version)=>request(`/${id}/restore`,{method:'POST',body:JSON.stringify({boardGroup,version})}).then(data=>data.item);

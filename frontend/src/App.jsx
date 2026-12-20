@@ -498,7 +498,7 @@ function DashboardApp() {
   }
 
   return (
-    <div className="app-container">
+    <div className={`app-container ${activeSection==='important-work'?'work-route':''}`}>
       <Sidebar assetPillars={assetPillars} hiddenMenus={hiddenMenus}
         activeSection={activeSection}
         onNavigate={handleNavigate}

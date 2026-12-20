@@ -6,7 +6,7 @@ const roster=require('../services/creativeRoster');
 const User=require('../models/User');
 const ImportantWork = require('../models/ImportantWork');
 const WorkBoard=require('../models/WorkBoard');
-async function validateColumn(key){const board=await WorkBoard.findById('important-work');if(board&&!board.columns.some(column=>column.key===key))throw Object.assign(new Error('This column was removed. Refresh the board and choose another column.'),{statusCode:409});}
+async function validateColumn(key){const board=await WorkBoard.findById('important-work');if((board&&!board.columns.some(column=>column.key===key))||(!board&&!WorkBoard.defaults.includes(key)))throw Object.assign(new Error('This column was removed. Refresh the board and choose another column.'),{statusCode:409});}
 const { ROLES, normalizeRole } = require('../config/rbac');
 
 const EDIT_ROLES = new Set([ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.HEAD_BRAND]);
@@ -49,7 +49,7 @@ function payload(body) {
     designerEmail:safeText(body.designerEmail,254).toLowerCase(), merchandisingEmail:body.designType!=='Print'?'':safeText(body.merchandisingEmail,254).toLowerCase(),
     printDestination:body.printDestination==='Supplier'?'Supplier':'Production', supplierName:safeText(body.supplierName,160),
     designType: ['Social','Video & Photography','Other'].includes(body.designType)?body.designType:'Print', designDriveUrl, designChecked:false,
-    boardGroup:['Today Urgent','Tomorrow','Main Campaign','WIP','Video & Photo','KBZ Bank','KBZPay','Comms Team','Pay & Bank Seasonal','MiniApp','KBZPay Market'].includes(body.boardGroup)?body.boardGroup:'WIP',
+    boardGroup:safeText(body.boardGroup,120)||'WIP',
     description: safeText(body.description, 2000),
     title: safeText(body.title, 160),
     projectName: safeText(body.projectName,160),
@@ -65,7 +65,7 @@ function visibleWork(item,user){const data=item.toObject?item.toObject():{...ite
 exports._canAssignDesign=canAssign;
 exports._importantWorkValidation = { sanitizeLinks, payload, validateAssignment };
 exports.list = async (req, res, next) => {
-  try { res.json({ items: await ImportantWork.find(canManage(req.user)?{}:{$or:[{createdBy:req.user._id},{designerEmail:req.user.email},{businessHeadEmail:req.user.email},{bpEmail:req.user.email},{merchandisingEmail:req.user.email}]}).sort({ dueDate: 1, priority: -1 }).lean().then(items=>items.map(item=>{const canViewBrief=String(item.createdBy)===String(req.user._id)||item.designerEmail===String(req.user.email||'').toLowerCase();return {...item,canViewBrief,...(!canViewBrief?{description:'',briefName:'',briefMime:''}:{})}})) }); } catch (error) { next(error); }
+  try { res.json({ items: await ImportantWork.find({...(canManage(req.user)?{}:{$or:[{createdBy:req.user._id},{designerEmail:req.user.email},{businessHeadEmail:req.user.email},{bpEmail:req.user.email},{merchandisingEmail:req.user.email}]}),deletedAt:{$exists:canManage(req.user)&&req.query?.deleted==='true'}}).sort({ dueDate: 1, priority: -1 }).lean().then(items=>items.map(item=>{const canViewBrief=String(item.createdBy)===String(req.user._id)||item.designerEmail===String(req.user.email||'').toLowerCase();return {...item,canViewBrief,...(!canViewBrief?{description:'',briefName:'',briefMime:''}:{})}})) }); } catch (error) { next(error); }
 };
 exports.create = async (req, res, next) => {
   try {
@@ -96,15 +96,22 @@ exports.update = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 exports.remove = async (req, res, next) => {
-  try {
-    if (!canManage(req.user)) return res.status(403).json({ error: 'Creative Head or Art Director manages this work.' });
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(400).json({ error: 'Invalid work ID.' });
-    if (await ProductionOrder.exists({sourceWork:req.params.id})) return res.status(409).json({error:'Linked production order exists. Keep this approved design for history.'});
-    const item = await ImportantWork.findByIdAndDelete(req.params.id);
-    if (!item) return res.status(404).json({ error: 'Important work item not found.' });
-    res.status(204).end();
-  } catch (error) { next(error); }
+ try{
+  if(!canManage(req.user))return res.status(403).json({error:'Only a work manager may move a task to Trash.'});
+  if(!mongoose.Types.ObjectId.isValid(req.params.id)||!Number.isInteger(req.body.version))return res.status(400).json({error:'Reload the latest task before deleting.'});
+  const item=await ImportantWork.findOneAndUpdate({_id:req.params.id,__v:req.body.version,deletedAt:{$exists:false}},{$set:{deletedAt:new Date(),deletedBy:req.user._id},$inc:{__v:1},$push:{history:{action:'TASK_TRASHED',actor:req.user._id,actorName:req.user.name,at:new Date()}}},{new:true});
+  if(!item)return res.status(409).json({error:'Task changed. Refresh and retry.'});
+  // Keep IDs, file bytes and production order references for recovery/audit.
+  res.status(204).end();
+ }catch(error){next(error)}
 };
+exports.restore=async(req,res,next)=>{try{
+ if(!canManage(req.user))return res.status(403).json({error:'Only a work manager may restore a task.'});
+ if(!mongoose.Types.ObjectId.isValid(req.params.id)||!Number.isInteger(req.body.version))return res.status(400).json({error:'Reload the latest task before restoring.'});
+ await validateColumn(req.body.boardGroup);
+ const item=await ImportantWork.findOneAndUpdate({_id:req.params.id,__v:req.body.version,deletedAt:{$exists:true}},{$unset:{deletedAt:1,deletedBy:1},$set:{boardGroup:req.body.boardGroup},$inc:{__v:1},$push:{history:{action:'TASK_RESTORED',actor:req.user._id,actorName:req.user.name,at:new Date()}}},{new:true});
+ if(!item)return res.status(409).json({error:'Task changed. Refresh and retry.'});res.json({item:visibleWork(item,req.user)});
+}catch(error){next(error)}};
 
 exports.approve = async(req,res,next)=>{try{
  if(!canReview(req.user))return res.status(403).json({error:'Only Creative Head or Art Director may approve designs.'});
@@ -223,10 +230,10 @@ exports.moveBoard = async (req, res, next) => {
     if (!canManage(req.user)) return res.status(403).json({error:'Only a work manager may move cards.'});
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(400).json({error:'Invalid work ID.'});
     const {boardGroup, version} = req.body;
-    if (!['Today Urgent','Tomorrow','Main Campaign','WIP','Video & Photo','KBZ Bank','KBZPay','Comms Team','Pay & Bank Seasonal','MiniApp','KBZPay Market'].includes(boardGroup) || !Number.isInteger(version) || version < 0)
+    if (typeof boardGroup!=='string'||(!WorkBoard.defaults.includes(boardGroup)&&!/^section_[0-9a-f-]{36}$/.test(boardGroup)) || !Number.isInteger(version) || version < 0)
       return res.status(400).json({error:'Select a valid column and reload the latest card.'});
     await validateColumn(boardGroup);
-    const item = await ImportantWork.findOneAndUpdate({_id:req.params.id,__v:version}, {
+    const item = await ImportantWork.findOneAndUpdate({_id:req.params.id,__v:version,deletedAt:{$exists:false}}, {
       $set:{boardGroup,updatedBy:req.user._id}, $inc:{__v:1},
       $push:{history:{action:'BOARD_MOVED',actor:req.user._id,actorName:req.user.name,at:new Date(),note:boardGroup}}
     }, {new:true,runValidators:true});
@@ -242,7 +249,7 @@ exports.taskAction = async(req,res,next)=>{
   const {action,version}=req.body;
   if(!Number.isInteger(version)||version<0)return res.status(400).json({error:'Reload the latest task before saving.'});
   const item=await ImportantWork.findById(req.params.id);
-  if(!item)return res.status(404).json({error:'Task not found.'});
+  if(!item||item.deletedAt)return res.status(404).json({error:'Task not found.'});
   const email=String(req.user.email||'').toLowerCase();
   const manages=canManage(req.user);
   const assigned=String(item.createdBy)===String(req.user._id)||[item.designerEmail,item.businessHeadEmail,item.bpEmail,item.merchandisingEmail].some(value=>value&&value===email);
@@ -267,6 +274,31 @@ exports.taskAction = async(req,res,next)=>{
    const index=(item.subtasks||[]).findIndex(row=>String(row._id)===String(req.body.subtaskId));
    if(index<0)return res.status(404).json({error:'Subtask not found.'});
    update.$set[`subtasks.${index}.completed`]=req.body.completed;
+  }else if(action==='edit-comment'||action==='delete-comment'){
+   const index=(item.comments||[]).findIndex(row=>String(row._id)===String(req.body.commentId));if(index<0)return res.status(404).json({error:'Comment not found.'});
+   if(!manages&&String(item.comments[index].actor)!==String(req.user._id))return res.status(403).json({error:'Only the author or a manager may edit this comment.'});
+   if(action==='edit-comment'){const text=safeText(req.body.text,2000);if(!text)return res.status(400).json({error:'Write a comment first.'});update.$set[`comments.${index}.text`]=text;}
+   else update.$pull={comments:{_id:item.comments[index]._id}};
+  }else if(action==='edit-subtask'||action==='delete-subtask'){
+   if(!manages&&item.designerEmail!==email)return res.status(403).json({error:'Only the assignee or manager may edit subtasks.'});
+   const index=(item.subtasks||[]).findIndex(row=>String(row._id)===String(req.body.subtaskId));if(index<0)return res.status(404).json({error:'Subtask not found.'});
+   if(action==='edit-subtask'){const title=safeText(req.body.title,160);if(!title)return res.status(400).json({error:'Enter a subtask name.'});update.$set[`subtasks.${index}.title`]=title;}
+   else update.$pull={subtasks:{_id:item.subtasks[index]._id}};
+  }else if(action==='start-work'){
+   if(!manages&&item.designerEmail!==email)return res.status(403).json({error:'Only the assignee or manager may start work.'});
+   if(item.approvalStatus==='Approved'||item.handoffTo||!['Planned','Designing'].includes(item.process))return res.status(409).json({error:'This design has already entered review or delivery.'});
+   Object.assign(update.$set,{process:'Designing',status:'In Progress'});
+  }else if(action==='details'){
+   if(!manages&&item.designerEmail!==email)return res.status(403).json({error:'Only the assignee or manager may edit task details.'});
+   const allowed=['title','projectName','parentTask','startDate','dueDate','priority','effort'];
+   if(Object.keys(req.body).some(key=>!['action','version',...allowed].includes(key)))return res.status(400).json({error:'Use the design workflow to change assignments or approval fields.'});
+   const title=safeText(req.body.title??item.title,160);if(!title)return res.status(400).json({error:'Work title is required.'});
+   const startDate=safeText(req.body.startDate??item.startDate,10),dueDate=safeText(req.body.dueDate??item.dueDate,10);
+   const valid=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
+   if(!valid(dueDate)||(startDate&&(!valid(startDate)||startDate>dueDate)))return res.status(400).json({error:'Choose valid dates; start must be on or before end.'});
+   const priority=req.body.priority??item.priority??'High',effort=req.body.effort??item.effort??'';
+   if(!['Low','Medium','High','Critical'].includes(priority)||!['','Small','Medium','Large'].includes(effort))return res.status(400).json({error:'Choose a valid priority and effort.'});
+   Object.assign(update.$set,{title,startDate,dueDate,priority,effort,projectName:safeText(req.body.projectName??item.projectName,160),parentTask:safeText(req.body.parentTask??item.parentTask,160)});
   }else return res.status(400).json({error:'Unknown task action.'});
   update.$push={...update.$push,history:{action:'TASK_'+action.replaceAll('-','_').toUpperCase(),actor:req.user._id,actorName:req.user.name,at:new Date()}};
   const saved=await ImportantWork.findOneAndUpdate({_id:item._id,__v:version},update,{new:true,runValidators:true});

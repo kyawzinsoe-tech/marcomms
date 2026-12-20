@@ -29,6 +29,7 @@ router.put('/teams',controller.saveTeams);
 router.get('/', controller.list);
 router.post('/', controller.create);
 router.post('/:id/approve', controller.approve);
+router.post('/:id/restore', controller.restore);
 router.patch('/:id/task', controller.taskAction);
 router.patch('/:id/board', controller.moveBoard);
 router.put('/:id', controller.update);

@@ -1,7 +1,9 @@
 const mongoose = require('mongoose');
 
 const importantWorkSchema = new mongoose.Schema({
-  boardGroup:{type:String,enum:['Today Urgent','Tomorrow','Main Campaign','WIP','Video & Photo','KBZ Bank','KBZPay','Comms Team','Pay & Bank Seasonal','MiniApp','KBZPay Market'],default:'WIP'},
+  boardGroup:{type:String,maxlength:120,default:'WIP'},
+  deletedAt:Date,deletedBy:{type:mongoose.Schema.Types.ObjectId,ref:'User'},
+  effort:{type:String,enum:['','Small','Medium','Large'],default:''},
   briefData:{type:Buffer,select:false},
   briefName:{type:String,default:'',maxlength:180},
   briefMime:{type:String,default:''},

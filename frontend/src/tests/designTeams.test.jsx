@@ -5,7 +5,7 @@ import {ImportantWorkSection} from '../components/ImportantWorkSection';
 import {DESIGN_TEAM_DEFAULTS} from '../services/designTeamDefaults';
 describe('Design team assignment',()=>{
  it('groups creators by team, pairs print with three merchandising members and removes pairing for social',async()=>{
- const source={fetchImportantWork:async()=>[],fetchDesignTeams:async()=>DESIGN_TEAM_DEFAULTS};
+ const source={fetchImportantWork:async()=>[],fetchDesignTeams:async()=>DESIGN_TEAM_DEFAULTS,fetchCreativeMembers:async()=>Object.values(DESIGN_TEAM_DEFAULTS).flat().map(email=>({email,hasPortalAccount:true}))};
  render(<ImportantWorkSection user={{canAssignDesignWork:true,role:'super_admin',email:'kyawzin.soe@kbzbank.com'}} dataSource={source}/>);
  await waitFor(()=>expect(screen.queryByText('Loading important work…')).toBeNull());
  fireEvent.click(screen.getAllByRole('button',{name:'+ Add task'})[0]);
@@ -33,7 +33,7 @@ it('Bank/Pay/Comms selectors only offer contacts belonging to that unit',async()
  const source={fetchImportantWork:async()=>[],fetchBusinessContacts:async()=>contacts};
  render(<ImportantWorkSection user={{canAssignDesignWork:true,role:'super_admin',email:'kyawzin.soe@kbzbank.com'}} dataSource={source}/>);
  fireEvent.click(screen.getAllByRole('button',{name:'+ Add task'})[0]);
- const form=within(screen.getByText('Add important work').closest('form'));
+ const form=within(screen.getByRole('dialog',{name:'Add task'}));
  await waitFor(()=>expect(form.getByLabelText(/^Bank BP/).textContent).toContain('bank.bp@example.com'));
  expect(form.getByLabelText(/^Bank BP/).textContent).not.toContain('pay.bp@example.com');
  fireEvent.change(form.getByLabelText('Business Unit'),{target:{value:'Pay'}});

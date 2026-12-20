@@ -22,6 +22,8 @@ router.post('/:id/accept-production',controller.acceptProduction);
 router.post('/:id/designer-check',controller.designerCheck);
 router.post('/:id/email-bp',controller.emailBP);
 router.post('/:id/sent',controller.sent);
+router.get('/board-columns',require('../controllers/workBoardController').list);
+router.patch('/board-columns',require('../controllers/workBoardController').change);
 router.get('/teams',controller.teams);
 router.put('/teams',controller.saveTeams);
 router.get('/', controller.list);

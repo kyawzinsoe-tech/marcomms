@@ -5,6 +5,8 @@ const DesignTeams=require('../models/DesignTeams');
 const roster=require('../services/creativeRoster');
 const User=require('../models/User');
 const ImportantWork = require('../models/ImportantWork');
+const WorkBoard=require('../models/WorkBoard');
+async function validateColumn(key){const board=await WorkBoard.findById('important-work');if(board&&!board.columns.some(column=>column.key===key))throw Object.assign(new Error('This column was removed. Refresh the board and choose another column.'),{statusCode:409});}
 const { ROLES, normalizeRole } = require('../config/rbac');
 
 const EDIT_ROLES = new Set([ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.HEAD_BRAND]);
@@ -29,7 +31,7 @@ function sanitizeLinks(links) {
   }).filter(Boolean);
 }
 
-async function validateAssignment(data){const doc=await DesignTeams.findById('design-teams');const groups=await roster.groups();const designers=[...groups.Designer,...groups['Video & Photography'],...groups.Copy];if(!designers.includes(data.designerEmail))throw Object.assign(new Error('Select a member from the design teams.'),{statusCode:400});if(data.designType==='Print'&&data.printDestination!=='Supplier'&&!groups.Merchandising.includes(data.merchandisingEmail))throw Object.assign(new Error('Select a Merchandising member for Print Design.'),{statusCode:400});const contacts=doc?.contacts||[];for(const [field,kind] of [['bpEmail','BP']]){if(!contacts.some(c=>c.unit===data.businessUnit&&c.kind===kind&&c.email===data[field]))throw Object.assign(new Error(`Select the ${data.businessUnit} ${kind} account.`),{statusCode:400});}return data;}
+async function validateAssignment(data){await validateColumn(data.boardGroup||'WIP');const doc=await DesignTeams.findById('design-teams');const groups=await roster.groups();const designers=[...groups.Designer,...groups['Video & Photography'],...groups.Copy];if(!designers.includes(data.designerEmail))throw Object.assign(new Error('Select a member from the design teams.'),{statusCode:400});if(data.designType==='Print'&&data.printDestination!=='Supplier'&&!groups.Merchandising.includes(data.merchandisingEmail))throw Object.assign(new Error('Select a Merchandising member for Print Design.'),{statusCode:400});const contacts=doc?.contacts||[];for(const [field,kind] of [['bpEmail','BP']]){if(!contacts.some(c=>c.unit===data.businessUnit&&c.kind===kind&&c.email===data[field]))throw Object.assign(new Error(`Select the ${data.businessUnit} ${kind} account.`),{statusCode:400});}const assigned=[['Designer',data.designerEmail],['BP',data.bpEmail],...(data.designType==='Print'&&data.printDestination!=='Supplier'?[['Merchandiser',data.merchandisingEmail]]:[])];for(const [label,email] of assigned){if(!await User.exists({email}))throw Object.assign(new Error(`${label} must have a Portal account before assignment. Create the account in User Management first.`),{statusCode:400});}return data;}
 
 function payload(body) {
   const dueDate = safeText(body.dueDate, 10);
@@ -223,6 +225,7 @@ exports.moveBoard = async (req, res, next) => {
     const {boardGroup, version} = req.body;
     if (!['Today Urgent','Tomorrow','Main Campaign','WIP','Video & Photo','KBZ Bank','KBZPay','Comms Team','Pay & Bank Seasonal','MiniApp','KBZPay Market'].includes(boardGroup) || !Number.isInteger(version) || version < 0)
       return res.status(400).json({error:'Select a valid column and reload the latest card.'});
+    await validateColumn(boardGroup);
     const item = await ImportantWork.findOneAndUpdate({_id:req.params.id,__v:version}, {
       $set:{boardGroup,updatedBy:req.user._id}, $inc:{__v:1},
       $push:{history:{action:'BOARD_MOVED',actor:req.user._id,actorName:req.user.name,at:new Date(),note:boardGroup}}

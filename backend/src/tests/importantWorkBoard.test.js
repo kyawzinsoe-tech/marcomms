@@ -1,6 +1,7 @@
 const {test,mock}=require('node:test');
 const assert=require('node:assert/strict');
 const Work=require('../models/ImportantWork');
+const Board=require('../models/WorkBoard');const oldBoardFind=Board.findById;test.before(()=>{Board.findById=async()=>null});test.after(()=>{Board.findById=oldBoardFind});
 const {moveBoard}=require('../controllers/importantWorkController');
 const id='507f1f77bcf86cd799439011';
 const response=()=>({code:200,status(code){this.code=code;return this},json(body){this.body=body;return this}});

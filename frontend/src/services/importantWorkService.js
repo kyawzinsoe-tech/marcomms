@@ -48,3 +48,6 @@ export const sendPrintFiles=(id,printReadyUrl)=>request(`/${id}/send-print`,{met
 export const moveImportantWork=(id,boardGroup,version)=>request(`/${id}/board`,{method:'PATCH',body:JSON.stringify({boardGroup,version})}).then(d=>d.item);
 
 export const actOnImportantWork=(id,action,version,fields={})=>request(`/${id}/task`,{method:'PATCH',body:JSON.stringify({...fields,action,version})}).then(d=>d.item);
+
+export const fetchWorkBoard=()=>request('/board-columns');
+export const changeWorkBoard=body=>request('/board-columns',{method:'PATCH',body:JSON.stringify(body)});

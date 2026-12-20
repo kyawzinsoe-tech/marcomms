@@ -1,7 +1,7 @@
 const S=require('../utils/adminSecurity');
 const Reset=require('../models/PasswordReset');
 const mail=require('./passwordResetEmail');
-const {configuration}=require('../middleware/cloudflareAdmin');
+const {bridgeConfiguration}=require('../middleware/cloudflareAdmin');
 async function send(req,user,action='create'){
  const record=(sent)=>require('../utils/auditLogger').logAuditEvent({actorId:req.user?._id,actorRole:req.user?.role,action:'ACCOUNT_INVITATION_EMAIL',outcome:sent?'SUCCESS':'FAILURE',targetEntity:'User',targetId:user._id});
  const admin=process.env.ADMIN_AUTH_PROVIDER==='cloudflare'&&['admin','super_admin'].includes(user.role);
@@ -9,7 +9,7 @@ async function send(req,user,action='create'){
  try{
  if(token)await Reset.findOneAndUpdate({_id:user._id},{$set:{tokenHash:S.digest(token),credentialVersion:user.credentialVersion||0,requestedAt:new Date(),expiresAt:new Date(Date.now()+15*60000),purpose:'invitation'}},{upsert:true});
  if(process.env.ADMIN_AUTH_PROVIDER==='cloudflare'){
- const url=new URL(configuration());url.pathname='/api/admin/internal/portal-invitation';
+ const url=new URL(bridgeConfiguration());url.pathname='/api/admin/internal/portal-invitation';
  const response=await fetch(url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),headers:{'Content-Type':'application/json','User-Agent':'MarcommsPortalAuth/1.0',Authorization:`Bearer ${process.env.CLOUDFLARE_AUTH_BRIDGE_SECRET}`,Cookie:String(req.headers.cookie||'').split(';').map(s=>s.trim()).filter(s=>s.startsWith('__Host-marcomm_admin_session=')).join(';')},body:JSON.stringify(admin?{kind:'admin',email:user.email,role:user.role,action,code:req.body.invitationCode}:{kind:'staff',email:user.email,token})});
  if(!response.ok)throw Error('Invitation email was not sent. For Admin invitations, enter a fresh authenticator code and retry.');
  }else await mail.send({to:user.email,token});

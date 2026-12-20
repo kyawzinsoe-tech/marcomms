@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "marcomm-admin-auth",
-  "workers_dev": false,
+  "workers_dev": true,
   "main": "src/worker.ts",
   "compatibility_date": "2026-05-15",
   "compatibility_flags": ["nodejs_compat"],
@@ -12,6 +12,7 @@
   "send_email": [{ "name": "EMAIL" }],
   "vars": {
     "APP_ORIGIN": "https://brand.kbzmarcomm.com",
+    "PORTAL_BRIDGE_HOST": "marcomm-admin-auth.kbzpay8millions.workers.dev",
     "ADMIN_WEBAUTHN_ALLOWED_ORIGINS": "https://brand.kbzmarcomm.com",
     "ADMIN_EMAIL_DOMAIN": "kbzbank.com",
     "ADMIN_EMAIL_FROM": "security@brand.kbzmarcomm.com",

@@ -7,8 +7,15 @@ function configuration(){
  if((process.env.CLOUDFLARE_AUTH_BRIDGE_SECRET||'').length<32)throw Error('Missing auth bridge secret');
  return url.href;
 }
+function bridgeConfiguration(){
+ const canonical=configuration();
+ if(!process.env.CLOUDFLARE_AUTH_BRIDGE_URL)return canonical;
+ const url=new URL(process.env.CLOUDFLARE_AUTH_BRIDGE_URL);
+ if(url.protocol!=='https:'||url.pathname!=='/api/admin/internal/portal-session'||url.search||url.hash||url.username||url.password)throw Error('Invalid bridge URL');
+ return url.href;
+}
 async function fetchIdentity(req,action){
- const endpoint=configuration();
+ const endpoint=bridgeConfiguration();
  // The lookup is idempotent. Retry transport/temporary upstream failures only;
  // never retry a denial or reuse a proof across separate HTTP requests.
  for(let attempt=0;attempt<2;attempt++){
@@ -59,4 +66,4 @@ async function authenticate(req,res,next){
   req.user=user;req.cloudflareIdentity=proof;req.session={phase:'complete',mfaVerifiedAt:new Date()};next();
  }catch(error){console.warn('[Admin bridge unavailable]',JSON.stringify({kind:['TimeoutError','AbortError','TypeError'].includes(error?.name)?error.name:'IdentityError',upstreamStatus:error?.upstreamStatus||null,method:req.method}));return res.status(503).json({error:'Admin authentication is temporarily unavailable.'});}
 }
-module.exports={configuration,identity,authenticate};
+module.exports={configuration,bridgeConfiguration,identity,authenticate};

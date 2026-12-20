@@ -61,6 +61,13 @@ export default {
     const url = new URL(request.url);
     let origin = '';
     try { origin = new URL(env.APP_ORIGIN).origin; } catch { /* fail closed */ }
+    // The alternate hostname exposes only authenticated server-to-server routes.
+    // Browser login, assets and session APIs stay on the canonical origin.
+    if(url.origin!==origin){
+      const bridgePath=['/api/admin/internal/portal-session','/api/admin/internal/portal-invitation'].includes(url.pathname);
+      if(url.hostname!==env.PORTAL_BRIDGE_HOST||request.method!=='POST'||!bridgePath)
+        return new Response('Not found.',{status:404});
+    }
     if(url.pathname==='/api/admin/internal/portal-invitation' && request.method==='POST'){
       try{const response=await portalInvitation(request);response.headers.set('Cache-Control','no-store');return response;}catch{return Response.json({error:'Invitation unavailable.'},{status:503});}
     }

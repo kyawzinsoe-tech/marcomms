@@ -2373,3 +2373,5 @@ button:not(:disabled):active,.btn:not(:disabled):active{transform:translateY(1px
 .brand-loading{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:180px;padding:28px;color:var(--text-secondary);font-size:15px}.brand-loading img{width:152px;height:88px;object-fit:contain;animation:brand-loading-pulse 1.6s ease-in-out infinite}.brand-loading p{margin:0}
 @keyframes brand-loading-pulse{50%{opacity:.55}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.renewal-overlay{position:fixed;inset:0;z-index:1200;background:#0006;display:grid;place-items:center;padding:24px}.renewal-dialog{background:var(--bg-surface,#fff);color:var(--text-primary);padding:28px;border-radius:10px;width:min(520px,100%);max-height:90vh;overflow:auto}.renewal-dialog label{display:flex;flex-direction:column;gap:8px}.renewal-dialog .modal-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:24px}

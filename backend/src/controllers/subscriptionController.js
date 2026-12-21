@@ -229,3 +229,15 @@ exports.deleteSubscription = async (req, res, next) => {
     next(error);
   }
 };
+
+// Complete a renewal without overwriting other subscription details.
+exports.renewSubscription = async (req,res,next) => {try {
+ const {expiry,previousExpiry}=req.body;
+ const date=typeof expiry==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(expiry)?new Date(expiry+'T00:00:00Z'):null;
+ const today=new Date().toISOString().slice(0,10);
+ if(!date||!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==expiry||expiry<=today||expiry<=String(previousExpiry||''))return res.status(400).json({error:'Choose a new expiry date after today and the previous expiry.'});
+ const subscription=await Subscription.findOneAndUpdate({_id:req.params.id,expiry:previousExpiry,archived:false},{$set:{expiry,status:'Active'}},{new:true,runValidators:true});
+ if(!subscription)return res.status(409).json({error:'Subscription changed. Refresh and try again.'});
+ logAuditEvent({actorId:req.user._id,actorRole:req.user.role,action:'SUBSCRIPTION_RENEWED',targetEntity:'Subscription',targetId:subscription._id,metadata:{previousExpiry,expiry}});
+ res.json({subscription:publicSubscription(subscription)});
+ }catch(error){next(error)}};

@@ -1,0 +1,5 @@
+const test=require('node:test');const assert=require('node:assert/strict');
+const Subscription=require('../models/Subscription');const {renewSubscription}=require('../controllers/subscriptionController');
+const response=()=>({code:200,status(code){this.code=code;return this},json(body){this.body=body;return this}});
+test('renewal rejects impossible or past dates without writing',async()=>{for(const expiry of ['2000-01-01','2099-02-30','invalid']){const res=response();await renewSubscription({body:{expiry,previousExpiry:'2026-01-01'}},res,error=>{throw error});assert.equal(res.code,400)}});
+test('renewal uses previous expiry to prevent overwriting a concurrent renewal',async()=>{const original=Subscription.findOneAndUpdate;let filter,update;Subscription.findOneAndUpdate=async(f,u)=>{filter=f;update=u;return null};try{const res=response();await renewSubscription({params:{id:'test'},body:{expiry:'2099-01-01',previousExpiry:'2026-01-01'}},res,error=>{throw error});assert.equal(res.code,409);assert.equal(filter.expiry,'2026-01-01');assert.deepEqual(update,{$set:{expiry:'2099-01-01',status:'Active'}})}finally{Subscription.findOneAndUpdate=original}});

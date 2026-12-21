@@ -1,5 +1,6 @@
 const express = require('express');
 const {
+  renewSubscription,
   getSubscriptions,
   createSubscription,
   updateSubscription,
@@ -25,6 +26,7 @@ router.route('/:id')
   .put(requireAdmin, updateSubscription)
   .delete(requireSuperAdmin, deleteSubscription);
 
+router.post('/:id/renew', requireAdmin, renewSubscription);
 router.patch('/:id/archive', requireAdmin, archiveSubscription);
 router.post('/:id/invoice/upload', requireAdmin, beginInvoiceUpload);
 router.post('/:id/invoice/complete', requireAdmin, completeInvoiceUpload);

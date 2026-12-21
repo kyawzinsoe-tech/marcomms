@@ -262,3 +262,5 @@ export async function revealSubscriptionCredential(subscriptionId) {
   const data = await authenticatedJson(`/api/subscriptions/${subscriptionId}/credential/reveal`, { method: 'POST', body: '{}' });
   return data.password;
 }
+
+export async function renewSubscriptionRecord(sub,expiry){const data=await authenticatedJson(`/api/subscriptions/${sub.id}/renew`,{method:'POST',body:JSON.stringify({expiry,previousExpiry:sub.expiry})});return data.subscription;}

@@ -3,7 +3,12 @@ import { AlertTriangle, Mail, Edit, CheckCircle2, Loader2, Calendar, User, Clock
 import { formatDate } from '../utils/formatters';
 import { sendEmailReminder } from '../services/emailService';
 
-export function AlertsSection({ alerts = [], isAdmin = true, onEditSubscription, onNotify }) {
+export function AlertsSection({ alerts = [], isAdmin = true, onEditSubscription, onRenewSubscription, onNotify }) {
+  const [renewing,setRenewing]=useState(null);
+  const [expiry,setExpiry]=useState('');
+  const [saving,setSaving]=useState(false);
+  const [renewError,setRenewError]=useState('');
+  const [sent,setSent]=useState({});
   const [sendingId, setSendingId] = useState(null);
   const [activeTab, setActiveTab] = useState('all'); // 'all' | 'overdue' | 'due'
 
@@ -50,6 +55,7 @@ export function AlertsSection({ alerts = [], isAdmin = true, onEditSubscription,
     try {
       const res = await sendEmailReminder(sub, diff);
       if (res.success) {
+        setSent(value=>({...value,[sub.id]:true}));
         onNotify(res.message || `Email reminder sent to ${res.recipient}!`, 'success');
       }
     } catch (err) {
@@ -181,10 +187,12 @@ export function AlertsSection({ alerts = [], isAdmin = true, onEditSubscription,
 
                 {isAdmin && (
                   <div className="alert-actions">
+                    {onRenewSubscription&&<button className="btn btn-primary btn-sm" onClick={()=>{setRenewing(sub);setExpiry('');setRenewError('')}}><CheckCircle2 size={16}/> Complete renewal</button>}
+
                     <button
                       type="button"
                       className="btn btn-primary btn-sm"
-                      disabled={sendingId === sub.id}
+                      disabled={sendingId !== null}
                       onClick={() => handleSendReminder(sub, diff)}
                       title={`Send email reminder to ${sub.reminderEmail || sub.email || 'account holder'}`}
                       aria-label={`Send email reminder for ${sub.product}`}
@@ -195,7 +203,7 @@ export function AlertsSection({ alerts = [], isAdmin = true, onEditSubscription,
                         </>
                       ) : (
                         <>
-                          <Mail size={13} /> Send Email Alert
+                          <Mail size={13} /> {sent[sub.id] ? 'Email sent · Send again' : 'Send Email Alert'}
                         </>
                       )}
                     </button>
@@ -216,6 +224,7 @@ export function AlertsSection({ alerts = [], isAdmin = true, onEditSubscription,
           })}
         </div>
       )}
+      {renewing&&<div className="renewal-overlay"><div className="renewal-dialog" role="dialog" aria-modal="true" aria-label="Complete renewal"><form onSubmit={async event=>{event.preventDefault();setSaving(true);setRenewError('');try{await onRenewSubscription(renewing,expiry);setRenewing(null)}catch(error){setRenewError(error.message||'Unable to save renewal.')}finally{setSaving(false)}}}><h2>Complete renewal</h2><p>{renewing.product} · Previous expiry: {formatDate(renewing.expiry)}</p><p>Enter the new expiry after renewal. Alerts clear until the next reminder window.</p><label>New expiry date<input type="date" required value={expiry} onChange={event=>setExpiry(event.target.value)}/></label>{renewError&&<p role="alert">{renewError}</p>}<div className="modal-actions"><button type="button" className="btn btn-outline" disabled={saving} onClick={()=>setRenewing(null)}>Cancel</button><button className="btn btn-primary" disabled={saving}>{saving?'Saving…':'Save renewal'}</button></div></form></div></div>}
     </section>
   );
 }

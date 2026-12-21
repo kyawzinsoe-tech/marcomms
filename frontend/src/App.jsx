@@ -1,3 +1,4 @@
+import { renewSubscriptionRecord } from './services/api';
 import { BrandLoading } from './components/BrandLoading';
 import {BrandColourEditor} from './components/BrandColourEditor';
 import {BrandIdentityPage} from './components/BrandIdentityPage';
@@ -339,6 +340,12 @@ function DashboardApp() {
     setIsSubModalOpen(true);
   };
 
+  const handleRenewSubscription = async (sub,expiry) => {
+    const saved=await renewSubscriptionRecord(sub,expiry);
+    updateSubscription(saved.id,saved,false);
+    showToast(`Renewal completed for ${saved.product}. New expiry: ${saved.expiry}.`, 'success');
+  };
+
   const handleSaveSubscription = async (formData) => {
     if (!isAdmin) return;
     try {
@@ -550,6 +557,7 @@ function DashboardApp() {
               <AlertsSection
                 alerts={alerts}
                 isAdmin={isAdmin}
+                onRenewSubscription={handleRenewSubscription}
                 onEditSubscription={handleOpenEditSubscription}
                 onNotify={showToast}
               />
@@ -560,7 +568,8 @@ function DashboardApp() {
               isAdmin={isAdmin}
               isSuperAdmin={isSuperAdmin}
               onAddSubscription={handleOpenAddSubscription}
-              onEditSubscription={handleOpenEditSubscription}
+              onRenewSubscription={handleRenewSubscription}
+                onEditSubscription={handleOpenEditSubscription}
               onArchiveSubscription={handleArchiveSubscription}
               onDeleteSubscription={handleDeleteSubscription}
             />}
@@ -574,7 +583,8 @@ function DashboardApp() {
             alerts={alerts}
             isAdmin={isAdmin}
             isSuperAdmin={isSuperAdmin}
-            onEditSubscription={handleOpenEditSubscription}
+            onRenewSubscription={handleRenewSubscription}
+                onEditSubscription={handleOpenEditSubscription}
             onNotify={showToast}
           />
         )}
@@ -586,7 +596,8 @@ function DashboardApp() {
             isAdmin={isAdmin}
             isSuperAdmin={isSuperAdmin}
             onAddSubscription={handleOpenAddSubscription}
-            onEditSubscription={handleOpenEditSubscription}
+            onRenewSubscription={handleRenewSubscription}
+                onEditSubscription={handleOpenEditSubscription}
             onArchiveSubscription={handleArchiveSubscription}
             onDeleteSubscription={handleDeleteSubscription}
           />

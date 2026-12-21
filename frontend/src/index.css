@@ -2375,3 +2375,5 @@ button:not(:disabled):active,.btn:not(:disabled):active{transform:translateY(1px
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 .renewal-overlay{position:fixed;inset:0;z-index:1200;background:#0006;display:grid;place-items:center;padding:24px}.renewal-dialog{background:var(--bg-surface,#fff);color:var(--text-primary);padding:28px;border-radius:10px;width:min(520px,100%);max-height:90vh;overflow:auto}.renewal-dialog label{display:flex;flex-direction:column;gap:8px}.renewal-dialog .modal-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:24px}
+
+.token-account-report{width:min(1000px,100%)}.token-account-report header{display:flex;justify-content:space-between;align-items:center;gap:16px}.token-report-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin:24px 0}.token-report-summary>div{border:1px solid var(--border-default);padding:16px;border-radius:6px;display:flex;flex-direction:column;gap:10px}.token-report-summary strong{font-size:24px}

@@ -565,6 +565,7 @@ function DashboardApp() {
 
             {canOpenMenu(user,'subscriptions') && <SubscriptionsTable
               subscriptions={subscriptions}
+              tokenEntries={state.tokenEntries}
               isAdmin={isAdmin}
               isSuperAdmin={isSuperAdmin}
               onAddSubscription={handleOpenAddSubscription}
@@ -593,6 +594,7 @@ function DashboardApp() {
         {activeSection === 'subscriptions' && (
           <SubscriptionsTable
             subscriptions={subscriptions}
+              tokenEntries={state.tokenEntries}
             isAdmin={isAdmin}
             isSuperAdmin={isSuperAdmin}
             onAddSubscription={handleOpenAddSubscription}
@@ -806,6 +808,7 @@ function DashboardApp() {
             reportMonth={reportMonth}
             selectedYear={selectedYear}
             subscriptions={subscriptions}
+              tokenEntries={state.tokenEntries}
             tokenEntries={printType === 'month' ? selectedMonthEntries : selectedYearEntries}
             alerts={alerts}
             suppliers={printData.suppliers}
@@ -839,6 +842,7 @@ function DashboardApp() {
         user={user}
         isAdmin={isAdmin}
         subscriptions={subscriptions}
+              tokenEntries={state.tokenEntries}
         assets={printData.assets}
         suppliers={printData.suppliers}
         productionOrders={printData.productionOrders}

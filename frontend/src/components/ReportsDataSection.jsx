@@ -166,18 +166,20 @@ export function ReportsDataSection({
     loadOperationalMetrics();
   }, []);
 
-  const loadMonthlyReports = async () => {
+  const loadMonthlyReports = async (initial = false) => {
     try {
       const data = await fetchMonthlyProjectReports();
       setMonthlyReports(data.reports || []);
-      if (data.reports?.length && !data.reports.some((item) => item.month === selectedReportMonth)) setSelectedReportMonth(data.reports[0].month);
+      if (initial && data.reports?.length && !data.reports.some((item) => item.month === selectedReportMonth)) setSelectedReportMonth(data.reports[0].month);
     } catch (error) { setErrorMessage(error.message); }
   };
-  useEffect(() => { loadMonthlyReports(); }, []);
+  useEffect(() => { loadMonthlyReports(true); }, []);
 
   const handleExcelImport = async (event) => {
     const file = event.target.files?.[0]; if (!file) return;
     if (activeProjectReport && !window.confirm(`${selectedReportMonth} report ကို file အသစ်ဖြင့် Update လုပ်မလား?`)) { event.target.value = ''; return; }
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(selectedReportMonth)) return setErrorMessage('Choose a valid import month.');
+    setErrorMessage(null);
     setIsExcelImporting(true);
     try {
       const result = await importMonthlyProjectReport({ file, month: selectedReportMonth });
@@ -190,6 +192,8 @@ export function ReportsDataSection({
   const handleGoogleSheetImport = async () => {
     if (!googleSheetUrl.trim()) return setErrorMessage('Google Sheets share link ထည့်ပါ။');
     if (activeProjectReport && !window.confirm(`${selectedReportMonth} report ကို ဒီ Google Sheet ဖြင့် Update လုပ်မလား?`)) return;
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(selectedReportMonth)) return setErrorMessage('Choose a valid import month.');
+    setErrorMessage(null);
     setIsExcelImporting(true);
     try {
       const result = await importMonthlyGoogleSheet({ url: googleSheetUrl.trim(), month: selectedReportMonth });
@@ -388,14 +392,14 @@ export function ReportsDataSection({
           {canManageMonthly && <><button className="btn btn-outline" type="button" onClick={() => excelInputRef.current?.click()} disabled={isExcelImporting}><Upload size={15} /> Upload .xlsx</button><input ref={excelInputRef} className="hidden-file-input" type="file" accept=".xlsx" onChange={handleExcelImport} /></>}
         </div>
         {canManageMonthly && <div ref={importSectionRef} className="google-sheet-import"><label>Google Sheets Share Link<input type="url" value={googleSheetUrl} onChange={(e) => setGoogleSheetUrl(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/.../edit?usp=sharing" /></label><button className="btn btn-primary" type="button" onClick={handleGoogleSheetImport} disabled={isExcelImporting}>{isExcelImporting ? <Loader2 size={15} className="spin" /> : <Upload size={15} />} {activeProjectReport ? 'Update Link' : 'Import Link'}</button><small>Google Sheet → Share → General access → Anyone with the link → Viewer ဖြစ်ရပါမယ်။ သတ်မှတ်ထားသော tabs မဟုတ်တာများကို မယူပါ။</small></div>}
-        <div className="monthly-project-controls">
+        <fieldset className="monthly-project-controls" disabled={isExcelImporting}><legend className="sr-only">Project report filters</legend>
           <label>Period<select value={periodMode} onChange={e => setPeriodMode(e.target.value)}><option value="month">Monthly</option><option value="quarter">Quarterly (3 months)</option><option value="four">4 Months</option><option value="year">Yearly</option><option value="custom">Custom Range</option></select></label>
           <label>{periodMode === 'custom' ? 'Start / Import Month' : 'Report / Import Month'}<input type="month" value={selectedReportMonth} onChange={(e) => setSelectedReportMonth(e.target.value)} /></label>
           {periodMode === 'custom' && <label>End Month<input type="month" min={selectedReportMonth} value={rangeEnd < selectedReportMonth ? selectedReportMonth : rangeEnd} onChange={e => setRangeEnd(e.target.value)} /></label>}
           <label>Sheet<select value={activeProjectSheet?.key || selectedSheetKey} onChange={(e) => setSelectedSheetKey(e.target.value)}>{periodSheets.map((sheet) => <option key={sheet.key} value={sheet.key}>{sheet.name}</option>)}</select></label>
-          {chartType === 'Line' ? <label>Line Graph Data<select value={timelineMode} onChange={e=>setTimelineMode(e.target.value)}><option value="month">Month — Total Projects</option><option value="person-month">Month × Designer / Contributor</option><option value="date">Date — Total Projects</option><option value="person-date">Date × Designer / Contributor</option></select></label> : <label>{chartType === 'Grid' ? 'Grid Columns' : 'Group By'}{chartType === 'Grid' ? <span className="monthly-project-columns">{configuredColumns.map((column) => column.label).join(' · ') || 'No matching columns'}</span> : <select value={effectiveGroupField || ''} onChange={(e) => setGroupField(e.target.value)}>{availableFields.map((field) => <option key={field}>{field}</option>)}</select>}</label>}
+          {chartType === 'Line' ? <label>Line Graph Data<select value={timelineMode} onChange={e=>setTimelineMode(e.target.value)}><option value="month">Month — Total Projects</option><option value="person-month">Month × Designer / Contributor</option><option value="date">Date — Total Projects</option><option value="person-date">Date × Designer / Contributor</option></select></label> : <label>{chartType === 'Grid' ? 'Grid Columns' : 'Group By'}{chartType === 'Grid' ? <span className="monthly-project-columns" title={configuredColumns.map(column=>column.label).join(' · ')}>{configuredColumns.map((column) => column.label).join(' · ') || 'No matching columns'}</span> : <select value={effectiveGroupField || ''} onChange={(e) => setGroupField(e.target.value)}>{availableFields.map((field) => <option key={field}>{field}</option>)}</select>}</label>}
           <label>View<select value={chartType} onChange={(e) => setChartType(e.target.value)}>{CHARTS.map((type) => <option key={type} value={type}>{CHART_LABELS[type]}</option>)}</select></label>
-        </div>
+        </fieldset>
         {activeProjectSheet ? <><div className="monthly-project-title"><div><b>{periodMode === 'month' ? (activeProjectSheet.title || activeProjectSheet.name) : `${activeProjectSheet.name} · ${formatMonthName(range.start)} – ${formatMonthName(range.end)}`}</b><span>{activeProjectSheet.rows.length} records · Source: {periodMode !== 'month' ? `${periodMonths.length} imported months` : activeProjectReport.sourceType === 'google-sheet' ? 'Google Sheets link' : activeProjectReport.originalName}</span></div><div className="monthly-project-actions">{periodMode === 'month' && activeProjectReport?.sourceUrl && <a className="btn btn-outline btn-sm" href={activeProjectReport.sourceUrl} target="_blank" rel="noreferrer">View / Open</a>}{periodMode === 'month' && activeProjectSheet.canManage && <button type="button" className="btn btn-outline btn-sm" onClick={() => { setGoogleSheetUrl(activeProjectReport.sourceUrl || ''); importSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}>Edit / Update</button>}{periodMode === 'month' && activeProjectSheet.canManage && <button type="button" className="btn btn-danger btn-sm" onClick={async () => { if (!window.confirm(`${selectedReportMonth} report ကို အပြီးဖျက်မလား? ဒီလုပ်ဆောင်ချက်ကို ပြန်ပြင်၍မရပါ။`)) return; try { await deleteMonthlyProjectReport(selectedReportMonth, activeProjectSheet.key); onNotify?.(`${selectedReportMonth} report deleted.`, 'success'); await loadMonthlyReports(); } catch (error) { setErrorMessage(error.message); } }}>Delete</button>}</div></div>{periodMode !== 'month' && <p className="report-range-note">Included: {periodMonths.map(formatMonthName).join(', ') || 'None'}{missingMonths.length > 0 && <><br/>Data မထည့်ရသေးသောလများ: {missingMonths.map(formatMonthName).join(', ')}။ ထည့်ထားသောလများကိုသာ ပေါင်းထားပါသည်။</>}</p>}<p className="report-range-note">{chartType === 'Line' ? 'X-axis: Month / Date · Y-axis: Number of projects · Colour: Designer / Contributor' : `Count: Number of projects · Group: ${effectiveGroupField || '—'}`}<br/>Excel ကို လအလိုက် Import လုပ်ပါ။ Designer / Copy Writer / Video Editor ကို ဖြည့်ပါ။ နေ့အလိုက်ကြည့်ရန် Date သို့မဟုတ် Deadline ကို YYYY-MM-DD သို့မဟုတ် DD.MM.YYYY ဖြည့်ပါ။</p><ProjectChart type={chartType} data={chartData} sheet={activeProjectSheet} timeline={timeline} timelineMode={timelineMode} /></> : <div className="monthly-project-empty">ရွေးထားသောကာလအတွက် report data မရှိသေးပါ။ Report Month ရွေးပြီး Google Sheets link သို့မဟုတ် .xlsx file တင်ပါ။<small>ယူမည့် Sheets: Copy & Script, KBZ Bank (Bank), KBZ Pay (Pay), KBZPay Market, KBZ Bank Communication (Comms), Production</small></div>}
       </div>
 

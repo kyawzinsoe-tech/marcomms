@@ -1,3 +1,4 @@
+import { BrandLoading } from './components/BrandLoading';
 import {BrandColourEditor} from './components/BrandColourEditor';
 import {BrandIdentityPage} from './components/BrandIdentityPage';
 import {authRequest} from './services/secureFetch';
@@ -491,7 +492,7 @@ function DashboardApp() {
   };
 
   if (resetToken) return <LoginPage initialResetToken={resetToken} onResetExit={()=>setResetToken('')}/>;
-  if (loading) return <div className="login-screen"><div className="login-card surface-light"><img className="login-logo-img" src="/images/Logo_Lockup-01.png" alt="KBZ Bank and KBZPay"/><h2>Creative Hub</h2><p role="status">Checking your session… The server may take a moment to start.</p></div></div>;
+  if (loading) return <div className="login-screen"><div className="login-card surface-light"><BrandLoading message="Checking your session…"/></div></div>;
   if (authError && !isAuthenticated) return <div className="login-screen"><div className="login-card surface-light"><h2>Checking your Portal session</h2><p role="alert">{authError}</p><button className="btn btn-primary" onClick={retrySession}>Retry session check</button></div></div>;
   if (!isAuthenticated) {
     return <LoginPage />;

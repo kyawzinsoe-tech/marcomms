@@ -2377,3 +2377,15 @@ button:not(:disabled):active,.btn:not(:disabled):active{transform:translateY(1px
 .renewal-overlay{position:fixed;inset:0;z-index:1200;background:#0006;display:grid;place-items:center;padding:24px}.renewal-dialog{background:var(--bg-surface,#fff);color:var(--text-primary);padding:28px;border-radius:10px;width:min(520px,100%);max-height:90vh;overflow:auto}.renewal-dialog label{display:flex;flex-direction:column;gap:8px}.renewal-dialog .modal-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:24px}
 
 .token-account-report{width:min(1000px,100%)}.token-account-report header{display:flex;justify-content:space-between;align-items:center;gap:16px}.token-report-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin:24px 0}.token-report-summary>div{border:1px solid var(--border-default);padding:16px;border-radius:6px;display:flex;flex-direction:column;gap:10px}.token-report-summary strong{font-size:24px}
+
+/* Token report controls share one baseline and consistent target size. */
+#tokens .token-account-toolbar{display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px 16px;margin:24px 0;}
+#tokens .token-account-field{display:flex;flex-direction:column;gap:8px;margin:0;min-width:220px;max-width:320px;flex:0 1 260px;}
+#tokens .token-account-field>span{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;line-height:20px;color:var(--text-secondary);}
+#tokens .token-account-field select,#tokens .token-account-toolbar>.btn{box-sizing:border-box;height:44px;min-height:44px;max-height:44px;margin:0;padding:10px 14px;font-size:15px;line-height:22px;border-radius:6px;}
+#tokens .token-account-toolbar>.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;align-self:flex-end;flex:0 0 auto;}
+#tokens .token-export-caption{align-self:flex-end;padding-bottom:12px;font-size:13px;line-height:20px;color:var(--text-muted);}
+#tokens .token-section-icon{color:var(--kbz-blue);flex-shrink:0;stroke-width:1.8;}
+#tokens .quick-report-icon{color:var(--kbz-blue);background:var(--bg-surface-secondary);border-radius:6px;}
+#tokens .token-range-controls{align-items:flex-end;gap:16px;}#tokens .token-range-controls label{font-size:14px;font-weight:600;line-height:20px;gap:8px;margin:0;}#tokens .token-range-controls select{height:44px;min-height:44px;font-size:15px;font-weight:400;}
+@media(max-width:600px){#tokens .token-account-field{flex:1 1 100%;max-width:none;}#tokens .token-account-toolbar>.btn{flex:1 1 100%;}#tokens .token-export-caption{padding-bottom:0;}}

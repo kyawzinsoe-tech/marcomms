@@ -1,7 +1,7 @@
 import { scopedTokenData } from '../utils/tokenScope';
 import { exportTokenEntriesToCsv } from '../utils/exportCsv';
 import React, { useMemo, useState } from 'react';
-import { Zap, Plus, FileText, Calendar, ShieldCheck, PieChart, Activity, DollarSign, Layers } from 'lucide-react';
+import { ChartNoAxesCombined, Plus, FileChartColumn, CalendarRange, Database, Download, Building2 } from 'lucide-react';
 import { TrendChart } from './TrendChart';
 import { formatNumber, formatMoney, formatMonthName } from '../utils/formatters';
 
@@ -53,7 +53,7 @@ export function TokenSection({
         <div className="card-header">
           <div>
             <h2>
-              <Zap size={18} color="#6366f1" />
+              <ChartNoAxesCombined size={22} className="token-section-icon" aria-hidden="true" />
               Magnific AI — Token Consumption & Analytics
             </h2>
             <p>
@@ -75,7 +75,7 @@ export function TokenSection({
           )}
         </div>
 
-        <div className="token-range-controls"><label>Report account<select value={scope} onChange={event=>setScope(event.target.value)}>{['All','Bank','Pay','Creative'].map(value=><option key={value} value={value}>{value==='All'?'All accounts':value==='Bank'?'KBZ Bank':value==='Pay'?'KBZPay':value}</option>)}</select></label><button className="btn btn-outline" disabled={!allEntries.length} onClick={()=>exportTokenEntriesToCsv(allEntries.filter(row=>row.date?.slice(0,4)===String(rangeYear)&&Number(row.date?.slice(5,7))>=fromMonth&&Number(row.date?.slice(5,7))<=toMonth))}>Download selected range CSV</button></div>
+        <div className="token-account-toolbar"><label className="token-account-field"><span><Building2 size={17} aria-hidden="true"/> Report account</span><select aria-label="Report account" value={scope} onChange={event=>setScope(event.target.value)}>{['All','Bank','Pay','Creative'].map(value=><option key={value} value={value}>{value==='All'?'All accounts':value==='Bank'?'KBZ Bank':value==='Pay'?'KBZPay':value}</option>)}</select></label><button className="btn btn-outline" disabled={!allEntries.length} onClick={()=>exportTokenEntriesToCsv(allEntries.filter(row=>row.date?.slice(0,4)===String(rangeYear)&&Number(row.date?.slice(5,7))>=fromMonth&&Number(row.date?.slice(5,7))<=toMonth))}><Download size={18} aria-hidden="true"/> Export CSV</button><span className="token-export-caption">Uses the year and month range below</span></div>
         {/* 6-Metric Token KPI Grid */}
         <div className="token-stat-grid">
           <div className="token-stat-box">
@@ -108,7 +108,7 @@ export function TokenSection({
             >
               {tokenAllocationTotal > 0 ? formatNumber(remainingTokens) : '—'}
             </div>
-            <span className="token-stat-subtext">Available to spend</span>
+            <span className="token-stat-subtext">Allocation minus recorded monthly usage</span>
           </div>
 
           <div className="token-stat-box">
@@ -170,7 +170,7 @@ export function TokenSection({
         <div className="card-header" style={{ marginBottom: '12px' }}>
           <div>
             <h2>
-              <FileText size={18} color="#6366f1" />
+              <FileChartColumn size={22} className="token-section-icon" aria-hidden="true" />
               Executive Reports
             </h2>
             <p>{isAdmin ? 'Generate print-ready management briefs.' : 'Reporting summaries.'}</p>
@@ -186,7 +186,7 @@ export function TokenSection({
               title="Download print-ready monthly PDF report"
             >
               <div className="quick-report-icon">
-                <FileText size={18} />
+                <FileChartColumn size={21} aria-hidden="true" />
               </div>
               <div className="quick-report-info">
                 <b>Monthly PDF Report</b>
@@ -201,7 +201,7 @@ export function TokenSection({
               title="Download print-ready yearly overview PDF"
             >
               <div className="quick-report-icon" style={{ background: '#ecfdf5', color: '#059669' }}>
-                <Calendar size={18} />
+                <CalendarRange size={21} aria-hidden="true" />
               </div>
               <div className="quick-report-info">
                 <b>Yearly PDF Report</b>
@@ -217,11 +217,11 @@ export function TokenSection({
 
         <div className="info-banner" style={{ marginTop: '18px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
-            <ShieldCheck size={16} color="#059669" />
-            <h4>Realtime Sync & Backups</h4>
+            <Database size={18} aria-hidden="true" />
+            <h4>Recorded usage</h4>
           </div>
           <p>
-            All token usage entries and subscription allotments are automatically synchronized in real time with enterprise cloud backups.
+            Reports use saved Portal entries and subscription allocations. External Magnific usage is not automatically imported.
           </p>
         </div>
       </aside>

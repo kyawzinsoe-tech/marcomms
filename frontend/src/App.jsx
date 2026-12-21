@@ -1,3 +1,4 @@
+import { scopedTokenData } from './utils/tokenScope';
 import { renewSubscriptionRecord } from './services/api';
 import { BrandLoading } from './components/BrandLoading';
 import {BrandColourEditor} from './components/BrandColourEditor';
@@ -156,6 +157,7 @@ function DashboardApp() {
   const [isSubModalOpen, setIsSubModalOpen] = useState(false);
   const [editingToken, setEditingToken] = useState(null);
   const [isTokenModalOpen, setIsTokenModalOpen] = useState(false);
+  const [printScope,setPrintScope]=useState('All');
   const [printType, setPrintType] = useState(null);
   const [reportPicker, setReportPicker] = useState(null);
   const [reportSections, setReportSections] = useState(['subscriptions', 'tokens']);
@@ -485,7 +487,8 @@ function DashboardApp() {
   };
 
   // PDF / Print Generation (server-authorized and audited)
-  const handlePrint = (type) => {
+  const handlePrint = (type,scope='All') => {
+    setPrintScope(scope);
     setReportSections(activeSection === 'tokens' ? ['tokens'] : ['subscriptions', 'tokens'].filter(id => canOpenMenu(user, id)));
     setReportPicker(type);
   };
@@ -526,8 +529,8 @@ function DashboardApp() {
           activeSection={activeSection}
           reportMonth={reportMonth}
           onMonthChange={setReportMonth}
-          onPrintMonthly={() => handlePrint('month')}
-          onPrintYearly={() => handlePrint('year')}
+          onPrintMonthly={(scope='All') => handlePrint('month',scope)}
+          onPrintYearly={(scope='All') => handlePrint('year',scope)}
           onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
           theme={theme}
           onToggleTheme={toggleTheme}
@@ -609,6 +612,7 @@ function DashboardApp() {
         {activeSection === 'tokens' && (
           <>
             <TokenSection
+              subscriptions={subscriptions}
               allEntries={state.tokenEntries}
               entries={selectedMonthEntries}
               reportMonth={reportMonth}
@@ -618,8 +622,8 @@ function DashboardApp() {
               tokenCostTotal={selectedMonthTokenCost}
               isAdmin={isAdmin}
               onNewTokenEntry={handleOpenNewToken}
-              onPrintMonthly={() => handlePrint('month')}
-              onPrintYearly={() => handlePrint('year')}
+              onPrintMonthly={(scope='All') => handlePrint('month',scope)}
+              onPrintYearly={(scope='All') => handlePrint('year',scope)}
             />
 
             <TokenHistoryTable
@@ -807,9 +811,9 @@ function DashboardApp() {
             type={printType}
             reportMonth={reportMonth}
             selectedYear={selectedYear}
-            subscriptions={subscriptions}
-              tokenEntries={state.tokenEntries}
-            tokenEntries={printType === 'month' ? selectedMonthEntries : selectedYearEntries}
+            subscriptions={printScope==='All'?subscriptions:scopedTokenData(subscriptions,[],printScope).subscriptions}
+            tokenEntries={scopedTokenData(subscriptions,printType === 'month' ? selectedMonthEntries : selectedYearEntries,printScope).entries}
+            scopeLabel={printScope}
             alerts={alerts}
             suppliers={printData.suppliers}
             productionOrders={printData.productionOrders}
@@ -849,8 +853,8 @@ function DashboardApp() {
         onAddSubscription={handleOpenAddSubscription}
         onAddToken={handleOpenNewToken}
         onAddUser={handleOpenAddUser}
-        onPrintMonthly={() => handlePrint('month')}
-        onPrintYearly={() => handlePrint('year')}
+        onPrintMonthly={(scope='All') => handlePrint('month',scope)}
+        onPrintYearly={(scope='All') => handlePrint('year',scope)}
       />
     </div>
   );

@@ -1,21 +1,31 @@
+import { scopedTokenData } from '../utils/tokenScope';
+import { exportTokenEntriesToCsv } from '../utils/exportCsv';
 import React, { useMemo, useState } from 'react';
 import { Zap, Plus, FileText, Calendar, ShieldCheck, PieChart, Activity, DollarSign, Layers } from 'lucide-react';
 import { TrendChart } from './TrendChart';
 import { formatNumber, formatMoney, formatMonthName } from '../utils/formatters';
 
 export function TokenSection({
-  entries = [],
-  allEntries = [],
+  entries: originalEntries = [],
+  subscriptions = [],
+  allEntries: originalAllEntries = [],
   reportMonth,
   selectedYear,
-  tokenAllocationTotal = 0,
-  tokensUsedTotal = 0,
-  tokenCostTotal = 0,
+  tokenAllocationTotal: originalAllocation = 0,
+  tokensUsedTotal: originalUsed = 0,
+  tokenCostTotal: originalCost = 0,
   isAdmin = true,
   onNewTokenEntry,
   onPrintMonthly,
   onPrintYearly
 }) {
+  const [scope,setScope]=useState('All');
+  const scoped=scopedTokenData(subscriptions,originalAllEntries,scope);
+  const allEntries=scoped.entries;
+  const entries=scope==='All'?originalEntries:allEntries.filter(row=>row.date?.slice(0,7)===reportMonth);
+  const tokenAllocationTotal=scope==='All'?originalAllocation:scoped.allocation;
+  const tokensUsedTotal=scope==='All'?originalUsed:entries.reduce((sum,row)=>sum+Number(row.tokens||0),0);
+  const tokenCostTotal=scope==='All'?originalCost:entries.reduce((sum,row)=>sum+Number(row.cost||0),0);
   const [rangeYear, setRangeYear] = useState(selectedYear);
   const [fromMonth, setFromMonth] = useState(1);
   const [toMonth, setToMonth] = useState(12);
@@ -65,6 +75,7 @@ export function TokenSection({
           )}
         </div>
 
+        <div className="token-range-controls"><label>Report account<select value={scope} onChange={event=>setScope(event.target.value)}>{['All','Bank','Pay','Creative'].map(value=><option key={value} value={value}>{value==='All'?'All accounts':value==='Bank'?'KBZ Bank':value==='Pay'?'KBZPay':value}</option>)}</select></label><button className="btn btn-outline" disabled={!allEntries.length} onClick={()=>exportTokenEntriesToCsv(allEntries.filter(row=>row.date?.slice(0,4)===String(rangeYear)&&Number(row.date?.slice(5,7))>=fromMonth&&Number(row.date?.slice(5,7))<=toMonth))}>Download selected range CSV</button></div>
         {/* 6-Metric Token KPI Grid */}
         <div className="token-stat-grid">
           <div className="token-stat-box">
@@ -171,7 +182,7 @@ export function TokenSection({
             <button
               type="button"
               className="quick-report-btn"
-              onClick={onPrintMonthly}
+              onClick={()=>onPrintMonthly(scope)}
               title="Download print-ready monthly PDF report"
             >
               <div className="quick-report-icon">
@@ -186,7 +197,7 @@ export function TokenSection({
             <button
               type="button"
               className="quick-report-btn"
-              onClick={onPrintYearly}
+              onClick={()=>onPrintYearly(scope)}
               title="Download print-ready yearly overview PDF"
             >
               <div className="quick-report-icon" style={{ background: '#ecfdf5', color: '#059669' }}>

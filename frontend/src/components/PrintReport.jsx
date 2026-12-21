@@ -2,6 +2,7 @@ import React from 'react';
 import { formatDate, formatMoney, formatNumber, formatMonthName } from '../utils/formatters';
 
 export function PrintReport({
+  scopeLabel = 'All',
   sections = ['subscriptions', 'tokens'],
   type,
   reportMonth,
@@ -22,6 +23,7 @@ export function PrintReport({
 
   return (
     <div className="print-only-container">
+      {scopeLabel!=='All'&&<h2>{scopeLabel==='Bank'?'KBZ Bank':scopeLabel==='Pay'?'KBZPay':scopeLabel} — Token report</h2>}
       {/* Header */}
       <div className="print-header">
         <div className="print-header-top">

@@ -119,6 +119,7 @@ export function ReportsDataSection({
   const excelInputRef = useRef(null);
 
   // Live operational data
+  const [mockupTab, setMockupTab] = useState('kbzpay');
   const [suppliers, setSuppliers] = useState([]);
   const [productionOrders, setProductionOrders] = useState([]);
   const [assets, setAssets] = useState([]);
@@ -350,8 +351,12 @@ export function ReportsDataSection({
     <section className="card" id="reports" aria-label="Reports & Enterprise Data Hub">
       <nav className="reports-view-tabs" aria-label="Reports or workspace"><button className={'btn '+(reportView==='reports'?'btn-primary':'btn-outline')} onClick={()=>setReportView('reports')}>Reports</button>{canViewCreativeWorkspace(user)&&<button className={'btn '+(reportView==='workspace'?'btn-primary':'btn-outline')} onClick={()=>setReportView('workspace')}>Creative Team Workspace</button>}</nav>
       {reportView==='workspace'?<CreativeWorkspace user={user}/>:<>
-      <details className="mockup-disclosure"><summary>KBZPay App mockup · Banner preview</summary><KBZPayMockup/></details>
-      <details className="mockup-disclosure"><summary>Social post mockup · Create preview</summary><MockupStudio/></details>
+      <div className="mockup-switch" role="group" aria-label="Choose mockup">
+        <button type="button" className={`btn ${mockupTab === 'kbzpay' ? 'btn-primary' : 'btn-outline'}`} aria-pressed={mockupTab === 'kbzpay'} aria-controls="kbzpay-mockup-panel" onClick={() => setMockupTab('kbzpay')}>KBZPay App Mockup</button>
+        <button type="button" className={`btn ${mockupTab === 'social' ? 'btn-primary' : 'btn-outline'}`} aria-pressed={mockupTab === 'social'} aria-controls="social-mockup-panel" onClick={() => setMockupTab('social')}>Social Post Mockup</button>
+      </div>
+      <div id="kbzpay-mockup-panel" hidden={mockupTab !== 'kbzpay'}><KBZPayMockup/></div>
+      <div id="social-mockup-panel" hidden={mockupTab !== 'social'}><MockupStudio/></div>
       {/* Module Header */}
       <div className="card-header">
         <div>

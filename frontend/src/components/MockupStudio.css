@@ -30,3 +30,5 @@
 .mockup-studio .kbzpay-phone-scroll{border-radius:20px 20px 0 0;}
 
 .social-device{width:390px;max-width:100%;padding:8px;background:#101318;border:8px solid #20242b;border-radius:44px;overflow:hidden;box-shadow:0 18px 38px #0002}.social-device .social-phone-viewport{width:100%;height:700px;border-radius:18px;background:#fff}.social-device .social-phone-viewport canvas{width:100%;height:auto}.social-device .kbzpay-phone-top{color:#fff}@media(max-width:480px){.social-device .social-phone-viewport{height:600px}}
+
+.mockup-switch{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 20px}.mockup-switch .btn{min-height:44px}.mockup-switch .btn[aria-pressed="true"]{font-weight:700}

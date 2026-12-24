@@ -67,3 +67,5 @@
 .mockup-studio .kbzpay-phone,.mockup-studio .social-device{padding:6px;border:6px solid #111315;border-radius:46px;background:#fff;box-shadow:0 0 0 2px #d5d8da,0 0 0 4px #8b9095,0 12px 24px #0002}
 .mockup-studio .mockup-phone-display{border-radius:36px}
 .mockup-studio .mockup-preview>canvas{object-fit:contain;image-rendering:auto}
+
+.mockup-preview .social-chrome-bar{display:block;width:100%;height:auto;max-width:none;flex-shrink:0;margin:0;background:#fff}.social-device .social-phone-viewport{background:#fff}

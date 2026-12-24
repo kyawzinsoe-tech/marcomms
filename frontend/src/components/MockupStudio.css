@@ -13,3 +13,12 @@
 .mockup-studio .kbzpay-phone{width:min(100%,350px);flex-shrink:0;box-shadow:0 18px 38px #0002,0 0 0 1px #5b6470;}
 .mockup-studio .kbzpay-phone-scroll{height:620px;max-height:70vh;}
 @media(max-width:850px){.mockup-studio .mockup-layout{grid-template-columns:1fr;}.mockup-studio .mockup-preview{grid-column:1;grid-row:1;min-height:0;padding:18px;}.mockup-studio .mockup-controls{grid-column:1;grid-row:2;position:static;}.mockup-studio .kbzpay-phone-scroll{max-height:65vh;}}
+
+/* Fixed phone viewport: long content scrolls instead of shrinking to fit. */
+.mockup-studio .kbzpay-phone{width:390px;max-width:100%;}
+.mockup-studio .kbzpay-phone-scroll{height:700px;max-height:none;overflow-y:auto;overflow-x:hidden;}
+.mockup-studio .mockup-preview{min-height:0;}
+.social-phone-viewport{width:390px;max-width:100%;height:780px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;border-radius:28px;scrollbar-width:thin;scrollbar-color:#709ac5 transparent;background:#e9edf2;}
+.mockup-preview .social-phone-viewport canvas{display:block;width:100%;height:auto;max-width:none;}
+.social-phone-viewport:focus-visible{outline:2px solid #80b9f0;outline-offset:3px;}
+@media(max-width:480px){.mockup-studio .kbzpay-phone-scroll{height:600px;max-height:none;}.social-phone-viewport{height:660px;}}

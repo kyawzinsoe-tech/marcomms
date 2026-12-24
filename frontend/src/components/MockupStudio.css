@@ -34,3 +34,11 @@
 .mockup-switch{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 20px}.mockup-switch .btn{min-height:44px}.mockup-switch .btn[aria-pressed="true"]{font-weight:700}
 
 .mockup-reactions{border:1px solid var(--border-color,#cbd5e1);border-radius:8px;padding:12px;min-width:0}.mockup-reaction-options{display:flex;flex-wrap:wrap;gap:8px}.mockup-reaction-options .btn{font-size:13px;padding:8px 10px}
+
+/* Shared reference phone shell for both mockups. */
+.mockup-studio .kbzpay-phone,.mockup-studio .social-device{border:6px solid #252729;border-radius:48px;padding:6px;background:#101318;box-shadow:0 0 0 2px #8c9094,0 0 0 4px #d0d2d3,0 16px 32px #0002;position:relative}
+.mockup-studio .kbzpay-phone-top{height:34px;background:#4b68a6;border-radius:34px 34px 0 0;position:relative;padding:0 14px;font-size:11px}
+.mockup-studio .kbzpay-phone-top i{position:absolute;width:52%;height:27px;top:-2px;left:24%;border-radius:0 0 14px 14px;background:#101318}
+.mockup-studio .kbzpay-phone-scroll,.mockup-studio .social-device .social-phone-viewport{border-radius:0;background:#fff}
+.mockup-studio .kbzpay-phone-bottom{height:18px;border-radius:0 0 30px 30px;background:#fff}
+.mockup-studio .kbzpay-phone-bottom i{background:#16191d;width:90px;height:3px}

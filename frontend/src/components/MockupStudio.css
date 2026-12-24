@@ -71,3 +71,6 @@
 .mockup-preview .social-chrome-bar{display:block;width:100%;height:auto;max-width:none;flex-shrink:0;margin:0;background:#fff}.social-device .social-phone-viewport{background:#fff}
 
 .kbzpay-popup-host{position:relative}.kbzpay-popup-overlay{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.48);display:flex;align-items:center;justify-content:center;padding:8%;overflow:hidden}.kbzpay-popup-card{position:relative;width:100%;max-height:90%}.kbzpay-popup-card img{display:block;width:100%;height:auto;max-height:100%;object-fit:contain}.kbzpay-popup-close{position:absolute;right:-4px;top:-30px;width:28px;height:28px;border:0;border-radius:50%;background:#fff;color:#111;font-size:24px;line-height:1;cursor:pointer}
+
+/* KBZPay screen meets the bezel with no white inset. */
+.mockup-studio .kbzpay-phone{padding:0;background:#111315;border-radius:46px}.mockup-studio .kbzpay-phone .mockup-phone-display{border-radius:40px;background:#dceeff}.mockup-studio .kbzpay-phone-scroll{scrollbar-width:none}.mockup-studio .kbzpay-phone-scroll::-webkit-scrollbar{display:none}

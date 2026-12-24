@@ -1,3 +1,4 @@
+import { SplashMockup } from './SplashMockup';
 import { KBZPayMockup } from './KBZPayMockup';
 import { MockupStudio } from './MockupStudio';
 import { secureFetch } from '../services/secureFetch';
@@ -354,7 +355,9 @@ export function ReportsDataSection({
       <div className="mockup-switch" role="group" aria-label="Choose mockup">
         <button type="button" className={`btn ${mockupTab === 'kbzpay' ? 'btn-primary' : 'btn-outline'}`} aria-pressed={mockupTab === 'kbzpay'} aria-controls="kbzpay-mockup-panel" onClick={() => setMockupTab('kbzpay')}>KBZPay App Mockup</button>
         <button type="button" className={`btn ${mockupTab === 'social' ? 'btn-primary' : 'btn-outline'}`} aria-pressed={mockupTab === 'social'} aria-controls="social-mockup-panel" onClick={() => setMockupTab('social')}>Social Post Mockup</button>
+        <button type="button" className={`btn ${mockupTab === 'splash' ? 'btn-primary' : 'btn-outline'}`} aria-pressed={mockupTab === 'splash'} aria-controls="splash-mockup-panel" onClick={() => setMockupTab('splash')}>Splash Screen</button>
       </div>
+      <div id="splash-mockup-panel" hidden={mockupTab !== 'splash'}><SplashMockup/></div>
       <div id="kbzpay-mockup-panel" hidden={mockupTab !== 'kbzpay'}><KBZPayMockup/></div>
       <div id="social-mockup-panel" hidden={mockupTab !== 'social'}><MockupStudio/></div>
       </div>

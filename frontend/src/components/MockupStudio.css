@@ -87,3 +87,5 @@
 .design-add-button:hover{background:#d91f57}.design-add-button:focus-visible{outline:3px solid #79a8ff;outline-offset:3px}.design-file-name{font-weight:400;font-size:11px;color:var(--text-secondary);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mockup-studio .mockup-controls>.btn{margin-top:14px}.mockup-studio .mockup-controls>.btn-primary{background:#f52f69;border-color:#f52f69;color:#fff}.mockup-studio .mockup-controls>.btn-primary:hover{background:#d91f57}.mockup-studio .mockup-controls>p{padding-top:14px}
 .mockup-studio .mockup-controls input:focus,.mockup-studio .mockup-controls select:focus,.mockup-studio .mockup-controls textarea:focus{outline:2px solid #79a8ff;outline-offset:1px}
+
+.facebook-layout-page{height:auto;min-height:43px;padding:12px 8.333%;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:#fff;color:#17212b;font-size:14px}.facebook-layout-page span{color:#657080;font-size:10px}.mockup-preview .facebook-layout-scroll>canvas{display:block;width:100%;height:auto;aspect-ratio:auto;max-width:none;margin:0}

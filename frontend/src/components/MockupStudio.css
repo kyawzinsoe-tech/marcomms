@@ -63,3 +63,7 @@
 .mockup-studio .kbzpay-phone-scroll,.mockup-studio .social-device .social-phone-viewport{width:100%;height:0;max-height:none;min-height:0;flex:1;overflow-y:auto}
 .mockup-studio .kbzpay-fixed-nav,.mockup-studio .social-device .kbzpay-phone-bottom{flex-shrink:0}
 .mockup-studio .mockup-preview>canvas{width:390px;max-width:100%;height:auto;aspect-ratio:148 / 305;object-fit:contain}
+/* Match the high-resolution export geometry; no raster bezel scaling. */
+.mockup-studio .kbzpay-phone,.mockup-studio .social-device{padding:6px;border:6px solid #111315;border-radius:46px;background:#fff;box-shadow:0 0 0 2px #d5d8da,0 0 0 4px #8b9095,0 12px 24px #0002}
+.mockup-studio .mockup-phone-display{border-radius:36px}
+.mockup-studio .mockup-preview>canvas{object-fit:contain;image-rendering:auto}

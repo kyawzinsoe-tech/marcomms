@@ -1,3 +1,5 @@
+import { KBZPayMockup } from './KBZPayMockup';
+import { MockupStudio } from './MockupStudio';
 import { secureFetch } from '../services/secureFetch';
 import {canViewCreativeWorkspace,CreativeWorkspace} from './CreativeWorkspace';
 import React, { useState, useEffect, useRef } from 'react';
@@ -348,6 +350,8 @@ export function ReportsDataSection({
     <section className="card" id="reports" aria-label="Reports & Enterprise Data Hub">
       <nav className="reports-view-tabs" aria-label="Reports or workspace"><button className={'btn '+(reportView==='reports'?'btn-primary':'btn-outline')} onClick={()=>setReportView('reports')}>Reports</button>{canViewCreativeWorkspace(user)&&<button className={'btn '+(reportView==='workspace'?'btn-primary':'btn-outline')} onClick={()=>setReportView('workspace')}>Creative Team Workspace</button>}</nav>
       {reportView==='workspace'?<CreativeWorkspace user={user}/>:<>
+      <details className="mockup-disclosure"><summary>KBZPay App mockup · Banner preview</summary><KBZPayMockup/></details>
+      <details className="mockup-disclosure"><summary>Social post mockup · Create preview</summary><MockupStudio/></details>
       {/* Module Header */}
       <div className="card-header">
         <div>

@@ -46,3 +46,8 @@
 .mockup-phone-display{overflow:hidden;border-radius:36px;background:#fff;isolation:isolate}.mockup-studio .mockup-phone-display .kbzpay-phone-top,.mockup-studio .mockup-phone-display .kbzpay-phone-bottom,.mockup-studio .mockup-phone-display .kbzpay-fixed-nav{border-radius:0}.mockup-studio .kbzpay-phone,.mockup-studio .social-device{box-shadow:0 0 0 1px #8c9094,0 12px 28px #0002}
 
 .mockup-studio .kbzpay-fixed-nav{aspect-ratio:732 / 155;background-image:url('/images/mockups/kbzpay-bottom-nav.png');background-size:100% 100%;background-color:#dceeff;}
+
+/* Supplied minimal phone silhouette, shared by the scrolling editors. */
+.mockup-studio .kbzpay-phone,.mockup-studio .social-device{border:0;padding:5px;border-radius:40px;box-shadow:none;background: url('/images/mockups/shared-phone.png') center center / 236.49% 114.75% no-repeat;}
+.mockup-phone-display{border-radius:35px;overflow:hidden}
+.mockup-studio .mockup-phone-display .kbzpay-phone-top,.mockup-studio .mockup-phone-display .kbzpay-phone-bottom{display:none}

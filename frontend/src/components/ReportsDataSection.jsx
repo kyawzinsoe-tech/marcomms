@@ -349,14 +349,16 @@ export function ReportsDataSection({
 
   return (
     <section className="card" id="reports" aria-label="Reports & Enterprise Data Hub">
-      <nav className="reports-view-tabs" aria-label="Reports or workspace"><button className={'btn '+(reportView==='reports'?'btn-primary':'btn-outline')} onClick={()=>setReportView('reports')}>Reports</button>{canViewCreativeWorkspace(user)&&<button className={'btn '+(reportView==='workspace'?'btn-primary':'btn-outline')} onClick={()=>setReportView('workspace')}>Creative Team Workspace</button>}</nav>
-      {reportView==='workspace'?<CreativeWorkspace user={user}/>:<>
+      <nav className="reports-view-tabs" aria-label="Reports or workspace"><button className={'btn '+(reportView==='reports'?'btn-primary':'btn-outline')} onClick={()=>setReportView('reports')}>Reports</button><button type="button" className={'btn '+(reportView==='mockups'?'btn-primary':'btn-outline')} onClick={()=>setReportView('mockups')}>Design Mockup</button>{canViewCreativeWorkspace(user)&&<button className={'btn '+(reportView==='workspace'?'btn-primary':'btn-outline')} onClick={()=>setReportView('workspace')}>Creative Team Workspace</button>}</nav>
+      <div hidden={reportView!=='mockups'}>
       <div className="mockup-switch" role="group" aria-label="Choose mockup">
         <button type="button" className={`btn ${mockupTab === 'kbzpay' ? 'btn-primary' : 'btn-outline'}`} aria-pressed={mockupTab === 'kbzpay'} aria-controls="kbzpay-mockup-panel" onClick={() => setMockupTab('kbzpay')}>KBZPay App Mockup</button>
         <button type="button" className={`btn ${mockupTab === 'social' ? 'btn-primary' : 'btn-outline'}`} aria-pressed={mockupTab === 'social'} aria-controls="social-mockup-panel" onClick={() => setMockupTab('social')}>Social Post Mockup</button>
       </div>
       <div id="kbzpay-mockup-panel" hidden={mockupTab !== 'kbzpay'}><KBZPayMockup/></div>
       <div id="social-mockup-panel" hidden={mockupTab !== 'social'}><MockupStudio/></div>
+      </div>
+      {reportView==='mockups'?null:reportView==='workspace'?<CreativeWorkspace user={user}/>:<>
       {/* Module Header */}
       <div className="card-header">
         <div>

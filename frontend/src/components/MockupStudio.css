@@ -74,3 +74,5 @@
 
 /* KBZPay screen meets the bezel with no white inset. */
 .mockup-studio .kbzpay-phone{padding:0;background:#111315;border-radius:46px}.mockup-studio .kbzpay-phone .mockup-phone-display{border-radius:40px;background:#dceeff}.mockup-studio .kbzpay-phone-scroll{scrollbar-width:none}.mockup-studio .kbzpay-phone-scroll::-webkit-scrollbar{display:none}
+
+.mockup-studio .kbzpay-phone .kbzpay-fixed-nav{position:absolute;left:0;right:0;bottom:0;z-index:3;background-color:transparent;pointer-events:none}.mockup-studio .kbzpay-phone .mockup-phone-display{position:relative}.mockup-studio .kbzpay-phone-scroll{padding-bottom:0}.kbzpay-scroll-content{margin-bottom:22%}

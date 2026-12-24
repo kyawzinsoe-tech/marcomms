@@ -42,3 +42,5 @@
 .mockup-studio .kbzpay-phone-scroll,.mockup-studio .social-device .social-phone-viewport{border-radius:0;background:#fff}
 .mockup-studio .kbzpay-phone-bottom{height:18px;border-radius:0 0 30px 30px;background:#fff}
 .mockup-studio .kbzpay-phone-bottom i{background:#16191d;width:90px;height:3px}
+
+.mockup-phone-display{overflow:hidden;border-radius:36px;background:#fff;isolation:isolate}.mockup-studio .mockup-phone-display .kbzpay-phone-top,.mockup-studio .mockup-phone-display .kbzpay-phone-bottom,.mockup-studio .mockup-phone-display .kbzpay-fixed-nav{border-radius:0}.mockup-studio .kbzpay-phone,.mockup-studio .social-device{box-shadow:0 0 0 1px #8c9094,0 12px 28px #0002}

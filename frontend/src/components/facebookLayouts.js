@@ -16,11 +16,8 @@ export const FACEBOOK_LAYOUTS=[
  {id:'four-square',name:'4 square images',sizes:[square,square,square,square],kind:'grid'},
  {id:'four-vertical',name:'1 vertical + 3 squares',sizes:[[598,900],square,square,square],kind:'lead-left'},
  {id:'four-horizontal',name:'1 horizontal + 3 squares',sizes:[[900,603],square,square,square],kind:'lead-top'},
- {id:'page-cover',name:'Page cover · upload',sizes:[[851,315]],kind:'row'},
+ {id:'page-cover',name:'Page Cover & Profile',sizes:[[851,315]],kind:'row'},
  {id:'group-cover',name:'Group cover',sizes:[[1640,856]],kind:'row'},
- {id:'page-desktop',name:'Page cover · desktop display reference',sizes:[[940,348]],kind:'row'},
- {id:'page-mobile',name:'Page cover · mobile display reference',sizes:[[620,348]],kind:'row'},
- {id:'group-mobile',name:'Group cover · mobile display reference',sizes:[[655,348]],kind:'row'},
 ];
 export function layoutRects(layout,width=1200){const n=layout.sizes.length,gap=6;if(n===1)return {width,height:Math.round(width*layout.sizes[0][1]/layout.sizes[0][0]),rects:[[0,0,width,Math.round(width*layout.sizes[0][1]/layout.sizes[0][0])]]};
  if(layout.kind==='lead-left'){const lead=width*.5,h=width;return{width,height:h,rects:[[0,0,lead-gap/2,h],...Array.from({length:n-1},(_,i)=>[lead+gap/2,i*(h+gap)/(n-1),lead-gap/2,(h-gap*(n-2))/(n-1)])]}}

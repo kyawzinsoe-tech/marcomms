@@ -1,0 +1,18 @@
+/* One typography scale for the portal UI, in both themes. Canvas mockups retain their native artwork sizes. */
+:root{--font-body:'Inter','Noto Sans Myanmar',system-ui,sans-serif;--font-heading:var(--font-body);--text-xs:12px;--text-sm:13px;--text-base:14px;--text-lg:16px;--text-h3:18px;--text-h2:20px;--text-h1:28px}
+html{font-size:16px}
+body{font-family:var(--font-body);font-size:var(--text-base);line-height:1.65;-webkit-font-smoothing:antialiased}
+#root :where(h1,h2,h3,h4,h5,h6,p,a,span,div,label,legend,button,input,select,textarea,table,th,td,summary,small){font-family:var(--font-body)!important}
+#root :where(p,li,td,dd,dt){font-size:var(--text-base)!important;line-height:1.65}
+#root h1{font-size:var(--text-h1)!important;font-weight:700;line-height:1.4}
+#root h2{font-size:var(--text-h2)!important;font-weight:700;line-height:1.5}
+#root h3{font-size:var(--text-h3)!important;font-weight:600;line-height:1.5}
+#root :where(h4,h5,h6){font-size:var(--text-lg)!important;font-weight:600;line-height:1.5}
+#root :where(button,.btn,input,select,textarea,summary){font-size:var(--text-base)!important;line-height:1.6}
+#root :where(label,legend,th){font-size:var(--text-sm)!important;line-height:1.6;font-weight:600}
+#root :where(small,.mockup-note,.design-file-name,.help-text,.field-hint){font-size:var(--text-xs)!important;line-height:1.65}
+#root :where(.nav-item,.nav-link,.sidebar a,.mockup-switch .btn,.facebook-layout-tabs .btn,.reports-view-tabs .btn){font-size:var(--text-base)!important}
+#root :where(.kpi-value,.token-stat-value,.stat-value,.metric-value){font-size:32px!important;font-weight:700;line-height:1.35;font-variant-numeric:tabular-nums}
+#root .inline-post-input{font-size:13px!important}
+@media(max-width:600px){:root{--text-h1:24px;--text-h2:19px;--text-h3:17px}#root :where(input,select,textarea){font-size:16px!important}}
+@media print{#root :where(p,li,td,dd,dt){font-size:10pt!important}#root :where(button,input,select,textarea){font-size:10pt!important}}

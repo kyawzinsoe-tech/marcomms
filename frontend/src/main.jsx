@@ -5,6 +5,9 @@ import '@fontsource/inter/700.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+import '@fontsource/noto-sans-myanmar/400.css'
+import '@fontsource/noto-sans-myanmar/700.css'
+import './typography.css'
 import App from './App.jsx'
 
 createRoot(document.getElementById('root')).render(

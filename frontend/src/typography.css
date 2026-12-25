@@ -16,3 +16,13 @@ body{font-family:var(--font-body);font-size:var(--text-base);line-height:1.65;-w
 #root .inline-post-input{font-size:13px!important}
 @media(max-width:600px){:root{--text-h1:24px;--text-h2:19px;--text-h3:17px}#root :where(input,select,textarea){font-size:16px!important}}
 @media print{#root :where(p,li,td,dd,dt){font-size:10pt!important}#root :where(button,input,select,textarea){font-size:10pt!important}}
+/* All mockup editors use the same UI typography, including nested settings. */
+#root .mockup-studio{font-size:14px!important}
+#root .mockup-studio h2{font-size:20px!important;line-height:1.5!important}
+#root .mockup-studio :where(p,label,legend,input,select,textarea,button,.btn,.mockup-preview-title,.mockup-preview-title span){font-size:14px!important;line-height:1.65!important}
+#root .mockup-studio :where(.mockup-note,.design-file-name){font-size:12px!important}
+#root .mockup-studio .mockup-controls::before{font-size:14px;font-weight:600;line-height:1.65}
+#root :where(.mockup-switch,.facebook-layout-tabs,.reports-view-tabs) .btn{font-size:14px!important;line-height:1.65!important;font-weight:600!important}
+#root .mockup-studio .inline-post-input{font-size:14px!important}
+#root .mockup-studio .inline-reaction-picker button{font-size:21px!important}
+#root .mockup-studio .kbzpay-popup-close{font-size:24px!important;line-height:1!important}

@@ -1,3 +1,4 @@
+import {DesignMockupSection} from './components/DesignMockupSection';
 import { scopedTokenData } from './utils/tokenScope';
 import { renewSubscriptionRecord } from './services/api';
 import { BrandLoading } from './components/BrandLoading';
@@ -74,6 +75,7 @@ const HASH_MAP = {
   'magnific': 'tokens',
   'important-work': 'important-work',
   'reminders': 'important-work',
+  'design-mockup':'design-mockup',
   'reports': 'reports',
   'reports-data': 'reports',
   'kbz-bank': 'kbz-bank',
@@ -266,6 +268,7 @@ function DashboardApp() {
 
   // Route permission validator
   const checkPermissionForSection = useCallback((sec) => {
+    if(sec==='design-mockup')sec='reports';
     if(sec==='brand-settings')return isSuperAdmin&&!hiddenMenus.includes(sec);
     if(sec==='production-guidelines') return isSuperAdmin && !hiddenMenus.includes(sec);
     if(sec.startsWith('asset-custom_')) {const pillar=assetPillars.find(p=>'asset-'+p.key===sec);return !!pillar&&!pillar.archived&&!pillar.mergedInto&&(isSuperAdmin||[...(pillar.viewRoles||[]),...(pillar.writeRoles||[])].includes(user?.role));}
@@ -646,6 +649,7 @@ function DashboardApp() {
         )}
 
         {/* VIEW 5: REPORTS & DATA */}
+        {activeSection==='design-mockup'&&<DesignMockupSection/>}
         {activeSection === 'reports' && (
           <Suspense
             fallback={

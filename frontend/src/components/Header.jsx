@@ -35,6 +35,7 @@ export function Header({
       alerts:{eyebrow:'Subscriptions',title:'Renewal alerts',desc:'Review upcoming renewals and send reminders.'},
       subscriptions:{eyebrow:'Creative tools',title:'Subscriptions',desc:'Plans, renewal dates and billing accounts.'},
       tokens:{eyebrow:'Creative tools',title:'Token usage',desc:'Track allocations, generation records and monthly usage.'},
+      'design-mockup':{eyebrow:'Asset pillars',title:'Design Mockup',desc:'Preview designs and download presentation mockups.'},
       reports:{eyebrow:'Creative team',title:reportView==='workspace'?'Creative workspace':'Reports',desc:reportView==='workspace'?'Team projects, approval slides and monthly worksheets.':'Project reports, exports and backups.'},
       'important-work':{eyebrow:'Team',title:'Important work',desc:'Priorities, deadlines and assigned work.'},
       'kbz-bank':{eyebrow:'Brand assets',title:'KBZ Bank',desc:'Logos, artwork and documents for KBZ Bank.'},

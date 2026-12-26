@@ -1,8 +1,3 @@
-import {FacebookImageSizes,FacebookCarousel} from './FacebookDesignTools';
-import { OAMockup } from './OAMockup';
-import { SplashMockup } from './SplashMockup';
-import { KBZPayMockup } from './KBZPayMockup';
-import { MockupStudio } from './MockupStudio';
 import { secureFetch } from '../services/secureFetch';
 import {canViewCreativeWorkspace,CreativeWorkspace} from './CreativeWorkspace';
 import React, { useState, useEffect, useRef } from 'react';
@@ -122,7 +117,6 @@ export function ReportsDataSection({
   const excelInputRef = useRef(null);
 
   // Live operational data
-  const [mockupTab, setMockupTab] = useState('kbzpay');
   const [suppliers, setSuppliers] = useState([]);
   const [productionOrders, setProductionOrders] = useState([]);
   const [assets, setAssets] = useState([]);
@@ -352,24 +346,8 @@ export function ReportsDataSection({
 
   return (
     <section className="card" id="reports" aria-label="Reports & Enterprise Data Hub">
-      <nav className="reports-view-tabs" aria-label="Reports or workspace"><button className={'btn '+(reportView==='reports'?'btn-primary':'btn-outline')} onClick={()=>setReportView('reports')}>Reports</button><button type="button" className={'btn '+(reportView==='mockups'?'btn-primary':'btn-outline')} onClick={()=>setReportView('mockups')}>Design Mockup</button>{canViewCreativeWorkspace(user)&&<button className={'btn '+(reportView==='workspace'?'btn-primary':'btn-outline')} onClick={()=>setReportView('workspace')}>Creative Team Workspace</button>}</nav>
-      <div hidden={reportView!=='mockups'}>
-      <div className="mockup-switch" role="group" aria-label="Choose mockup">
-        <button type="button" className={`btn ${mockupTab === 'kbzpay' ? 'btn-primary' : 'btn-outline'}`} aria-pressed={mockupTab === 'kbzpay'} aria-controls="kbzpay-mockup-panel" onClick={() => setMockupTab('kbzpay')}>KBZPay App Mockup</button>
-        <button type="button" className={`btn ${mockupTab === 'social' ? 'btn-primary' : 'btn-outline'}`} aria-pressed={mockupTab === 'social'} aria-controls="social-mockup-panel" onClick={() => setMockupTab('social')}>Social Post Mockup</button>
-        <button type="button" className={`btn ${mockupTab === 'splash' ? 'btn-primary' : 'btn-outline'}`} aria-pressed={mockupTab === 'splash'} aria-controls="splash-mockup-panel" onClick={() => setMockupTab('splash')}>Splash Screen</button>
-        <button type="button" className={`btn ${mockupTab === 'oa' ? 'btn-primary' : 'btn-outline'}`} aria-pressed={mockupTab === 'oa'} aria-controls="oa-mockup-panel" onClick={() => setMockupTab('oa')}>OA Mockup</button>
-        <button type="button" className={`btn ${mockupTab === 'carousel' ? 'btn-primary' : 'btn-outline'}`} aria-pressed={mockupTab === 'carousel'} onClick={() => setMockupTab('carousel')}>Facebook Carousel Ad</button>
-        <button type="button" className={`btn ${mockupTab === 'sizes' ? 'btn-primary' : 'btn-outline'}`} aria-pressed={mockupTab === 'sizes'} onClick={() => setMockupTab('sizes')}>Facebook Image Sizes</button>
-      </div>
-      <div hidden={mockupTab !== 'carousel'}><FacebookCarousel/></div>
-      <div hidden={mockupTab !== 'sizes'}><FacebookImageSizes/></div>
-      <div id="oa-mockup-panel" hidden={mockupTab !== 'oa'}><OAMockup/></div>
-      <div id="splash-mockup-panel" hidden={mockupTab !== 'splash'}><SplashMockup/></div>
-      <div id="kbzpay-mockup-panel" hidden={mockupTab !== 'kbzpay'}><KBZPayMockup/></div>
-      <div id="social-mockup-panel" hidden={mockupTab !== 'social'}><MockupStudio/></div>
-      </div>
-      {reportView==='mockups'?null:reportView==='workspace'?<CreativeWorkspace user={user}/>:<>
+      <nav className="reports-view-tabs" aria-label="Reports or workspace"><button className={'btn '+(reportView==='reports'?'btn-primary':'btn-outline')} onClick={()=>setReportView('reports')}>Reports</button>{canViewCreativeWorkspace(user)&&<button className={'btn '+(reportView==='workspace'?'btn-primary':'btn-outline')} onClick={()=>setReportView('workspace')}>Creative Team Workspace</button>}</nav>
+      {reportView==='workspace'?<CreativeWorkspace user={user}/>:<>
       {/* Module Header */}
       <div className="card-header">
         <div>

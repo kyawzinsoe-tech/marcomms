@@ -61,7 +61,7 @@ export function Sidebar({
     { id: 'kbz-comms', label: 'KBZBank Comms', icon: Megaphone, visible: canReadComms }
   ].filter((item) => item.visible);
 
-  const assetPillarItems = [...(isSuperAdmin?[{id:'production-guidelines',label:'Production Guidelines',icon:Printer}]:[]),...builtinAssetItems.map(item=>{const key=item.id.replaceAll('-','_');const config=assetPillars.find(p=>p.key===key);return {...item,label:config?.label||item.label,visible:!config?.archived&&!config?.mergedInto};}).filter(item=>item.visible),...assetPillars.filter(p=>p.key.startsWith('custom_')&&!p.archived&&!p.mergedInto&&(isSuperAdmin||[...(p.viewRoles||[]),...(p.writeRoles||[])].includes(user?.role))).map(p=>({id:'asset-'+p.key,label:p.label,icon:Building2}))];
+  const assetPillarItems = [{id:'design-mockup',label:'Design Mockup',icon:Palette,permissionMenu:'reports'},...(isSuperAdmin?[{id:'production-guidelines',label:'Production Guidelines',icon:Printer}]:[]),...builtinAssetItems.map(item=>{const key=item.id.replaceAll('-','_');const config=assetPillars.find(p=>p.key===key);return {...item,label:config?.label||item.label,visible:!config?.archived&&!config?.mergedInto};}).filter(item=>item.visible),...assetPillars.filter(p=>p.key.startsWith('custom_')&&!p.archived&&!p.mergedInto&&(isSuperAdmin||[...(p.viewRoles||[]),...(p.writeRoles||[])].includes(user?.role))).map(p=>({id:'asset-'+p.key,label:p.label,icon:Building2}))];
 
   const procurementItems = [
     { id: 'suppliers', label: 'Supplier Directory', icon: Truck, visible: canReadSuppliers },
@@ -90,7 +90,7 @@ export function Sidebar({
 
   const renderNavGroup = (items) => (
     <div className="nav-links">
-      {items.filter(item=>!hiddenMenus.includes(item.id) && (item.id.startsWith('asset-custom_') || canOpenMenu(user,item.id))).map((item) => {
+      {items.filter(item=>!hiddenMenus.includes(item.id) && (item.id.startsWith('asset-custom_') || canOpenMenu(user,item.permissionMenu||item.id))).map((item) => {
         const Icon = item.icon;
         const isActive = activeSection === item.id;
         const hasSeparator = Boolean(item.separatorBefore);

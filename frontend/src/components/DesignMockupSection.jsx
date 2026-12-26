@@ -4,7 +4,7 @@ import { SplashMockup } from './SplashMockup';
 import { KBZPayMockup } from './KBZPayMockup';
 import { MockupStudio } from './MockupStudio';
 import React,{useState} from 'react';
-const MOCKUP_TABS=['kbzpay','social','splash','oa','carousel','sizes'];
+import {MOCKUP_TABS} from '../utils/portalQuery';
 export function DesignMockupSection(){const [mockupTab,updateMockupTab]=useState(()=>{const tab=new URLSearchParams(window.location.search).get('mockup');return MOCKUP_TABS.includes(tab)?tab:'kbzpay'});const setMockupTab=tab=>{updateMockupTab(tab);const url=new URL(window.location.href);url.searchParams.set('mockup',tab);window.history.replaceState({},'',url.pathname+url.search+url.hash)};return <section className="card" aria-label="Design Mockup">
 
       <div className="mockup-switch" role="group" aria-label="Choose mockup">

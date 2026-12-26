@@ -1,3 +1,4 @@
+import {cleanPortalQuery} from './utils/portalQuery';
 import {DesignMockupSection} from './components/DesignMockupSection';
 import { scopedTokenData } from './utils/tokenScope';
 import { renewSubscriptionRecord } from './services/api';
@@ -865,12 +866,10 @@ function DashboardApp() {
 }
 
 export function App() {
-  // Remove tracking queries while retaining a validated public brand selection.
+  // Remove tracking queries while retaining validated brand and mockup navigation.
   useEffect(() => {
     if (typeof window !== 'undefined' && window.location.search) {
-      const brand=new URLSearchParams(window.location.search).get('brand');
-      const isBrandPage=/^\/brand\/identity(?:\/colors)?\/?$/.test(window.location.pathname);
-      const cleanUrl = window.location.pathname+(isBrandPage&&['kbz_bank','kbz_pay','kbz_comms'].includes(brand)?'?brand='+brand:'')+window.location.hash;
+      const cleanUrl = window.location.pathname+cleanPortalQuery(window.location.pathname,window.location.search)+window.location.hash;
       window.history.replaceState({}, document.title, cleanUrl);
     }
   }, []);

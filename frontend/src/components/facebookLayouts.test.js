@@ -48,3 +48,22 @@ it('includes all supplied feed, story, catalog and link dimensions',()=>{
  expect(sizes('feed-ad-square')).toEqual([1080,1080]);expect(sizes('feed-ad-landscape')).toEqual([1080,566]);expect(sizes('feed-ad')).toEqual([1080,1350]);
  expect(sizes('story')).toEqual([1080,1920]);expect(sizes('catalog')).toEqual([1024,1024]);expect(sizes('catalog-large')).toEqual([1200,1200]);expect(sizes('link')).toEqual([1200,628]);
 });
+
+it('aligns clickable artwork regions below captions and above reactions',async()=>{
+ const {artworkHitRegions}=await import('./facebookLayouts');
+ for(const layout of FACEBOOK_LAYOUTS){
+  const geometry=layoutRects(layout);
+  for(const captionHeight of [0,640,1600]){
+   const artTop=190+captionHeight,postHeight=artTop+geometry.height+210;
+   const regions=artworkHitRegions(layout,postHeight,geometry.height);
+   expect(regions).toHaveLength(geometry.rects.length);
+   for(const region of regions){const [x,y,w,h]=geometry.rects[region.index];
+    expect(region.left/100*geometry.width).toBeCloseTo(x);
+    expect(region.top/100*postHeight).toBeCloseTo(artTop+y);
+    expect(region.width/100*geometry.width).toBeCloseTo(w);
+    expect(region.height/100*postHeight).toBeCloseTo(h);
+    expect(region.top+region.height).toBeLessThanOrEqual((postHeight-210)/postHeight*100+.001);
+   }
+  }
+ }
+});

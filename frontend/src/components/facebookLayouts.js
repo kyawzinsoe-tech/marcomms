@@ -63,3 +63,9 @@ export function drawMorePhotos(ctx,layout,geometry){
  ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`600 ${Math.round(Math.min(w,h)*.3)}px Inter, sans-serif`;
  ctx.fillText(`+${remaining}`,x+w/2,y+h/2);ctx.restore();
 }
+
+// Align click targets with the art drawn into the full-post canvas, including long captions.
+export function artworkHitRegions(layout,postHeight,artHeight){
+ const geometry=layoutRects(layout),artTop=postHeight-artHeight-210;
+ return geometry.rects.map(([x,y,w,h],index)=>({index,left:x/geometry.width*100,top:(artTop+y)/postHeight*100,width:w/geometry.width*100,height:h/postHeight*100}));
+}

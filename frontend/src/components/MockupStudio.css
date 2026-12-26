@@ -105,3 +105,25 @@
 
 /* Portrait carousel thumbnails retain their selected artwork ratio. */
 .mockup-preview .carousel-card canvas{height:auto;aspect-ratio:auto;}
+
+/* Compact image tools: bulk add, numbered slots and primary exports stay together. */
+.mockup-studio .facebook-compact-controls{max-height:calc(100dvh - 40px);overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;gap:0}
+.facebook-quick-add .design-image-picker{align-items:stretch}
+.facebook-quick-add .design-add-button{justify-content:center;width:100%}
+.facebook-quick-add p,.facebook-options p{font-size:12px;margin:8px 0;color:var(--text-secondary)}
+.facebook-photo-slots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:10px 0 14px}
+.facebook-photo-slots button{position:relative;min-height:34px;border:1px solid var(--border-default);border-radius:6px;background:var(--bg-surface-secondary);color:var(--text-primary);cursor:pointer;font:inherit}
+.facebook-photo-slots button.is-selected{border-color:#0866ff;background:#e7f0ff;color:#0756a8;box-shadow:0 0 0 1px #0866ff}
+.facebook-slot-added{position:absolute;right:2px;bottom:0;font-size:10px;color:#087a47}
+.mockup-studio .facebook-compact-controls>.facebook-export-actions{padding:12px 0}
+.facebook-export-actions{display:flex;flex-direction:column;gap:8px}
+.facebook-export-actions .btn-primary{background:#f52f69;border-color:#f52f69;color:#fff}
+.facebook-export-actions label{margin-bottom:6px}
+.facebook-export-actions details .btn{margin-top:8px}
+.facebook-export-actions summary,.facebook-options summary{cursor:pointer;font-weight:600;font-size:13px;padding:10px 0}
+.facebook-options{padding:4px 0}
+.facebook-options label{margin:12px 0}
+.inline-artwork-editor{position:absolute;inset:0;pointer-events:none}
+.inline-artwork-hit{cursor:pointer;touch-action:pan-y}
+.inline-artwork-hit:focus-visible{outline:2px solid #0866ff;outline-offset:-2px}
+@media(max-width:850px){.mockup-studio .facebook-compact-controls{max-height:none;overflow:visible}.facebook-photo-slots{grid-template-columns:repeat(6,minmax(0,1fr))}}

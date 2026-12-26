@@ -1,0 +1,1 @@
+export function animateMockup(canvas){if(!canvas?.animate||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;canvas.getAnimations?.().forEach(animation=>animation.cancel());canvas.animate([{opacity:.45,transform:'translateX(5px)'},{opacity:1,transform:'translateX(0)'}],{duration:220,easing:'cubic-bezier(.22,1,.36,1)'})}

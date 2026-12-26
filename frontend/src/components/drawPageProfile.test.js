@@ -1,0 +1,5 @@
+import {it,expect} from 'vitest';
+import {drawPageProfile} from './drawPageProfile';
+function render(name,verified=true){const texts=[],arcs=[];const ctx=new Proxy({measureText:t=>({width:t.length*30}),fillText:(...args)=>texts.push(args),arc:(...args)=>arcs.push(args)},{get:(obj,key)=>key in obj?obj[key]:()=>{},set:(obj,key,value)=>{obj[key]=value;return true}});drawPageProfile(ctx,null,null,()=>{},{},{},{name,verified,online:false,category:'Bank',followers:'100 followers',bio:'About',followed:'Friends',followButton:'Follow',callButton:'Call',tabs:'All Photos',glance:'At a glance',price:'$',website:'example.com',phone:'123',email:'a@example.com'},[]);return{text:texts.find(row=>row[0]===name),badge:arcs.find(row=>row[2]===22)}}
+it('keeps verified badge a constant gap after short and long names',()=>{for(const name of ['A','Fact&Check','A much longer page name']){const {text,badge}=render(name);expect(badge[0]-(text[1]+text[3])).toBe(38);expect(badge[1]).toBe(text[2]);expect(text[1]+(text[3]+62)/2).toBe(540)}});
+it('omits the badge when verification is switched off',()=>{expect(render('No badge',false).badge).toBeUndefined()});

@@ -17,7 +17,8 @@ it('grows comments without overlapping reply actions or the emoji composer',()=>
 });
 it('reports the expanded footer geometry without moving artwork click targets',()=>{
  const ctx=context(),target={getContext:()=>ctx},layout=FACEBOOK_LAYOUTS.find(l=>l.id==='more-square'),geo=layoutRects(layout),art={width:geo.width,height:geo.height};
- const g=renderFacebookPost(target,art,{...DEFAULT_FACEBOOK_ENGAGEMENT,name:'KBZ Bank',caption:'Sample caption'});
+ const getContext=vi.spyOn(HTMLCanvasElement.prototype,'getContext').mockReturnValue(ctx);
+ const g=renderFacebookPost(target,art,{...DEFAULT_FACEBOOK_ENGAGEMENT,name:'KBZ Bank',caption:'Sample caption'});getContext.mockRestore();
  expect(target.height).toBe(g.engagementTop+g.engagementHeight);expect(g.engagementHeight).toBeGreaterThan(210);
  const hits=artworkHitRegions(layout,g.height,g.artHeight,g.engagementHeight);
  expect(hits[0].top/100*g.height).toBeCloseTo(g.artTop);expect(hits.at(-1).top+hits.at(-1).height).toBeLessThanOrEqual(g.engagementTop/g.height*100+.001);

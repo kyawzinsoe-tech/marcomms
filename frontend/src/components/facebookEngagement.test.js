@@ -22,3 +22,11 @@ it('reports the expanded footer geometry without moving artwork click targets',(
  const hits=artworkHitRegions(layout,g.height,g.artHeight,g.engagementHeight);
  expect(hits[0].top/100*g.height).toBeCloseTo(g.artTop);expect(hits.at(-1).top+hits.at(-1).height).toBeLessThanOrEqual(g.engagementTop/g.height*100+.001);
 });
+it('keeps all action icons and counts on a consistent baseline and spacing',async()=>{
+ const {ENGAGEMENT_ACTIONS,REACTION_GROUP}=await import('./facebookEngagement');
+ expect(ENGAGEMENT_ACTIONS.map(a=>a.countX-a.iconX)).toEqual([85,85,85]);
+ const ctx=context();drawFacebookEngagement(ctx,0);
+ const counts=ctx.fillText.mock.calls.filter(([text])=>['97','32','2'].includes(text));
+ expect(counts.map(([,x,y])=>[x,y])).toEqual([[140,80],[355,80],[570,80]]);
+ expect(REACTION_GROUP.right+REACTION_GROUP.radius).toBeLessThan(1200);
+});

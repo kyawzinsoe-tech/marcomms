@@ -1,12 +1,13 @@
 import React,{useRef,useState} from 'react';
 import {POST_REACTIONS,DEFAULT_FACEBOOK_ENGAGEMENT} from './facebookPost';
+import {REACTION_GROUP} from './facebookEngagement';
 export function InlinePostEditor({profile,update,postHeight,artHeight,geometry,onLogo}){
  const [active,setActive]=useState(null),[showReactions,setShowReactions]=useState(false),file=useRef(null);
  const artTop=geometry?.artTop??postHeight-artHeight-210,engagementTop=geometry?.engagementTop??artTop+artHeight;
  const captionHeight=Math.max(48,artTop-190);
  const footerFields=geometry?.engagement?.fields??[['likes','Reaction count',135,27,105,68],['comments','Comment count',350,27,105,68],['shares','Share count',560,27,105,68]];
  const fields=[['name','Page name',180,25,900,65],['date','Date / visibility',180,97,900,62],['caption','Post caption',30,180,1140,captionHeight],...footerFields.map(([key,label,x,y,w,h])=>[key,label,x,engagementTop+y,w,h])];
- const chosen=profile.reactions||DEFAULT_FACEBOOK_ENGAGEMENT.reactions,reactionLeft=Math.max(740,Math.min(1040,1150-(chosen.length-1)*59-32));
+ const chosen=profile.reactions||DEFAULT_FACEBOOK_ENGAGEMENT.reactions,reactionLeft=Math.max(740,Math.min(1040,REACTION_GROUP.right-(chosen.length-1)*REACTION_GROUP.spacing-REACTION_GROUP.radius-4));
  return <div className="inline-post-editor" style={{height:'100%'}}>
   <input ref={file} type="file" accept="image/png,image/jpeg" hidden onChange={onLogo}/>
   <button type="button" className="inline-edit-hit" aria-label="Change profile picture" style={{left:'2.5%',top:`${29/postHeight*100}%`,width:'9.67%',height:`${116/postHeight*100}%`}} onClick={()=>file.current.click()}/>

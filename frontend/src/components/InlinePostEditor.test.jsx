@@ -12,3 +12,8 @@ it('edits the sample comment author and body directly in the preview',()=>{
  fireEvent.click(screen.getByRole('button',{name:'Edit Comment author'}));fireEvent.change(screen.getByRole('textbox',{name:'Comment author'}),{target:{value:'Updated Bank'}});expect(update).toHaveBeenCalledWith('commentName','Updated Bank');
  fireEvent.blur(screen.getByRole('textbox',{name:'Comment author'}));fireEvent.click(screen.getByRole('button',{name:'Edit Comment text'}));fireEvent.change(screen.getByRole('textbox',{name:'Comment text'}),{target:{value:'Updated sample comment'}});expect(update).toHaveBeenCalledWith('commentText','Updated sample comment');
 });
+it('keeps the reaction picker easy to reopen after clearing all reactions',()=>{
+ render(<InlinePostEditor profile={{...profile,reactions:[]}} update={()=>{}} postHeight={2400} artHeight={1200} onLogo={()=>{}}/>);
+ const button=screen.getByRole('button',{name:'Choose reactions'});expect(parseFloat(button.style.width)).toBeGreaterThanOrEqual(13);
+ fireEvent.click(button);expect(screen.getByRole('button',{name:'Love'})).toBeTruthy();
+});

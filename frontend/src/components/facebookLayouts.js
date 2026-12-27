@@ -65,7 +65,7 @@ export function drawMorePhotos(ctx,layout,geometry){
 }
 
 // Align click targets with the art drawn into the full-post canvas, including long captions.
-export function artworkHitRegions(layout,postHeight,artHeight){
- const geometry=layoutRects(layout),artTop=postHeight-artHeight-210;
+export function artworkHitRegions(layout,postHeight,artHeight,engagementHeight=210){
+ const geometry=layoutRects(layout),artTop=postHeight-artHeight-engagementHeight;
  return geometry.rects.map(([x,y,w,h],index)=>({index,left:x/geometry.width*100,top:(artTop+y)/postHeight*100,width:w/geometry.width*100,height:h/postHeight*100}));
 }

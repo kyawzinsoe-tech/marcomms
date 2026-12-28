@@ -127,3 +127,4 @@
 .inline-artwork-hit{cursor:pointer;touch-action:pan-y}
 .inline-artwork-hit:focus-visible{outline:2px solid #0866ff;outline-offset:-2px}
 @media(max-width:850px){.mockup-studio .facebook-compact-controls{max-height:none;overflow:visible}.facebook-photo-slots{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.gift-set-surface{position:relative;max-width:620px;margin:auto}.mockup-preview .gift-set-surface canvas{max-width:none;width:100%;height:auto}.gift-set-surface>.inline-edit-hit{cursor:pointer}

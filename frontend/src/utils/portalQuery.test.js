@@ -1,7 +1,7 @@
 import {it,expect} from 'vitest';
 import {cleanPortalQuery} from './portalQuery';
 it('preserves Facebook mockup links through initial URL cleanup',()=>{
- for(const tab of ['sizes','carousel'])expect(cleanPortalQuery('/',`?mockup=${tab}&utm_source=test`)).toBe(`?mockup=${tab}`);
+ for(const tab of ['sizes','carousel','giftset'])expect(cleanPortalQuery('/',`?mockup=${tab}&utm_source=test`)).toBe(`?mockup=${tab}`);
 });
 it('drops unsupported mockup values and keeps validated brand selections',()=>{
  expect(cleanPortalQuery('/','?mockup=unknown&utm_source=test')).toBe('');

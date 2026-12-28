@@ -1,4 +1,4 @@
-export const MOCKUP_TABS=['kbzpay','social','splash','oa','carousel','sizes'];
+export const MOCKUP_TABS=['kbzpay','social','splash','oa','carousel','sizes','giftset'];
 // Retain only supported navigation choices; discard unrelated tracking queries.
 export function cleanPortalQuery(pathname,search){
  const input=new URLSearchParams(search),output=new URLSearchParams();

@@ -1,3 +1,4 @@
+import {GiftSetMockup} from './GiftSetMockup';
 import {FacebookImageSizes,FacebookCarousel} from './FacebookDesignTools';
 import { OAMockup } from './OAMockup';
 import { SplashMockup } from './SplashMockup';
@@ -14,7 +15,9 @@ export function DesignMockupSection(){const [mockupTab,updateMockupTab]=useState
         <button type="button" className={`btn ${mockupTab === 'oa' ? 'btn-primary' : 'btn-outline'}`} aria-pressed={mockupTab === 'oa'} aria-controls="oa-mockup-panel" onClick={() => setMockupTab('oa')}>OA Mockup</button>
         <button type="button" className={`btn ${mockupTab === 'carousel' ? 'btn-primary' : 'btn-outline'}`} aria-pressed={mockupTab === 'carousel'} onClick={() => setMockupTab('carousel')}>Facebook Carousel Ad</button>
         <button type="button" className={`btn ${mockupTab === 'sizes' ? 'btn-primary' : 'btn-outline'}`} aria-pressed={mockupTab === 'sizes'} onClick={() => setMockupTab('sizes')}>Facebook Image Sizes</button>
+        <button type="button" className={`btn ${mockupTab === 'giftset' ? 'btn-primary' : 'btn-outline'}`} aria-pressed={mockupTab === 'giftset'} onClick={() => setMockupTab('giftset')}>Gift Set</button>
       </div>
+      <div hidden={mockupTab !== 'giftset'}><GiftSetMockup/></div>
       <div hidden={mockupTab !== 'carousel'}><FacebookCarousel/></div>
       <div hidden={mockupTab !== 'sizes'}><FacebookImageSizes/></div>
       <div id="oa-mockup-panel" hidden={mockupTab !== 'oa'}><OAMockup/></div>

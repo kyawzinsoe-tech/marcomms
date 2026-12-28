@@ -21,11 +21,11 @@ test('HTTP order flow reserves once, rejects overselling and restores cancelled 
   if(order&&update.$set){order.status=update.$set['orders.$.status'];order.updatedAt=update.$set['orders.$.updatedAt'];}
   return row;
  };
- const app=express();app.use(express.json());app.use((req,res,next)=>{req.user={_id:req.get('x-test-user')||customer,name:'Fixture Staff',role:req.get('x-test-role')||'viewer'};next();});app.use('/api/gift-sets',routes);app.use((err,req,res,next)=>res.status(err.statusCode||500).json({error:err.message}));
+ const app=express();app.use(express.json());app.use((req,res,next)=>{req.user={_id:req.get('x-test-user')||customer,name:'Fixture Staff',department:'KBZPay',role:req.get('x-test-role')||'viewer'};next();});app.use('/api/gift-sets',routes);app.use((err,req,res,next)=>res.status(err.statusCode||500).json({error:err.message}));
  const server=app.listen(0,'127.0.0.1');await new Promise(resolve=>server.once('listening',resolve));const base=`http://127.0.0.1:${server.address().port}/api/gift-sets/${productId}`;
- const place=requestId=>fetch(base+'/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestId,quantity:3,expectedPrice:45000})});
+ const place=requestId=>fetch(base+'/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestId,quantity:3,expectedPrice:45000,customerDepartment:'Spoofed Department'})});
  try{
-  const results=await Promise.all([place(first),place(second)]);assert.deepEqual(results.map(r=>r.status).sort(),[201,409]);assert.equal(row.stock,2);assert.equal(row.reserved,3);assert.equal(row.orders.length,1);assert.equal(row.orders[0].total,135000);
+  const results=await Promise.all([place(first),place(second)]);assert.deepEqual(results.map(r=>r.status).sort(),[201,409]);assert.equal(row.stock,2);assert.equal(row.reserved,3);assert.equal(row.orders.length,1);assert.equal(row.orders[0].total,135000);assert.equal(row.orders[0].customerDepartment,'KBZPay');
   const saved=row.orders[0].requestId;assert.equal((await place(saved)).status,200);assert.equal(row.stock,2);
   const cancel=()=>fetch(base+'/orders/'+saved,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:'cancelled'})});
   assert.equal((await cancel()).status,200);assert.equal(row.stock,5);assert.equal(row.reserved,0);assert.equal((await cancel()).status,409);assert.equal(row.stock,5);

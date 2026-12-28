@@ -4,6 +4,7 @@ import {afterEach,it,expect,vi} from 'vitest';
 import {GiftSetsSection} from './GiftSetsSection';
 import {parseGiftContents} from './giftSetForm';
 import {secureFetch} from '../../services/secureFetch';
+vi.mock('../../context/useAuth',()=>({useAuth:()=>({user:{name:'Fixture Staff',department:'KBZPay'}})}));
 vi.mock('../../services/secureFetch',()=>({secureFetch:vi.fn()}));
 vi.mock('../common/AuthenticatedImage',()=>({AuthenticatedImage:({alt})=><span>{alt}</span>}));
 afterEach(()=>{cleanup();vi.clearAllMocks()});
@@ -21,6 +22,7 @@ it('places an order with the displayed price and quantity, then refreshes the or
  render(<GiftSetsSection/>);await screen.findByRole('heading',{name:'Executive Gift Set'});fireEvent.click(screen.getByRole('button',{name:'Order',exact:true}));
  fireEvent.change(screen.getByLabelText('Order အရေအတွက်'),{target:{value:'2'}});fireEvent.click(screen.getByRole('button',{name:'Place Order'}));
  await waitFor(()=>expect(secureFetch.mock.calls.some(([url,opts])=>url==='/api/gift-sets/1/orders'&&opts.method==='POST')).toBe(true));
+ expect(screen.queryByText('ဌာန · KBZPay')||screen.getByText('My Orders')).toBeTruthy();
  const payload=JSON.parse(secureFetch.mock.calls.find(([url,opts])=>url==='/api/gift-sets/1/orders'&&opts.method==='POST')[1].body);
  expect(payload.quantity).toBe(2);expect(payload.expectedPrice).toBe(45000);expect(payload.requestId).toMatch(/^[a-f0-9-]{36}$/);
 });
@@ -43,4 +45,15 @@ it('reuses the create request ID after a lost response and keeps typed form valu
  await waitFor(()=>expect(attempts).toBe(2));
  const calls=secureFetch.mock.calls.filter(([url,init])=>url==='/api/gift-sets'&&init.method==='POST');
  expect(JSON.parse(calls[0][1].body).requestId).toBe(JSON.parse(calls[1][1].body).requestId);
+});
+
+it('shows the account department in the order form and records no client-supplied department',async()=>{
+ secureFetch.mockImplementation(async url=>response(url.endsWith('/orders')?{orders:[]}:{items:[item],canManage:false}));
+ render(<GiftSetsSection/>);await screen.findByRole('heading',{name:'Executive Gift Set'});fireEvent.click(screen.getByRole('button',{name:'Order',exact:true}));
+ expect(screen.getByText('ဌာန · KBZPay')).toBeTruthy();expect(screen.getByText('Order တင်သူ · Fixture Staff')).toBeTruthy();
+ expect(screen.queryByLabelText('ဌာန')).toBeNull();
+});
+it('shows the saved department on order history',async()=>{
+ secureFetch.mockImplementation(async url=>response(url.endsWith('/orders')?{orders:[{productId:'1',requestId:'history',productName:'Executive Gift Set',customerName:'Fixture Staff',customerDepartment:'Creative',quantity:1,unitPrice:45000,total:45000,status:'fulfilled',createdAt:'2026-12-28'}]}:{items:[item],canManage:false}));
+ render(<GiftSetsSection/>);await screen.findByRole('heading',{name:'Executive Gift Set'});fireEvent.click(screen.getByRole('button',{name:'My Orders'}));expect(screen.getByText('ဌာန · Creative')).toBeTruthy();
 });

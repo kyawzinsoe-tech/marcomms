@@ -1,6 +1,6 @@
 const mongoose=require('mongoose');
 const order=new mongoose.Schema({
- requestId:{type:String,required:true},customerId:{type:mongoose.Schema.Types.ObjectId,required:true},customerName:{type:String,required:true},productName:String,
+ requestId:{type:String,required:true},customerId:{type:mongoose.Schema.Types.ObjectId,required:true},customerName:{type:String,required:true},customerDepartment:{type:String,maxLength:160,default:''},productName:String,
  quantity:{type:Number,required:true},unitPrice:{type:Number,required:true},total:{type:Number,required:true},note:String,
  status:{type:String,enum:['pending','accepted','fulfilled','cancelled'],default:'pending'},createdAt:{type:Date,default:Date.now},updatedAt:{type:Date,default:Date.now}
 },{_id:false});

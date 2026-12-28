@@ -1,6 +1,6 @@
 const express=require('express'),mongoose=require('mongoose');
 const GiftSet=require('../models/GiftSet');
-const {fail,integer,canManage,productInput,orderInput,reservationFilter,transitionAllowed}=require('../services/giftSetRules');
+const {createIdentity,fail,integer,canManage,productInput,orderInput,reservationFilter,transitionAllowed}=require('../services/giftSetRules');
 const {logAuditEvent}=require('../utils/auditLogger');
 const router=express.Router();
 function validImage(buffer,type){if(!Buffer.isBuffer(buffer))return false;return type==='image/png'?buffer.length>=8&&buffer.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])):type==='image/jpeg'&&buffer.length>=3&&buffer[0]===255&&buffer[1]===216&&buffer[2]===255;}
@@ -11,7 +11,13 @@ const audit=(req,action,targetId,metadata={})=>logAuditEvent({actorId:req.user._
 function product(row){return{id:String(row._id),name:row.name,category:row.category,description:row.description,designDetails:row.designDetails,contents:row.contents,price:row.price,stock:row.stock,reserved:row.reserved,sold:row.sold,archived:row.archived,version:row.version,imageUrl:row.hasImage?`/api/gift-sets/${row._id}/image?v=${row.version}`:'',updatedAt:row.updatedAt};}
 router.get('/',wrap(async(req,res)=>{res.set('Cache-Control','no-store');const rows=await GiftSet.find(canManage(req.user)?{}:{archived:false}).sort({createdAt:-1}).limit(200);res.json({items:rows.map(product),canManage:canManage(req.user)});}));
 router.get('/orders',wrap(async(req,res)=>{res.set('Cache-Control','no-store');const rows=await GiftSet.aggregate([{$unwind:'$orders'},...(!canManage(req.user)?[{$match:{'orders.customerId':new mongoose.Types.ObjectId(String(req.user._id))}}]:[]),{$sort:{'orders.createdAt':-1}},{$limit:200},{$project:{_id:0,productId:{$toString:'$_id'},order:'$orders'}}]);res.json({orders:rows.map(row=>({...row.order,productId:row.productId,customerId:String(row.order.customerId)}))});}));
-router.post('/',wrap(async(req,res)=>{manager(req);const row=await GiftSet.create({...productInput(req.body,true),createdBy:req.user._id});audit(req,'GIFT_SET_CREATED',row._id);res.status(201).json({item:product(row)});}));
+router.post('/',wrap(async(req,res)=>{
+ manager(req);const payload=productInput(req.body,true),key=createIdentity(req.user._id,req.body.requestId,payload);
+ const replay=async()=>{const row=await GiftSet.findById(key.id).select('+createFingerprint');if(!row||String(row.createdBy)!==String(req.user._id)||row.createFingerprint!==key.fingerprint)fail('This save request was already used. Refresh the catalogue before saving again.',409);return res.json({item:product(row),replayed:true});};
+ if(await GiftSet.exists({_id:key.id}))return replay();
+ let row;try{row=await GiftSet.create({...payload,_id:key.id,createFingerprint:key.fingerprint,createdBy:req.user._id});}catch(error){if(error.code===11000)return replay();throw error;}
+ audit(req,'GIFT_SET_CREATED',row._id);res.status(201).json({item:product(row)});
+}));
 router.put('/:id',wrap(async(req,res)=>{manager(req);const fields=productInput(req.body);const version=integer(req.body.version,0,1e12,'Version');const row=await GiftSet.findOneAndUpdate({_id:id(req),version},{$set:fields,$inc:{version:1}},{new:true,runValidators:true});if(!row)fail('This Gift Set changed. Refresh before saving.',409);audit(req,'GIFT_SET_UPDATED',row._id);res.json({item:product(row)});}));
 router.post('/:id/stock',wrap(async(req,res)=>{manager(req);const amount=integer(req.body.quantity,1,1000000,'Stock quantity');if(!['in','out'].includes(req.body.direction))fail('Select stock in or stock out.');const delta=req.body.direction==='in'?amount:-amount;const row=await GiftSet.findOneAndUpdate({_id:id(req),stock:delta<0?{$gte:amount}:{$lte:100000000-delta}},{$inc:{stock:delta,version:1}},{new:true});if(!row)fail('Stock changed or the adjustment exceeds available stock. Refresh and retry.',409);audit(req,delta>0?'GIFT_STOCK_RECEIVED':'GIFT_STOCK_ADJUSTED',row._id,{quantity:amount,direction:req.body.direction});res.json({item:product(row)});}));
 router.get('/:id/image',wrap(async(req,res)=>{const row=await GiftSet.findOne({_id:id(req),...(!canManage(req.user)?{archived:false}:{})}).select('+imageData');if(!row?.imageData)fail('Image not found.',404);res.set({'Content-Type':'image/webp','Cache-Control':'private, no-store'}).send(row.imageData);}));

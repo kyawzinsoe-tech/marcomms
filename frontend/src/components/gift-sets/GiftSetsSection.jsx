@@ -1,26 +1,28 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {Gift,Plus,RefreshCw,X} from 'lucide-react';
-import {secureFetch} from '../../services/secureFetch';
+import {giftSetApi as api} from './giftSetApi';
 import {AuthenticatedImage} from '../common/AuthenticatedImage';
 import {EMPTY_GIFT,parseGiftContents} from './giftSetForm';
 import './GiftSets.css';
 const money=value=>'MMK '+Number(value||0).toLocaleString('en-US');
-async function api(path='',body,method='GET'){
- const file=body instanceof File;
- const response=await secureFetch('/api/gift-sets'+path,{method,headers:body?{'Content-Type':file?body.type:'application/json'}:{},...(body?{body:file?body:JSON.stringify(body)}:{})});
- const result=await response.json().catch(()=>({}));if(!response.ok){const e=new Error(result.error||'Unable to complete the request.');e.status=response.status;throw e;}return result;
-}
 function Dialog({title,close,children,busy}){return <div className="modal-overlay"><section className="modal-card gift-dialog" role="dialog" aria-modal="true" aria-label={title}><header><h3>{title}</h3><button className="btn btn-outline" aria-label="Close Gift Set dialog" disabled={busy} onClick={close}><X size={18}/></button></header>{children}</section></div>}
 export function GiftSetsSection(){
  const [items,setItems]=useState([]),[orders,setOrders]=useState([]),[manage,setManage]=useState(false),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[search,setSearch]=useState(''),[tab,setTab]=useState('catalogue');
  const [selected,setSelected]=useState(null),[editor,setEditor]=useState(null),[form,setForm]=useState(EMPTY_GIFT),[image,setImage]=useState(null),[qty,setQty]=useState(1),[note,setNote]=useState(''),[orderOpen,setOrderOpen]=useState(false),[stockOpen,setStockOpen]=useState(false),[direction,setDirection]=useState('in');
- const attempt=useRef(null);
+ const attempt=useRef(null),createAttempt=useRef(null);
  const load=useCallback(async()=>{const [catalogue,history]=await Promise.all([api(),api('/orders')]);setItems(catalogue.items);setManage(catalogue.canManage);setOrders(history.orders);},[]);
  useEffect(()=>{load().catch(e=>setError(e.message)).finally(()=>setLoading(false));},[load]);
  const act=async fn=>{if(busy)return;setBusy(true);setError('');setNotice('');try{await fn();await load();}catch(e){setError(e.message);}finally{setBusy(false);}};
- const openEditor=item=>{setError('');setEditor(item||{});setForm(item?{...item,contentsText:item.contents.map(row=>`${row.name} × ${row.quantity}`).join('\n')}:EMPTY_GIFT);setImage(null);};
+ const openEditor=item=>{setError('');setEditor(item||{});createAttempt.current=null;setForm(item?{...item,contentsText:item.contents.map(row=>`${row.name} × ${row.quantity}`).join('\n')}:EMPTY_GIFT);setImage(null);};
  const close=()=>{if(busy)return;setSelected(null);setEditor(null);setOrderOpen(false);setStockOpen(false);attempt.current=null;};
- const save=e=>{e.preventDefault();act(async()=>{const payload={...form,contents:parseGiftContents(form.contentsText)};const saved=await api(editor.id?'/'+editor.id:'',payload,editor.id?'PUT':'POST');setEditor(null);if(image){try{await api('/'+saved.item.id+'/image',image,'PUT');}catch{setNotice('Gift Set သိမ်းပြီးပါပြီ။ ပုံတင်ခြင်း မအောင်မြင်သဖြင့် Edit မှ ပြန်တင်ပါ။');return;}}setNotice('Gift Set သိမ်းပြီးပါပြီ။');});};
+ const save=e=>{e.preventDefault();act(async()=>{
+  const payload={...form,contents:parseGiftContents(form.contentsText)};
+  if(!editor.id){const fingerprint=JSON.stringify(payload);if(!createAttempt.current||createAttempt.current.fingerprint!==fingerprint)createAttempt.current={fingerprint,requestId:crypto.randomUUID()};payload.requestId=createAttempt.current.requestId;}
+  const saved=await api(editor.id?'/'+editor.id:'',payload,editor.id?'PUT':'POST');
+  createAttempt.current=null;setEditor(null);
+  if(image){try{await api('/'+saved.item.id+'/image',image,'PUT');}catch{setNotice('Gift Set သိမ်းပြီးပါပြီ။ ပုံတင်ခြင်း မအောင်မြင်သဖြင့် Edit မှ ပြန်တင်ပါ။');return;}}
+  setNotice(saved.replayed?'Gift Set ကို သိမ်းထားပြီးသား ဖြစ်ပါတယ်။ စာရင်းထပ်မတိုးပါ။':'Gift Set သိမ်းပြီးပါပြီ။');
+ });};
  const order=e=>{e.preventDefault();act(async()=>{attempt.current??={requestId:crypto.randomUUID(),quantity:Number(qty),expectedPrice:selected.price,note};try{await api('/'+selected.id+'/orders',attempt.current,'POST');}catch(e){if(e.status&&e.status<500)attempt.current=null;throw e;}setOrderOpen(false);setSelected(null);attempt.current=null;setTab('orders');setNotice('Order တင်ပြီးပါပြီ။ ရွေးထားသောအရေအတွက်ကို လက်ကျန်မှ ချန်ထားပါပြီ။');});};
  const changeStatus=(row,status)=>act(async()=>{await api(`/${row.productId}/orders/${row.requestId}`,{status},'PATCH');setNotice('Order status ပြောင်းပြီးပါပြီ။');});
  const rows=items.filter(item=>(item.name+' '+item.category).toLowerCase().includes(search.toLowerCase()));

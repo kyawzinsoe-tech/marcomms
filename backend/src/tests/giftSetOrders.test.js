@@ -39,3 +39,14 @@ test('HTTP order flow reserves once, rejects overselling and restores cancelled 
 
  }finally{server.closeAllConnections?.();await new Promise(resolve=>server.close(resolve));Object.assign(Model,original);}
 });
+test('repeating a product save after a lost response returns the original product without adding stock twice',async()=>{
+ const original={exists:Model.exists,create:Model.create,findById:Model.findById};let row,created=0;
+ Model.exists=async()=>row?{_id:row._id}:null;
+ Model.create=async data=>{created++;row={...data,contents:data.contents,version:0,reserved:0,sold:0};return row;};
+ Model.findById=()=>({select:async()=>row});
+ const app=express();app.use(express.json());app.use((req,res,next)=>{req.user={_id:customer,name:'Fixture Admin',role:'admin'};next();});app.use('/api/gift-sets',routes);app.use((err,req,res,next)=>res.status(err.statusCode||500).json({error:err.message}));
+ const server=app.listen(0,'127.0.0.1');await new Promise(resolve=>server.once('listening',resolve));
+ const save=(price=50000)=>fetch(`http://127.0.0.1:${server.address().port}/api/gift-sets`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Fixture Gift',contents:[{name:'Pen',quantity:1}],price,stock:2000,requestId:first})});
+ try{assert.equal((await save()).status,201);const replay=await save();assert.equal(replay.status,200);assert.equal((await replay.json()).replayed,true);assert.equal(created,1);assert.equal(row.stock,2000);assert.equal((await save(60000)).status,409);assert.equal(created,1);}
+ finally{server.closeAllConnections?.();await new Promise(resolve=>server.close(resolve));Object.assign(Model,original);}
+});

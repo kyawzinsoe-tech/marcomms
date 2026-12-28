@@ -28,3 +28,19 @@ it('parses included contents with Myanmar quantities and rejects invalid counts'
  expect(parseGiftContents('Notebook × ၂\nPen × 1')).toEqual([{name:'Notebook',quantity:2},{name:'Pen',quantity:1}]);
  expect(()=>parseGiftContents('Pen × 0')).toThrow();expect(()=>parseGiftContents('')).toThrow();
 });
+it('reuses the create request ID after a lost response and keeps typed form values',async()=>{
+ let attempts=0;
+ secureFetch.mockImplementation(async(url,init)=>{
+  if(init?.method==='POST'){attempts++;if(attempts===1)throw new TypeError('Failed to fetch');return response({item,replayed:true});}
+  return response(url.endsWith('/orders')?{orders:[]}:{items:[],canManage:true});
+ });
+ render(<GiftSetsSection/>);await screen.findAllByRole('button',{name:'Add Gift Set'});fireEvent.click(screen.getAllByRole('button',{name:'Add Gift Set'})[0]);
+ fireEvent.click(screen.getByText('Use sample details · Stock 0'));
+ fireEvent.click(screen.getByRole('button',{name:'Save Gift Set'}));
+ await screen.findAllByText(/Server ချိတ်ဆက်မှု ပြတ်သွားပါတယ်/);
+ expect(screen.getByLabelText('Gift Set နာမည်').value).toBe('Sample Corporate Gift Set');
+ fireEvent.click(screen.getByRole('button',{name:'Save Gift Set'}));
+ await waitFor(()=>expect(attempts).toBe(2));
+ const calls=secureFetch.mock.calls.filter(([url,init])=>url==='/api/gift-sets'&&init.method==='POST');
+ expect(JSON.parse(calls[0][1].body).requestId).toBe(JSON.parse(calls[1][1].body).requestId);
+});

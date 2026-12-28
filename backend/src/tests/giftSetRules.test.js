@@ -32,3 +32,10 @@ test('management roles and explicit menu authorization are enforced independentl
  assert.equal(canManage({role:'procurement_officer'}),true);
  assert.equal(API_MENUS['gift-sets'],'gift-sets');assert.deepEqual(validateAssignedMenus(['gift-sets']),['gift-sets']);
 });
+test('create retries map to a fixed per-user product ID and detect changed payloads',()=>{
+ const {createIdentity}=require('../services/giftSetRules');const a=createIdentity('one',requestId,sample),b=createIdentity('one',requestId,sample);
+ assert.deepEqual(a,b);assert.match(a.id,/^[a-f0-9]{24}$/);
+ assert.notEqual(createIdentity('two',requestId,sample).id,a.id);
+ assert.notEqual(createIdentity('one',requestId,{...sample,price:50000}).fingerprint,a.fingerprint);
+ assert.throws(()=>createIdentity('one','wrong',sample));
+});

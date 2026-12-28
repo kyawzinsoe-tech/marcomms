@@ -76,6 +76,8 @@ const HASH_MAP = {
   'magnific': 'tokens',
   'important-work': 'important-work',
   'reminders': 'important-work',
+  'gift-sets':'gift-sets',
+  'gift-set':'gift-sets',
   'design-mockup':'design-mockup',
   'reports': 'reports',
   'reports-data': 'reports',
@@ -100,12 +102,14 @@ const HASH_MAP = {
 };
 
 const getCanonicalSection = (hash) => {
+  if((!hash||hash==='#design-mockup')&&new URLSearchParams(window.location.search).get('mockup')==='giftset')return 'gift-sets';
   if (!hash) return 'dashboard';
   const clean = hash.replace(/^#\/?/, '').trim().toLowerCase();
   return /^asset-custom_[a-f0-9]+$/.test(clean) ? clean : HASH_MAP[clean] || 'dashboard';
 };
 
 const incomingResetToken = consumePasswordResetLink(window.location, window.history);
+if(['/', '/index.html'].includes(window.location.pathname)&&new URLSearchParams(window.location.search).get('mockup')==='giftset'){window.history.replaceState({},'', '/brand/identity/gift-sets');}
 
 function DashboardApp() {
   const [resetToken,setResetToken] = useState(incomingResetToken);
@@ -307,6 +311,9 @@ function DashboardApp() {
 
     const handleHashChange = () => {
       const target = getCanonicalSection(window.location.hash);
+      if(target==='gift-sets'&&new URLSearchParams(window.location.search).get('mockup')==='giftset'){
+        const next=new URL(window.location.href);next.searchParams.delete('mockup');next.hash='gift-sets';window.history.replaceState({},'',next.pathname+next.search+next.hash);
+      }
       if(target.startsWith('asset-custom_')&&!pillarsLoaded)return;
       if (checkPermissionForSection(target)) {
         setActiveSection(target);
@@ -650,6 +657,7 @@ function DashboardApp() {
         )}
 
         {/* VIEW 5: REPORTS & DATA */}
+        {activeSection==='gift-sets'&&<a className="btn btn-primary" href="/brand/identity/gift-sets">Open Gift Sets in Brand Identity</a>}
         {activeSection==='design-mockup'&&<DesignMockupSection/>}
         {activeSection === 'reports' && (
           <Suspense
@@ -877,7 +885,7 @@ export function App() {
   return (
     <ErrorBoundary>
       <AuthProvider>
-        {/^\/brand\/identity(?:\/colors)?\/?$/.test(window.location.pathname)?<BrandIdentityPage/>:<DashboardApp />}
+        {/^\/brand\/identity(?:\/(?:colors|gift-sets))?\/?$/.test(window.location.pathname)?<BrandIdentityPage/>:<DashboardApp />}
       </AuthProvider>
     </ErrorBoundary>
   );

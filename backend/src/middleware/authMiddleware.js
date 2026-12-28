@@ -2,7 +2,7 @@ const User=require('../models/User');
 const Session=require('../models/Session');
 const {tokenFrom,digest,privileged}=require('../utils/adminSecurity');
 const {canOpenMenu}=require('../utils/menuAccess');
-const API_MENUS={users:'user-management',subscriptions:'subscriptions',tokens:'tokens',reminders:'alerts',backup:'reports',suppliers:'suppliers','production-orders':'production-orders',dashboard:'dashboard','important-work':'important-work',recruitment:'recruitment','production-inventory':'production-inventory',properties:'properties','monthly-project-reports':'reports'};
+const API_MENUS={users:'user-management',subscriptions:'subscriptions',tokens:'tokens',reminders:'alerts',backup:'reports',suppliers:'suppliers','production-orders':'production-orders',dashboard:'dashboard','important-work':'important-work',recruitment:'recruitment','gift-sets':'gift-sets','production-inventory':'production-inventory',properties:'properties','monthly-project-reports':'reports'};
 function authenticate(allowPending=false){return async(req,res,next)=>{
  try{
  if(process.env.ADMIN_AUTH_PROVIDER==='cloudflare' && String(req.headers.cookie||'').includes('__Host-marcomm_admin_session='))return require('./cloudflareAdmin').authenticate(req,res,next);

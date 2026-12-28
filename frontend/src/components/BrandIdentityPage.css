@@ -157,3 +157,7 @@
   .brand-colour-swatch { height: 230px; }
   .brand-dialog { padding: 22px; }
 }
+
+/* Staff-only Gift Set catalogue inside the public Brand Identity shell. */
+.brand-gifts{--text-primary:#172d40;--text-secondary:#596c7b;--text-muted:#596c7b;--bg-surface:#fff;--bg-surface-secondary:#f2f5f8;--border-default:#d8e1e8;--primary:#002d7b;}
+.brand-gifts .brand-empty .brand-solid-button{margin:8px;}

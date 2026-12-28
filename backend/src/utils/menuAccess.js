@@ -4,7 +4,7 @@ const MENU_DEFINITIONS = [
   ['dashboard','Dashboard'], ['alerts','Alerts'], ['subscriptions','Subscriptions'], ['tokens','Token Usage'],
   ['important-work','Important Work'], ['reports','Reports & Data'], ['kbz-bank','KBZ Bank Assets'],
   ['kbz-pay','KBZPay Assets'], ['kbz-comms','Communication Assets'], ['suppliers','Supplier Directory'],
-  ['production-orders','Production Orders'], ['production-inventory','Production Item Store'],
+  ['gift-sets','Gift Sets & Orders'], ['production-orders','Production Orders'], ['production-inventory','Production Item Store'],
   ['brand-settings','Brand Content'], ['production-guidelines','Production Guidelines'], ['properties','Properties List'], ['recruitment','Interview Process'], ['user-management','User Management']
 ];
 function canOpenMenu(user, menu) {

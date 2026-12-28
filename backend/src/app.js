@@ -93,6 +93,7 @@ app.use('/api/important-work', importantWorkRoutes);
 app.use('/api/creative-workspace',require('./routes/creativeWorkspaceRoutes'));
 app.use('/api/recruitment', recruitmentRoutes);
 app.use('/api/production-inventory', productionInventoryRoutes);
+app.use('/api/gift-sets', require('./routes/giftSetRoutes'));
 app.use('/api/properties', propertyRoutes);
 app.use('/api/monthly-project-reports', monthlyProjectReportRoutes);
 

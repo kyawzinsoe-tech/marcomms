@@ -4,11 +4,12 @@ import {it,expect,vi,beforeEach,afterEach} from 'vitest';
 import {BrandIdentityPage} from './BrandIdentityPage';
 import {useAuth} from '../context/useAuth';
 import {loadBrandResources,downloadBrandResource,publishBrandResource} from '../services/brandIdentityService';
+vi.mock('./gift-sets/GiftSetsSection',()=>({GiftSetsSection:()=> <div>Private Gift Set catalogue</div>}));
 vi.mock('../context/useAuth',()=>({useAuth:vi.fn()}));
 vi.mock('../services/brandIdentityService',()=>({loadBrandResources:vi.fn(),downloadBrandResource:vi.fn(),publishBrandResource:vi.fn(),setBrandResourcePublished:vi.fn(),uploadBrandPreview:vi.fn()}));
 const resource={id:'fixture',title:'Logo collection',description:'Official resource fixture',category:'Logo',brand:'kbz_bank',fileType:'ZIP',fileSize:1024,published:true};
 beforeEach(()=>{vi.resetAllMocks();useAuth.mockReturnValue({user:null,loading:false});loadBrandResources.mockResolvedValue([resource]);});
-afterEach(cleanup);
+afterEach(()=>{cleanup();window.history.replaceState({},'', '/');});
 it('public visitors can browse published resources but must sign in to download',async()=>{
  render(<BrandIdentityPage/>);expect(await screen.findByText('Logo collection')).toBeTruthy();
  expect(screen.getByRole('link',{name:/Sign in to download/}).getAttribute('href')).toBe('https://brand.kbzmarcomm.com/admin?next=brand-identity&brand=kbz_bank');
@@ -45,4 +46,20 @@ it('shows a published logo preview to public visitors while preserving Admin-onl
  const image=await screen.findByAltText('Logo collection preview');expect(image.getAttribute('src')).toBe('/api/brand-identity/resources/fixture/preview');
  expect(screen.getByRole('link',{name:/Sign in to download/})).toBeTruthy();expect(screen.queryByRole('button',{name:/Download resource/})).toBeNull();
  fireEvent.error(image);expect(screen.queryByAltText('Logo collection preview')).toBeNull();expect(screen.getByText('Logo collection')).toBeTruthy();
+});
+
+it('Gift Sets are inside Brand Identity and require staff sign-in before mounting the catalogue',async()=>{
+ render(<BrandIdentityPage/>);fireEvent.click(screen.getByRole('button',{name:'Gift Sets',exact:true}));
+ expect(screen.getByRole('link',{name:'Portal Sign-in'})).toBeTruthy();expect(screen.queryByText('Private Gift Set catalogue')).toBeNull();
+ expect(window.location.pathname).toBe('/brand/identity/gift-sets');
+});
+it('staff with an assigned Gift Sets menu can open the catalogue in Brand Identity',()=>{
+ useAuth.mockReturnValue({user:{role:'viewer',assignedMenus:['gift-sets']},loading:false});
+ window.history.replaceState({},'', '/brand/identity/gift-sets');render(<BrandIdentityPage/>);
+ expect(screen.getByText('Private Gift Set catalogue')).toBeTruthy();
+});
+it('staff without the assigned Gift Sets menu cannot mount its private catalogue',()=>{
+ useAuth.mockReturnValue({user:{role:'viewer',assignedMenus:['reports']},loading:false});
+ window.history.replaceState({},'', '/brand/identity/gift-sets');render(<BrandIdentityPage/>);
+ expect(screen.queryByText('Private Gift Set catalogue')).toBeNull();expect(screen.getByText(/Super Admin ကို Gift Sets/)).toBeTruthy();
 });

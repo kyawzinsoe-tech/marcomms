@@ -256,7 +256,7 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
             <h3 id="user-modal-title">
               {editingUser ? `Edit Account (${editingUser.name})` : 'Create user account'}
             </h3>
-            <p>Set the account details, role and menu access.</p>
+            <p>Add the person’s details and choose a role.</p>
           </div>
           <button
             type="button"
@@ -317,7 +317,7 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
                 )}
               </div>
 
-              {(!editingUser||invitedAdmin||editingUser?.invitationPending)?<div className="form-group col-span-2"><b>Account invitation · no password required here</b><p>The account owner receives a one-time email link and sets their own password. The link expires after 15 minutes for staff and 30 minutes for Admins.</p>{invitedAdmin&&(!editingUser||editingUser.invitationPending)&&<label>Fresh authenticator code<input aria-label="Invitation authenticator code" aria-invalid={!!validationErrors.invitationCode} autoComplete="one-time-code" inputMode="numeric" value={invitationCode} onChange={e=>{setInvitationCode(e.target.value);if(validationErrors.invitationCode)setValidationErrors(previous=>{const next={...previous};delete next.invitationCode;return next;});}} disabled={isSaving}/></label>}{validationErrors.invitationCode&&<p role="alert">{validationErrors.invitationCode}</p>}{editingUser?.invitationPending&&<button type="button" className="btn" disabled={isSaving} onClick={async()=>{setIsSaving(true);try{await resendUserInvitation(editingUser.id,invitationCode);setInvitationCode('');setInvitationMessage('Invitation email sent.');}catch(error){setInvitationMessage(error.message);}finally{setIsSaving(false);}}}>Resend invitation email</button>}{invitationMessage&&<p role="status">{invitationMessage}</p>}{editingUser&&invitedAdmin&&!editingUser.invitationPending&&<p>Use Account security to send a password reset link.</p>}</div>:<div className="form-group col-span-2">
+              {(!editingUser||invitedAdmin||editingUser?.invitationPending)?<div className="form-group col-span-2"><b>Email invitation</b><p>An email link lets the account owner set their password.</p>{invitedAdmin&&(!editingUser||editingUser.invitationPending)&&<label>Fresh authenticator code<input aria-label="Invitation authenticator code" aria-invalid={!!validationErrors.invitationCode} autoComplete="one-time-code" inputMode="numeric" value={invitationCode} onChange={e=>{setInvitationCode(e.target.value);if(validationErrors.invitationCode)setValidationErrors(previous=>{const next={...previous};delete next.invitationCode;return next;});}} disabled={isSaving}/></label>}{validationErrors.invitationCode&&<p role="alert">{validationErrors.invitationCode}</p>}{editingUser?.invitationPending&&<button type="button" className="btn" disabled={isSaving} onClick={async()=>{setIsSaving(true);try{await resendUserInvitation(editingUser.id,invitationCode);setInvitationCode('');setInvitationMessage('Invitation email sent.');}catch(error){setInvitationMessage(error.message);}finally{setIsSaving(false);}}}>Resend invitation email</button>}{invitationMessage&&<p role="status">{invitationMessage}</p>}{editingUser&&invitedAdmin&&!editingUser.invitationPending&&<p>Use Account security to send a password reset link.</p>}</div>:<div className="form-group col-span-2">
                 <label htmlFor="user-password">
                   Account Password {editingUser ? '(leave blank to keep unchanged)' : '*'}
                 </label>
@@ -344,6 +344,17 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
               </div>
 
               <div className="form-group">
+                <label htmlFor="user-role">Role *</label>
+                <select id="user-role" value={formData.role} onChange={e=>handleChange('role',e.target.value)} disabled={isSaving||assignableRoles.length===0} aria-describedby="user-role-description">
+                  {assignableRoles.map(def=><option key={def.role} value={def.role}>{def.label}</option>)}
+                </select>
+                <small id="user-role-description">{assignableRoles.find(def=>def.role===formData.role)?.description||'No lower roles are assignable.'}</small>
+              </div>
+            </div>
+          </div>
+
+          <details className="user-access-settings"><summary>Advanced permissions <span>{currentUserRole==='super_admin'&&formData.role!=='super_admin'?`${(formData.assignedMenus||[]).length} menus selected`:'Job level and access'}</span></summary>
+          <div className="modal-form-section">              <div className="form-group">
                 <label htmlFor="user-job-level">Job Level / Head Authority</label>
                 <select
                   id="user-job-level"
@@ -358,106 +369,11 @@ export function UserModal({ isOpen, onClose, onSave, editingUser, currentUserRol
                   <option value="staff">Staff (not notified)</option>
                 </select>
                 <small>Head ကိုရွေးထားပါက သက်ဆိုင်ရာ Team စာရင်းများကို Add/Edit/Delete လုပ်နိုင်ပါမည်။</small>
-              </div>
-            </div>
-          </div>
-
+              </div></div>
           {currentUserRole==='super_admin'&&<div className="modal-form-section"><h3>Design Approval & Management</h3><label>Approval responsibility<select value={formData.designApprovalRole??'Legacy'} onChange={e=>handleChange('designApprovalRole',e.target.value==='Legacy'?null:e.target.value)}><option value="Legacy">Current configured approver</option><option value="None">No approval responsibility</option><option value="Creative Head">Creative Head</option><option value="Art Director">Art Director</option></select></label><p>ရွေးထားသူသည် Open / Edit / Delete နှင့် Review / Approve ပြုလုပ်နိုင်ပါမည်။</p><h3>Design Assignment Access</h3><label style={{display:'flex',alignItems:'center',gap:8}}><input type="checkbox" checked={Boolean(formData.canAssignDesignWork)} onChange={e=>handleChange('canAssignDesignWork',e.target.checked)}/>Assign design projects (Design Manager / designated Senior Designer)</label><p>Approve ခွင့်မပါပါ။ Creative Head / Art Director သာ Approve ပေးနိုင်မည်။</p></div>}
           {currentUserRole === 'super_admin' && formData.role !== 'super_admin' && <div className="modal-form-section"><h3>Assigned Portal Menus</h3><p>Super Admin သာ Menu တစ်ခုချင်း ရွေးပေးနိုင်ပါသည်။ ရွေးပေးထားသော Menu အတွင်း လုပ်ပိုင်ခွင့်က Assigned Role အတိုင်းဖြစ်ပါမည်။</p><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:12}}>{MENU_DEFINITIONS.map(([id,label])=><label key={id} style={{display:'flex',alignItems:'center',gap:8}}><input type="checkbox" checked={(formData.assignedMenus || []).includes(id)} onChange={e=>handleChange('assignedMenus',e.target.checked?[...(formData.assignedMenus || []),id]:(formData.assignedMenus || []).filter(x=>x!==id))}/>{label}</label>)}</div></div>}
           {currentUserRole === 'super_admin' && <div className="modal-form-section"><h3>Additional Menu Access — View Only</h3><p>Head များ၏ ကိုယ့် Team စီမံခွင့်အပြင် အခြား Team ကို ကြည့်ခွင့်ပေးရန် ရွေးပါ။</p>{MENUS.map(menu => <fieldset key={menu} style={{marginBottom:12,padding:12,border:'1px solid #dbe3ee',borderRadius:10}}><legend>{{properties:'Properties List',posm:'POSM Item Store',reports:'Creative Team Reports'}[menu]}</legend><div style={{display:'flex',gap:12,flexWrap:'wrap'}}>{UNITS.map(unit => <label key={unit}><input type="checkbox" checked={(formData.menuAccess || []).some(g => g.menu === menu && g.units.includes(unit))} onChange={e => { const grants=formData.menuAccess || []; const units=grants.find(g=>g.menu===menu)?.units || []; handleChange('menuAccess',[...grants.filter(g=>g.menu!==menu),{menu,units:e.target.checked?[...units,unit]:units.filter(u=>u!==unit)}]); }}/>{unit}</label>)}</div></fieldset>)}</div>}
-          {/* Section 2: Role Assignment (RBAC) */}
-          <div className="modal-form-section" style={{ borderBottom: 'none', paddingBottom: 0 }}>
-            <div className="modal-section-title">
-              <Shield size={15} />
-              <span>Role and access</span>
-            </div>
-
-            <div style={{ marginTop: '8px' }}>
-              {normalizeRole(currentUserRole) !== ROLES.SUPER_ADMIN && (
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    padding: '8px 12px',
-                    background: 'var(--warning-light)',
-                    color: 'var(--warning-text)',
-                    borderRadius: 'var(--radius-sm)',
-                    fontSize: '12px',
-                    marginBottom: '12px',
-                    border: '1px solid var(--warning-border)'
-                  }}
-                >
-                  <Lock size={13} />
-                  <span>You can assign Head, specialist, Procurement, and Viewer roles below Administrator level.</span>
-                </div>
-              )}
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {assignableRoles.length > 0 ? (
-                  assignableRoles.map((def) => {
-                    const isSelected = formData.role === def.role;
-                    const Icon = def.icon;
-                    return (
-                      <label
-                        key={def.role}
-                        htmlFor={`role-option-${def.role}`}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '12px',
-                          padding: '10px 14px',
-                          border: isSelected ? '2px solid var(--primary)' : '1px solid var(--border-light)',
-                          borderRadius: '4px',
-                          background: isSelected ? 'var(--primary-surface)' : 'var(--bg-surface)',
-                          cursor: 'pointer',
-                          transition: 'all 0.15s ease'
-                        }}
-                      >
-                        <input
-                          id={`role-option-${def.role}`}
-                          type="radio"
-                          name="role"
-                          value={def.role}
-                          checked={isSelected}
-                          onChange={() => handleChange('role', def.role)}
-                          disabled={isSaving}
-                          style={{ margin: 0, width: '16px', height: '16px' }}
-                        />
-                        <div style={{ flex: 1 }}>
-                          <div
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '6px',
-                              fontWeight: 700,
-                              fontSize: '12.5px',
-                              color: 'var(--text-primary)'
-                            }}
-                          >
-                            <Icon size={14} color={isSelected?'var(--primary)':'var(--text-muted)'} /> {def.label}
-                          </div>
-                          <span
-                            style={{
-                              fontSize: '12px',
-                              color: 'var(--text-muted)',
-                              lineHeight: '1.55',
-                              display: 'block',
-                              marginTop: '2px'
-                            }}
-                          >
-                            {def.description}
-                          </span>
-                        </div>
-                      </label>
-                    );
-                  })
-                ) : (
-                  <div className="empty-state"><Lock size={18} /><span>No lower roles are assignable.</span></div>
-                )}
-              </div>
-            </div>
-          </div>
+          </details>
 
           {/* Modal Footer */}
           <div className="modal-footer" style={{ marginTop:'20px',position:'sticky',bottom:0,background:'var(--bg-surface)',paddingTop:'12px',paddingBottom:'8px',flexWrap:'wrap',zIndex:1 }}>

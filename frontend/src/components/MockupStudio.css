@@ -128,3 +128,19 @@
 .inline-artwork-hit:focus-visible{outline:2px solid #0866ff;outline-offset:-2px}
 @media(max-width:850px){.mockup-studio .facebook-compact-controls{max-height:none;overflow:visible}.facebook-photo-slots{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .gift-set-surface{position:relative;max-width:620px;margin:auto}.mockup-preview .gift-set-surface canvas{max-width:none;width:100%;height:auto}.gift-set-surface>.inline-edit-hit{cursor:pointer}
+
+/* One shared shell for every phone preview and exported phone image. */
+.mockup-studio .kbzpay-phone,.mockup-studio .social-device{
+ width:var(--mockup-phone-width,390px);max-width:100%;aspect-ratio:var(--mockup-phone-ratio,1536 / 3165);
+ height:auto;box-sizing:border-box;padding:var(--mockup-phone-padding,10.15625px);
+ border:var(--mockup-phone-border,2.03125px) solid #8b9095;
+ border-radius:var(--mockup-phone-radius,46.71875px);background:#111315;background-image:none;
+ box-shadow:inset 0 0 0 var(--mockup-phone-border,2.03125px) #d5d8da;
+}
+.mockup-studio .mockup-phone-display,.mockup-studio .kbzpay-phone .mockup-phone-display{
+ border-radius:var(--mockup-screen-radius,36.5625px);overflow:hidden;
+}
+.mockup-studio .framed-edit-surface{width:var(--mockup-phone-width,390px);max-width:100%;background:transparent;}
+.mockup-studio .framed-edit-surface>canvas,.mockup-studio .mockup-preview>canvas{
+ width:var(--mockup-phone-width,390px);max-width:100%;height:auto;background:transparent;
+}

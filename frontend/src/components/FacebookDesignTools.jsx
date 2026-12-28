@@ -7,10 +7,10 @@ import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {FACEBOOK_LAYOUTS,layoutRects,drawMorePhotos,FACEBOOK_SIZE_GUIDE,artworkHitRegions} from './facebookLayouts';
 import {imagePlacement} from './KBZPayMockup';
 import {loadFacebookFonts} from './facebookEngagement';
-import {frameScreen,captureFacebookPhone} from './phoneFrame';
+import {preparePhoneExport,frameScreen,captureFacebookPhone} from './phoneFrame';
 import {drawSocialChrome} from './socialChrome';
 import './MockupStudio.css';
-function saveCanvas(canvas,name,format,onError){canvas.toBlob(blob=>{if(!blob){onError('Unable to export. Try PNG.');return}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`${name}.${format==='jpeg'?'jpg':'png'}`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)},`image/${format}`,0.95)}
+function saveCanvas(canvas,name,format,onError){preparePhoneExport(canvas,format).toBlob(blob=>{if(!blob){onError('Unable to export. Try PNG.');return}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`${name}.${format==='jpeg'?'jpg':'png'}`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)},`image/${format}`,0.95)}
 async function readArtwork(file){if(!['image/png','image/jpeg'].includes(file.type)||file.size>31457280)throw Error('Choose a JPEG or PNG up to 30 MB.');const url=URL.createObjectURL(file);try{const img=new Image();img.src=url;await img.decode();if(img.width*img.height>40000000)throw Error('Use an image under 40 megapixels.');return img}finally{URL.revokeObjectURL(url)}}
 function paint(ctx,img,x,y,w,h,fit){ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.fillStyle=img?'#fff':'#e5e7eb';ctx.fillRect(x,y,w,h);if(img){const p=imagePlacement(img.width,img.height,w,h,fit);ctx.drawImage(img,x+p.x,y+p.y,p.width,p.height)}else{ctx.fillStyle='#4b5563';ctx.font=`600 ${Math.max(16,Math.min(w/12,36))}px sans-serif`;ctx.textAlign='center';ctx.fillText('Mockup Here!',x+w/2,y+h/2);ctx.textAlign='left'}ctx.restore()}
 export function FacebookImageSizes(){

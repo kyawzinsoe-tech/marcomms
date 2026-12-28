@@ -1,3 +1,4 @@
+import {PHONE_SHELL_STYLE} from './phoneFrame';
 import {GiftSetMockup} from './GiftSetMockup';
 import {FacebookImageSizes,FacebookCarousel} from './FacebookDesignTools';
 import { OAMockup } from './OAMockup';
@@ -6,7 +7,7 @@ import { KBZPayMockup } from './KBZPayMockup';
 import { MockupStudio } from './MockupStudio';
 import React,{useState} from 'react';
 import {MOCKUP_TABS} from '../utils/portalQuery';
-export function DesignMockupSection(){const [mockupTab,updateMockupTab]=useState(()=>{const tab=new URLSearchParams(window.location.search).get('mockup');return MOCKUP_TABS.includes(tab)?tab:'kbzpay'});const setMockupTab=tab=>{updateMockupTab(tab);const url=new URL(window.location.href);url.searchParams.set('mockup',tab);window.history.replaceState({},'',url.pathname+url.search+url.hash)};return <section className="card" aria-label="Design Mockup">
+export function DesignMockupSection(){const [mockupTab,updateMockupTab]=useState(()=>{const tab=new URLSearchParams(window.location.search).get('mockup');return MOCKUP_TABS.includes(tab)?tab:'kbzpay'});const setMockupTab=tab=>{updateMockupTab(tab);const url=new URL(window.location.href);url.searchParams.set('mockup',tab);window.history.replaceState({},'',url.pathname+url.search+url.hash)};return <section className="card" aria-label="Design Mockup" style={PHONE_SHELL_STYLE}>
 
       <div className="mockup-switch" role="group" aria-label="Choose mockup">
         <button type="button" className={`btn ${mockupTab === 'kbzpay' ? 'btn-primary' : 'btn-outline'}`} aria-pressed={mockupTab === 'kbzpay'} aria-controls="kbzpay-mockup-panel" onClick={() => setMockupTab('kbzpay')}>KBZPay App Mockup</button>

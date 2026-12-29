@@ -1,3 +1,4 @@
+import {agencyInvitationEmail} from './lib/agency-invitation-email';
 import {portalSignInEmail} from './lib/portal-sign-in-email';
 import * as emailRequest from './app/api/admin/email-link/request/route';
 import * as emailConsume from './app/api/admin/email-link/consume/route';
@@ -70,10 +71,11 @@ export default {
     // The alternate hostname exposes only authenticated server-to-server routes.
     // Browser login, assets and session APIs stay on the canonical origin.
     if(url.origin!==origin){
-      const bridgePath=['/api/admin/internal/portal-session','/api/admin/internal/portal-invitation','/api/admin/internal/portal-sign-in-email'].includes(url.pathname);
+      const bridgePath=['/api/admin/internal/portal-session','/api/admin/internal/portal-invitation','/api/admin/internal/portal-sign-in-email','/api/admin/internal/agency-invitation-email'].includes(url.pathname);
       if(url.hostname!==env.PORTAL_BRIDGE_HOST||request.method!=='POST'||!bridgePath)
         return new Response('Not found.',{status:404});
     }
+    if(url.pathname==='/api/admin/internal/agency-invitation-email'&&request.method==='POST')return agencyInvitationEmail(request);
     if(url.pathname==='/api/admin/internal/portal-sign-in-email'&&request.method==='POST')return portalSignInEmail(request);
     if(url.pathname==='/api/admin/internal/portal-invitation' && request.method==='POST'){
       try{const response=await portalInvitation(request);response.headers.set('Cache-Control','no-store');return response;}catch{return Response.json({error:'Invitation unavailable.'},{status:503});}

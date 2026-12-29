@@ -8,6 +8,7 @@
 <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
 <div id="turnstile"></div><button>Sign in to Dashboard</button></form><button id="passkey-signin" class="secondary">Sign in with passkey</button><p class="hint">Passkey replaces your password. Your authenticator code is still required.</p>
 <details><summary>Forgot password?</summary><form id="forgot-form"><label>Corporate email<input name="email" type="email" required></label><button>Request reset link</button></form></details></section>
+<section id="email-confirm" hidden><h2>Continue with your sign-in email</h2><p>This link works once. Your authenticator is required next.</p><button id="email-confirm-button">Continue to authenticator</button><a href="/admin">Request a new link</a></section>
 <section id="mfa" hidden><h2 id="mfa-title">Verify MFA</h2><p id="mfa-help"></p><img id="mfa-qr" alt="Authenticator setup QR code" hidden><p id="mfa-secret"></p>
 <form id="mfa-form"><label>Authenticator code or recovery code<input name="code" autocomplete="one-time-code" required></label><button>Verify</button></form>
 <button id="back-login">Back to sign in</button></section>

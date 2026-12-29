@@ -1,0 +1,18 @@
+import React,{useState} from 'react';
+import QRCode from 'qrcode';
+import {authRequest,adminAuthRequest} from '../services/secureFetch';
+import {acceptSession,connectPortalSession} from '../services/authService';
+export function EmailLinkLogin({initialToken='',provider='cloudflare'}){
+ const [email,setEmail]=useState(''),[kind,setKind]=useState('admin'),[stage,setStage]=useState(initialToken?'confirm':'request'),[setup,setSetup]=useState(null),[code,setCode]=useState(''),[codes,setCodes]=useState([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
+ const execute=async fn=>{setBusy(true);setError('');try{await fn();}catch(e){setError(e.message||'Unable to continue. Request a new sign-in email.');}finally{setBusy(false);}};
+ const api=(path,body)=>authRequest('email-link/'+path,body);
+ const submit=e=>{e.preventDefault();execute(async()=>{
+  if(stage==='request'){
+   if(kind==='admin'&&provider==='cloudflare'){const config=await adminAuthRequest('config',null,'GET');if(config.turnstileSiteKey){window.location.assign('/admin');return;}const result=await adminAuthRequest('email-link/request',{email:email.trim().toLowerCase()});setMessage(result.message);}
+   else{const result=await api('request',{email:email.trim().toLowerCase()});setMessage(result.message);}return;
+  }
+  if(stage==='confirm'){const result=await api('consume',{token:initialToken});setStage(result.enrollmentRequired?'enroll':'verify');if(result.enrollmentRequired){const data=await authRequest('mfa/setup',{});setSetup({...data,qr:await QRCode.toDataURL(data.uri)});}return;}
+  const data=await authRequest(stage==='enroll'?'mfa/enroll':'mfa/verify',{code});setCode('');if(data.recoveryCodes){setCodes(data.recoveryCodes);setStage('codes');}else acceptSession(data);
+ });};
+ return <div className="login-screen"><section className="login-card surface-light"><header className="login-header"><img src="/images/Logo_Lockup-01.png" alt="KBZ Bank and KBZPay" style={{maxWidth:200}}/><h2>Creative Hub</h2><p>Email sign-in + Authenticator</p></header>{error&&<p role="alert">{error}</p>}{message&&<p role="status">{message}</p>}{stage==='codes'?<div><h3>Save your recovery codes</h3><pre>{codes.join('\n')}</pre><button className="btn btn-primary" disabled={busy} onClick={()=>execute(async()=>{const data=await authRequest('state',null,'GET');acceptSession(data);})}>I saved my codes · Continue</button></div>:<form className="login-form" onSubmit={submit}>{stage==='request'?<><label>Account type<select value={kind} onChange={e=>setKind(e.target.value)}><option value="admin">Admin / Super Admin</option><option value="staff">Staff</option></select></label><label>Work Email<input type="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email"/></label><p>Only invited accounts can sign in. A one-time email link expires after 15 minutes. Your authenticator is required next.</p></>:stage==='confirm'?<><h3>Continue with your sign-in email</h3><p>This link works once. Authenticator verification follows.</p></>:<><h3>{stage==='enroll'?'Set up your authenticator':'Authenticator verification'}</h3>{setup&&<><img src={setup.qr} alt="Authenticator setup QR code"/><p>Manual setup key: <code>{setup.secret}</code></p></>}<label>Authenticator code<input required pattern="[0-9]{6}" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={e=>setCode(e.target.value)}/></label></>}<button className="btn btn-primary" disabled={busy}>{busy?'Please wait…':stage==='request'?'Email sign-in link':stage==='confirm'?'Continue to authenticator':'Verify authenticator'}</button></form>}<a href="/">Request a new sign-in email</a></section></div>;
+}

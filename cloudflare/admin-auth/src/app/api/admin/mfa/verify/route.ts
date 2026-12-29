@@ -38,7 +38,7 @@ export async function POST(request: Request) {
       ? parsedBody.value.code.trim().slice(0, 64)
       : '';
   const token = readCookie(request, 'marcomm_admin_mfa_challenge');
-  if (!token) return fail('Sign-in step expired. Enter your password and try again.', 401);
+  if (!token) return fail('Sign-in step expired. Request a new sign-in email and try again.', 401);
 
   const db = getDb();
   const now = Date.now();
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
     )
     .bind(tokenHash, now)
     .first<MfaChallenge>();
-  if (!challenge) return fail('Sign-in step expired. Enter your password and try again.', 401);
+  if (!challenge) return fail('Sign-in step expired. Request a new sign-in email and try again.', 401);
 
   const retryAfter = await enforceRateLimit(
     request,

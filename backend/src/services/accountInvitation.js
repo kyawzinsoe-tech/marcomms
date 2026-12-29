@@ -5,6 +5,7 @@ const {bridgeConfiguration}=require('../middleware/cloudflareAdmin');
 async function send(req,user,action='create'){
  const record=(sent)=>require('../utils/auditLogger').logAuditEvent({actorId:req.user?._id,actorRole:req.user?.role,action:'ACCOUNT_INVITATION_EMAIL',outcome:sent?'SUCCESS':'FAILURE',targetEntity:'User',targetId:user._id});
  const admin=process.env.ADMIN_AUTH_PROVIDER==='cloudflare'&&['admin','super_admin'].includes(user.role);
+ if(!admin&&process.env.EMAIL_LINK_LOGIN==='true'){try{const result=await require('./emailSignIn').deliver(user);record(result.sent);return result;}catch{record(false);return{sent:false};}}
  const token=admin?undefined:S.random();
  try{
  if(token)await Reset.findOneAndUpdate({_id:user._id},{$set:{tokenHash:S.digest(token),credentialVersion:user.credentialVersion||0,requestedAt:new Date(),expiresAt:new Date(Date.now()+15*60000),purpose:'invitation'}},{upsert:true});

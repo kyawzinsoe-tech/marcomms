@@ -2,7 +2,7 @@ import {toDataURL} from 'qrcode';
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-const sections = ['login','mfa','codes','reset','dashboard'];
+const sections = ['login','mfa','codes','reset','email-confirm','dashboard'];
 function show(section: string) { for (const id of sections) el(id).hidden = id !== section; }
 function message(text: string) { el('message').textContent = text; }
 function values(form: HTMLFormElement) { return Object.fromEntries(new FormData(form).entries()); }
@@ -31,6 +31,7 @@ function click(id: string, fn: () => Promise<void> | void) {
     try { await fn(); } catch (e) { message(e instanceof Error ? e.message : 'Request failed.'); }
   });
 }
+let emailLogin=false;
 let setup = false;
 let turnstileToken = '';
 let widget: string | undefined;
@@ -38,6 +39,10 @@ type Turnstile = { render: (target: string, config: object) => string; reset: (i
 const turnstile = () => (window as unknown as { turnstile?: Turnstile }).turnstile;
 async function initTurnstile() {
   const config = await api('config');
+  emailLogin=Boolean(config.emailLinkLogin);
+  const password=el<HTMLFormElement>('login-form').elements.namedItem('password') as HTMLInputElement;password.required=!emailLogin;password.closest('label')!.hidden=emailLogin;
+  el<HTMLButtonElement>('login-form').querySelector('button')!.textContent=emailLogin?'Email sign-in link':'Sign in to Dashboard';
+  el('passkey-signin').hidden=emailLogin;el('forgot-form').closest('details')!.hidden=emailLogin;
   if (!config.turnstileSiteKey) return;
   await new Promise<void>((resolve, reject) => {
     const script = document.createElement('script');
@@ -94,6 +99,7 @@ async function listAdmins() {
 }
 form('login-form', async (data, f) => {
   try {
+    if(emailLogin){const result=await api('email-link/request','POST',{email:data.email,turnstileToken});message(result.message);return;}
     const result = await api('login', 'POST', { email: data.email, pin: data.password, turnstileToken });
     f.reset(); await mfaStage(Boolean(result.mfaSetupRequired));
   } finally { resetWidget(); }
@@ -136,6 +142,13 @@ form('revoke-session-form',async(data,f)=>{const r=await api('sessions','DELETE'
 click('load-sessions', async () => { el('session-list').textContent = JSON.stringify(await api('sessions'), null, 2); });
 
 async function init() {
+  if(location.pathname==='/admin/email-sign-in'){
+    const token=new URLSearchParams(location.hash.slice(1)).get('token')||'';history.replaceState(null,'','/admin/email-sign-in');show('email-confirm');
+    el<HTMLButtonElement>('email-confirm-button').disabled=!/^[A-Za-z0-9_-]{43}$/.test(token);
+    if(!token)message('Request a fresh sign-in email.');
+    click('email-confirm-button',async()=>{const button=el<HTMLButtonElement>('email-confirm-button');button.disabled=true;try{const result=await api('email-link/consume','POST',{token});await mfaStage(Boolean(result.mfaSetupRequired));}catch(e){message(e instanceof Error?e.message:'Unable to verify link.');} });
+    return;
+  }
   if (location.pathname === '/admin/reset') {
     const token = new URLSearchParams(location.hash.slice(1)).get('token') || '';
     history.replaceState(null, '', '/admin/reset');

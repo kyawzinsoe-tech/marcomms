@@ -1,4 +1,5 @@
 declare namespace Cloudflare { interface Env {
+  EMAIL_LINK_LOGIN?:string;
   ADMIN_AUDIT_RETENTION_DAYS?: string;
   PORTAL_BRIDGE_SECRET?: string;
   DB: D1Database; ASSETS: Fetcher; EMAIL?: SendEmail; ADMIN_PASSWORD_PEPPER: string;

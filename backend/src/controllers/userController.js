@@ -122,6 +122,7 @@ exports.createUser = async (req, res, next) => {
       name: name.trim(),
       email: cleanEmail,
       ...(cloudflareAdmin?{authSource:'cloudflare'}:{}),
+      ...(process.env.EMAIL_LINK_LOGIN==='true'?{authMethod:'email_link'}:{}),
       invitationPending:true,
       role: requestedRole,
       department: String(department).trim(),
@@ -243,7 +244,9 @@ exports.updateUser = async (req, res, next) => {
       }
     }
     if(password && process.env.ADMIN_AUTH_PROVIDER==='cloudflare' && ['admin','super_admin'].includes(user.role))return res.status(400).json({error:'Use Admin security to send a password reset link.'});
-    if(user.authSource==='cloudflare' && !['admin','super_admin'].includes(user.role) && !password)return res.status(400).json({error:'A staff password is required when converting an invited Admin profile to a staff account.'});
+    if(process.env.EMAIL_LINK_LOGIN==='true'&&password)return res.status(400).json({error:'Password sign-in is disabled. Use an email invitation and authenticator.'});
+    if(process.env.EMAIL_LINK_LOGIN==='true'&&user.authSource==='cloudflare'&&!['admin','super_admin'].includes(user.role)){user.authSource='local';user.authMethod='email_link';user.invitationPending=true;}
+    if(process.env.EMAIL_LINK_LOGIN!=='true'&&user.authSource==='cloudflare' && !['admin','super_admin'].includes(user.role) && !password)return res.status(400).json({error:'A staff password is required when converting an invited Admin profile to a staff account.'});
     if (password && typeof password === 'string' && password.trim().length > 0) {
       user.authSource='local';
       if (!strongPassword(password)) {

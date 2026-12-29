@@ -1,3 +1,6 @@
+import {portalSignInEmail} from './lib/portal-sign-in-email';
+import * as emailRequest from './app/api/admin/email-link/request/route';
+import * as emailConsume from './app/api/admin/email-link/consume/route';
 import {getDb} from './db';
 import {readCookie,sha256} from './lib/rsvp-server';
 import {portalInvitation} from './lib/portal-invitation';
@@ -23,6 +26,8 @@ import * as recoveryRoute from './app/api/admin/mfa/recovery/route';
 import * as route16 from './app/api/admin/passkeys/registration/verify/route';
 
 const routes: Record<string, Record<string, (request: Request, ctx: ExecutionContext) => Promise<Response>>> = {
+  '/api/admin/email-link/request':emailRequest,
+  '/api/admin/email-link/consume':emailConsume,
   '/api/admin/login': route0,
   '/api/admin/session': route1,
   '/api/admin/sessions': route2,
@@ -48,6 +53,7 @@ export default {
     const now=Date.now();
     const days=Math.max(30,Math.min(3650,Number(env.ADMIN_AUDIT_RETENTION_DAYS)||365));
     ctx.waitUntil(getDb().batch([
+      getDb().prepare('DELETE FROM admin_email_sign_in_tokens WHERE expires_at<=?').bind(now),
       getDb().prepare('DELETE FROM admin_sessions WHERE expires_at<=?').bind(now),
       getDb().prepare('DELETE FROM admin_mfa_challenges WHERE expires_at<=?').bind(now),
       getDb().prepare('DELETE FROM admin_webauthn_challenges WHERE expires_at<=?').bind(now),
@@ -64,10 +70,11 @@ export default {
     // The alternate hostname exposes only authenticated server-to-server routes.
     // Browser login, assets and session APIs stay on the canonical origin.
     if(url.origin!==origin){
-      const bridgePath=['/api/admin/internal/portal-session','/api/admin/internal/portal-invitation'].includes(url.pathname);
+      const bridgePath=['/api/admin/internal/portal-session','/api/admin/internal/portal-invitation','/api/admin/internal/portal-sign-in-email'].includes(url.pathname);
       if(url.hostname!==env.PORTAL_BRIDGE_HOST||request.method!=='POST'||!bridgePath)
         return new Response('Not found.',{status:404});
     }
+    if(url.pathname==='/api/admin/internal/portal-sign-in-email'&&request.method==='POST')return portalSignInEmail(request);
     if(url.pathname==='/api/admin/internal/portal-invitation' && request.method==='POST'){
       try{const response=await portalInvitation(request);response.headers.set('Cache-Control','no-store');return response;}catch{return Response.json({error:'Invitation unavailable.'},{status:503});}
     }
@@ -88,8 +95,9 @@ export default {
       if (url.pathname === '/api/admin/csrf' && request.method === 'GET') {
         response=Response.json({csrfToken});
       } else if (url.pathname === '/api/admin/config' && request.method === 'GET') {
-        response = Response.json({ turnstileSiteKey: env.TURNSTILE_ENFORCE === 'true' ? env.TURNSTILE_SITE_KEY || '' : null });
+        response = Response.json({ emailLinkLogin:env.EMAIL_LINK_LOGIN==='true',turnstileSiteKey: env.TURNSTILE_ENFORCE === 'true' ? env.TURNSTILE_SITE_KEY || '' : null });
       } else if (url.pathname.startsWith('/api/')) {
+        if(env.EMAIL_LINK_LOGIN==='true'&&['/api/admin/login','/api/admin/password','/api/admin/recover-password','/api/admin/forgot-password','/api/admin/passkeys/login/options','/api/admin/passkeys/login/verify'].includes(url.pathname))return Response.json({error:'Use your email sign-in link and authenticator.'},{status:410,headers:{'Cache-Control':'no-store'}});
         const handler = routes[url.pathname]?.[request.method];
         response = handler ? await handler(request, ctx) : Response.json({ error: 'Not found.' }, { status: 404 });
       } else if (request.method === 'GET' || request.method === 'HEAD') {

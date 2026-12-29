@@ -1,3 +1,5 @@
+import {env} from 'cloudflare:workers';
+import {sendAdminSignInLink} from '@/lib/email-sign-in';
 import { getDb } from '@/db';
 import { readJsonRecord } from '@/lib/json-request';
 import { audit, enforceRateLimit, normalizeEmail, requireAdmin } from '@/lib/rsvp-server';
@@ -38,7 +40,7 @@ export async function POST(request: Request) {
         .bind(email, role, role === 'admin' ? scope : null, actor.email, Date.now()).run();
     } catch { return Response.json({ error: 'Account already exists or could not be created.' }, { status: 409 }); }
   } else if (!existing) return Response.json({ error: 'Active account not found.' }, { status: 404 });
-  const result = await sendPasswordLink(email);
+  const result = await (env.EMAIL_LINK_LOGIN==='true'?sendAdminSignInLink(email):sendPasswordLink(email));
   await audit(actor.email, 'admin.password.link', 'admin', email, result.sent ? 'Setup or reset email sent.' : 'Email not sent.');
   return Response.json({ ok: result.sent, message: result.sent ? 'One-time link sent.' :
     'Email was not sent. Check the email binding or wait 60 seconds before retrying.' },

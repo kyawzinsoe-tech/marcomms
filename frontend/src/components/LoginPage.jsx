@@ -1,3 +1,5 @@
+import {EmailLinkLogin} from './EmailLinkLogin';
+import {incomingEmailSignInToken} from '../utils/emailSignInLink';
 import {startAuthentication} from '@simplewebauthn/browser';
 import {authRequest,adminAuthRequest} from '../services/secureFetch';
 import {acceptSession,connectPortalSession} from '../services/authService';
@@ -13,11 +15,12 @@ const ADMIN_SIGN_IN_URL = 'https://brand.kbzmarcomm.com/admin';
 
 export function LoginPage({initialResetToken = '', onResetExit = ()=>{}}) {
   const { login } = useAuth();
+  const [emailLinkMode,setEmailLinkMode]=useState(false);
   const [provider,setProvider]=useState(import.meta.env.VITE_ADMIN_AUTH_PROVIDER || null);
   useEffect(()=>{
     let active=true;
     authRequest('provider',null,'GET').then(data=>{
-      if(active && ['local','cloudflare'].includes(data.provider))setProvider(data.provider);
+      if(active && ['local','cloudflare'].includes(data.provider)){setProvider(data.provider);setEmailLinkMode(Boolean(data.emailLinkLogin||data.emailLinkAvailable));}
     }).catch(()=>{if(active)setProvider(current=>current || 'unavailable');});
     return ()=>{active=false;};
   },[]);
@@ -73,6 +76,7 @@ export function LoginPage({initialResetToken = '', onResetExit = ()=>{}}) {
     }
   };
 
+  if(emailLinkMode||incomingEmailSignInToken)return <EmailLinkLogin initialToken={incomingEmailSignInToken} provider={provider}/>;
   return (
     <div className="login-screen">
       

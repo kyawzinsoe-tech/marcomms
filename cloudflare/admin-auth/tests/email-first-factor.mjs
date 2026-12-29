@@ -1,0 +1,15 @@
+import {build} from 'esbuild';import {test} from 'node:test';import assert from 'node:assert/strict';
+const modules={
+ '@/db':`export const getDb=()=>({prepare:sql=>({bind:(...args)=>({first:async()=>sql.startsWith('DELETE')?(globalThis.emailTest.consumed?null:(globalThis.emailTest.consumed=true,globalThis.emailTest.grant)):globalThis.emailTest.account})})});`,
+ '@/lib/json-request':`export const readJsonRecord=async request=>({ok:true,value:await request.json()});`,
+ '@/lib/rsvp-server':`export const sha256=async()=> 'fixture-hash';export const enforceRateLimit=async()=>globalThis.emailTest.limited;export const audit=async()=>{};`,
+ '@/lib/admin-mfa':`export const issueAdminMfaChallenge=async(...args)=>{globalThis.emailTest.challenge=args;return 'fixture-mfa';};export const adminMfaChallengeCookie=token=>'marcomm_admin_mfa_challenge='+token+'; HttpOnly; Secure; SameSite=Strict';`
+};
+const built=await build({entryPoints:['src/app/api/admin/email-link/consume/route.ts'],bundle:true,write:false,format:'esm',platform:'node',plugins:[{name:'fixtures',setup(b){b.onResolve({filter:/^@\//},args=>({path:args.path,namespace:'fixture'}));b.onLoad({filter:/.*/,namespace:'fixture'},args=>({contents:modules[args.path],loader:'js'}));}}]});
+const route=await import('data:text/javascript;base64,'+Buffer.from(built.outputFiles[0].text).toString('base64'));
+const request=token=>new Request('https://portal.example.test/api/admin/email-link/consume',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token})});
+function setup(extra={}){globalThis.emailTest={grant:{email:'fixture@kbzbank.com',authVersion:3},account:{enabledAt:1,secret:'encrypted'},limited:false,consumed:false,...extra};return globalThis.emailTest;}
+test('email proof produces only an MFA challenge and cannot be reused',async()=>{const state=setup();const result=await route.POST(request('A'.repeat(43)));assert.equal(result.status,200);assert.equal((await result.json()).mfaRequired,true);assert.deepEqual(state.challenge,['fixture@kbzbank.com','login',3]);assert.equal(result.headers.get('set-cookie').includes('__Host-marcomm_admin_session'),false);assert.equal((await route.POST(request('A'.repeat(43)))).status,400);});
+test('unenrolled invited accounts must set up MFA, never get a completed session',async()=>{const state=setup({account:{enabledAt:null,secret:null}});const result=await route.POST(request('A'.repeat(43)));assert.equal((await result.json()).mfaSetupRequired,true);assert.equal(state.challenge[1],'setup');});
+test('expired, inactive or version-invalid grants fail closed',async()=>{const state=setup({grant:null});assert.equal((await route.POST(request('A'.repeat(43)))).status,400);assert.equal(state.challenge,undefined);});
+test('rate limits and invalid tokens never issue an MFA challenge',async()=>{let state=setup({limited:true});assert.equal((await route.POST(request('A'.repeat(43)))).status,429);assert.equal(state.challenge,undefined);state=setup();assert.equal((await route.POST(request('wrong'))).status,400);assert.equal(state.challenge,undefined);});

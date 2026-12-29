@@ -55,7 +55,7 @@ exports.enroll=wrap(async(req,res)=>{
  const recovery=S.recoveryCodes();
  const result=await Security.updateOne({_id:security._id,enabled:false,pendingSecret:security.pendingSecret},{$set:{enabled:true,secret:security.pendingSecret,lastStep:step,recoveryHashes:recovery.hashes},$unset:{pendingSecret:1,pendingExpires:1}});
  if(!result.modifiedCount)return fail(res);
- const csrfToken=await issue(req,res,req.user,true,true);audit(req,'MFA_ENROLLED');res.json({user:publicUser(req.user),csrfToken,recoveryCodes:recovery.codes});
+ if(req.user.invitationPending)await User.updateOne({_id:req.user._id},{$set:{invitationPending:false}});const csrfToken=await issue(req,res,req.user,true,true);audit(req,'MFA_ENROLLED');res.json({user:publicUser(req.user),csrfToken,recoveryCodes:recovery.codes});
 });
 async function consumeFactor(req){
  const security=await Security.findOne({userId:req.user._id,enabled:true}).select(secretFields);if(!security)return false;
@@ -64,7 +64,7 @@ async function consumeFactor(req){
  if(step===null)return false;
  const result=await Security.updateOne({_id:security._id,lastStep:security.lastStep},{$set:{lastStep:step}});return !!result.modifiedCount;
 }
-exports.verify=wrap(async(req,res)=>{if(!await consumeFactor(req)){audit(req,'MFA_FAILED','FAILURE');return fail(res);}const csrfToken=await issue(req,res,req.user,true,true);audit(req,'SIGN_IN_COMPLETED');res.json({user:publicUser(req.user),csrfToken});});
+exports.verify=wrap(async(req,res)=>{if(!await consumeFactor(req)){audit(req,'MFA_FAILED','FAILURE');return fail(res);}if(req.user.invitationPending)await User.updateOne({_id:req.user._id},{$set:{invitationPending:false}});const csrfToken=await issue(req,res,req.user,true,true);audit(req,'SIGN_IN_COMPLETED');res.json({user:publicUser(req.user),csrfToken});});
 exports.recovery=wrap(async(req,res)=>{if(!await consumeFactor(req))return fail(res);const recovery=S.recoveryCodes();await Security.updateOne({userId:req.user._id},{$set:{recoveryHashes:recovery.hashes}});audit(req,'RECOVERY_CODES_REPLACED');res.json({recoveryCodes:recovery.codes});});
 exports.security=wrap(async(req,res)=>{const security=await Security.findOne({userId:req.user._id}).select('+passkeys');const sessions=await Session.find({userId:req.user._id,status:'active',expiresAt:{$gt:new Date()}}).select('_id userAgent createdAt lastSeenAt expiresAt');res.json({enabled:!!security?.enabled,passkeys:(security?.passkeys||[]).map(p=>({id:p.id})),sessions:sessions.map(s=>({id:s._id,device:s.userAgent,lastSeenAt:s.lastSeenAt,expiresAt:s.expiresAt,isCurrent:String(s._id)===String(req.session._id)})),passkeysAvailable:!!process.env.WEBAUTHN_RP_ID,retentionDays:Number(process.env.AUDIT_RETENTION_DAYS||365)});});
 exports.revokeOwn=wrap(async(req,res)=>{const result=await Session.updateOne({_id:req.params.id,userId:req.user._id},{$set:{status:'revoked',revokedAt:new Date()}});audit(req,'SESSION_REVOKED');res.json({revoked:!!result.modifiedCount});});

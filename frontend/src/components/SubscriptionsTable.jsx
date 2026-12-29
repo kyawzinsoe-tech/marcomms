@@ -24,6 +24,7 @@ export function SubscriptionsTable({
   subscriptions = [],
   tokenEntries = [],
   isAdmin = true,
+  canManage = isAdmin,
   isSuperAdmin = false,
   onAddSubscription,
   onEditSubscription,
@@ -280,7 +281,7 @@ export function SubscriptionsTable({
                         >
                           <Edit size={14} />
                         </button>
-                        <button
+                        {canManage && <><button
                           type="button"
                           className="action-btn action-archive"
                           title={`Archive ${sub.product} from dashboard`}
@@ -297,7 +298,7 @@ export function SubscriptionsTable({
                           aria-label={`Delete ${sub.product}`}
                         >
                           <Trash2 size={14} />
-                        </button>
+                        </button></>}
                       </div>
                     </td>
                   )}

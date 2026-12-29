@@ -9,6 +9,7 @@ const MENU_DEFINITIONS = [
 ];
 function canOpenMenu(user, menu) {
   if (!user) return false;
+  if (['subscriptions','tokens'].includes(menu) && ['super_admin','admin','head_brand','bank_design','pay_design','comms_design','procurement_officer'].includes(user.role)) return true;
   return user.role === 'super_admin' || !Array.isArray(user.assignedMenus) || user.assignedMenus.includes(menu);
 }
 function validateAssignedMenus(value) {

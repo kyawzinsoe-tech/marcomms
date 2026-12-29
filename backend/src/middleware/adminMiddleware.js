@@ -62,7 +62,13 @@ function requireSuperAdmin(req, res, next) {
   next();
 }
 
+function requireDataEntry(req,res,next) {
+ if(!req.user)return res.status(401).json({error:'Please sign in.'});
+ if(!['super_admin','admin','head_brand','bank_design','pay_design','comms_design','procurement_officer'].includes(req.user.role))return res.status(403).json({error:'Viewer accounts cannot enter or edit data.'});
+ next();
+}
 module.exports = {
+ requireDataEntry,
   requirePermission,
   requireAdmin,
   requireSuperAdmin

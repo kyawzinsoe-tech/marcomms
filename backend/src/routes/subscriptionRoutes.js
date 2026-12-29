@@ -1,3 +1,4 @@
+const {requireDataEntry}=require('../middleware/adminMiddleware');
 const express = require('express');
 const {
   renewSubscription,
@@ -20,10 +21,10 @@ router.use(protect);
 
 router.route('/')
   .get(getSubscriptions)
-  .post(requireAdmin, createSubscription);
+  .post(requireDataEntry, createSubscription);
 
 router.route('/:id')
-  .put(requireAdmin, updateSubscription)
+  .put(requireDataEntry, updateSubscription)
   .delete(requireSuperAdmin, deleteSubscription);
 
 router.post('/:id/renew', requireAdmin, renewSubscription);

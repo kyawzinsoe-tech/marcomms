@@ -17,10 +17,13 @@ export function TokenHistoryTable({
   entries = [],
   reportMonth,
   isAdmin = true,
+  canManage = isAdmin,
   onEditToken,
   onArchiveToken,
   onDeleteToken
 }) {
+  const [monthFilter,setMonthFilter]=useState('All');
+  const months=[...new Set(entries.map(row=>row.date?.slice(0,7)).filter(Boolean))].sort().reverse();
   const [searchTerm, setSearchTerm] = useState('');
   const [unitFilter, setUnitFilter] = useState('All');
   const [accountFilter, setAccountFilter] = useState('All');
@@ -52,21 +55,22 @@ export function TokenHistoryTable({
       const matchAccount =
         accountFilter === 'All' || entry.account === accountFilter;
 
-      return matchSearch && matchAccount && (unitFilter === 'All' || (entry.businessUnit || 'Unassigned') === unitFilter);
+      return (monthFilter==='All'||entry.date?.startsWith(monthFilter)) && matchSearch && matchAccount && (unitFilter === 'All' || (entry.businessUnit || 'Unassigned') === unitFilter);
     });
-  }, [entries, searchTerm, accountFilter, unitFilter]);
+  }, [entries, searchTerm, accountFilter, unitFilter, monthFilter]);
 
-  const isFilteringActive = searchTerm.trim() !== '' || accountFilter !== 'All' || unitFilter !== 'All';
+  const isFilteringActive = searchTerm.trim() !== '' || accountFilter !== 'All' || unitFilter !== 'All' || monthFilter !== 'All';
 
   const handleResetFilters = () => {
+    setMonthFilter('All');
     setSearchTerm('');
     setAccountFilter('All');
     setUnitFilter('All');
   };
 
   const handleExportCsv = () => {
-    const targetData = isFilteringActive ? filteredEntries : entries;
-    exportTokenEntriesToCsv(targetData, `kbz-marcomms-token-usage-${reportMonth || 'all'}.csv`);
+    const targetData = filteredEntries;
+    exportTokenEntriesToCsv(targetData, `kbz-marcomms-token-usage-${monthFilter==='All'?'all-months':monthFilter}.csv`);
   };
 
   const handleConfirmArchive = () => {
@@ -90,7 +94,7 @@ export function TokenHistoryTable({
             Token အသုံးပြုမှု အသေးစိတ်စာရင်း
           </h2>
           <p>
-            {formatMonthName(reportMonth)} အတွက် သိမ်းထားသော Date၊ Account၊ အဖွဲ့၊ Project နှင့် Token အသုံးပြုမှု တစ်ကြောင်းချင်းစီ ဖြစ်ပါသည်။
+            {monthFilter==='All'?'All months':formatMonthName(monthFilter)} အတွက် သိမ်းထားသော Date၊ Account၊ အဖွဲ့၊ Project နှင့် Token အသုံးပြုမှု တစ်ကြောင်းချင်းစီ ဖြစ်ပါသည်။
           </p>
         </div>
 
@@ -106,11 +110,12 @@ export function TokenHistoryTable({
           </button>
 
           <div className="count-pill count-pill-primary">
-            {entries.length} entr{entries.length === 1 ? 'y' : 'ies'} logged
+            {filteredEntries.length} entr{filteredEntries.length === 1 ? 'y' : 'ies'} logged
           </div>
         </div>
       </div>
 
+      <label>Usage month <select aria-label="Usage month" value={monthFilter} onChange={event=>setMonthFilter(event.target.value)}><option value="All">All months</option>{months.map(month=><option key={month} value={month}>{formatMonthName(month)}</option>)}</select></label>
       {/* Filter Bar */}
       <div className="table-filter-bar">
         <div className="search-input-wrap">
@@ -218,7 +223,7 @@ export function TokenHistoryTable({
                         >
                           <Edit size={14} />
                         </button>
-                        <button
+                        {canManage && <><button
                           type="button"
                           className="action-btn action-archive"
                           title="Archive token entry"
@@ -235,7 +240,7 @@ export function TokenHistoryTable({
                           aria-label="Delete token entry"
                         >
                           <Trash2 size={14} />
-                        </button>
+                        </button></>}
                       </div>
                     </td>
                   )}

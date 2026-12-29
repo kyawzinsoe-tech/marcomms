@@ -165,6 +165,7 @@ function DashboardApp() {
   const [editingToken, setEditingToken] = useState(null);
   const [isTokenModalOpen, setIsTokenModalOpen] = useState(false);
   const [printScope,setPrintScope]=useState('All');
+  const canDataEntry=!!user && ['super_admin','admin','head_brand','bank_design','pay_design','comms_design','procurement_officer'].includes(user.role);
   const [tokenReportScope,setTokenReportScope]=useState('All');
   const [printType, setPrintType] = useState(null);
   const [reportPicker, setReportPicker] = useState(null);
@@ -343,13 +344,13 @@ function DashboardApp() {
 
   // Subscriptions Modal Handlers
   const handleOpenAddSubscription = () => {
-    if (!isAdmin) return;
+    if (!canDataEntry) throw new Error('This account has view-only access.');
     setEditingSubscription(null);
     setIsSubModalOpen(true);
   };
 
   const handleOpenEditSubscription = (sub) => {
-    if (!isAdmin) return;
+    if (!canDataEntry) throw new Error('This account has view-only access.');
     setEditingSubscription(sub);
     setIsSubModalOpen(true);
   };
@@ -361,7 +362,7 @@ function DashboardApp() {
   };
 
   const handleSaveSubscription = async (formData) => {
-    if (!isAdmin) return;
+    if (!canDataEntry) throw new Error('This account has view-only access.');
     try {
       const saved = await saveSubscriptionRecord(formData, editingSubscription?.id);
       if (editingSubscription) updateSubscription(saved.id, saved, false);
@@ -397,19 +398,19 @@ function DashboardApp() {
 
   // Token Modal Handlers
   const handleOpenNewToken = () => {
-    if (!isAdmin) return;
+    if (!canDataEntry) throw new Error('This account has view-only access.');
     setEditingToken(null);
     setIsTokenModalOpen(true);
   };
 
   const handleOpenEditToken = (tok) => {
-    if (!isAdmin) return;
+    if (!canDataEntry) throw new Error('This account has view-only access.');
     setEditingToken(tok);
     setIsTokenModalOpen(true);
   };
 
   const handleSaveToken = async (formData) => {
-    if (!isAdmin) return;
+    if (!canDataEntry) throw new Error('This account has view-only access.');
     if (editingToken) {
       await updateTokenEntry(editingToken.id, formData);
       showToast('Updated token usage entry.', 'success');
@@ -581,7 +582,8 @@ function DashboardApp() {
             {canOpenMenu(user,'subscriptions') && <SubscriptionsTable
               subscriptions={subscriptions}
               tokenEntries={state.tokenEntries}
-              isAdmin={isAdmin}
+              isAdmin={canDataEntry}
+              canManage={isAdmin}
               isSuperAdmin={isSuperAdmin}
               onAddSubscription={handleOpenAddSubscription}
               onRenewSubscription={handleRenewSubscription}
@@ -610,7 +612,8 @@ function DashboardApp() {
           <SubscriptionsTable
             subscriptions={subscriptions}
               tokenEntries={state.tokenEntries}
-            isAdmin={isAdmin}
+            isAdmin={canDataEntry}
+              canManage={isAdmin}
             isSuperAdmin={isSuperAdmin}
             onAddSubscription={handleOpenAddSubscription}
             onRenewSubscription={handleRenewSubscription}
@@ -634,16 +637,18 @@ function DashboardApp() {
               tokenAllocationTotal={magnificAllocationTotal}
               tokensUsedTotal={selectedMonthTokensUsed}
               tokenCostTotal={selectedMonthTokenCost}
-              isAdmin={isAdmin}
+              isAdmin={canDataEntry}
+              canManage={isAdmin}
               onNewTokenEntry={handleOpenNewToken}
               onPrintMonthly={(scope='All') => handlePrint('month',scope)}
               onPrintYearly={(scope='All') => handlePrint('year',scope)}
             />
 
             <TokenHistoryTable
-              entries={scopedTokenData(subscriptions,selectedMonthEntries,tokenReportScope).entries}
+              entries={scopedTokenData(subscriptions,state.tokenEntries,tokenReportScope).entries}
               reportMonth={reportMonth}
-              isAdmin={isAdmin}
+              isAdmin={canDataEntry}
+              canManage={isAdmin}
               onEditToken={handleOpenEditToken}
               onArchiveToken={async (id) => {
                 if (!isAdmin) return;
@@ -790,7 +795,7 @@ function DashboardApp() {
         </footer>
       </main>
 
-      {isAdmin && (
+      {canDataEntry && (
         <>
           <SubscriptionModal
             isOpen={isSubModalOpen}
@@ -807,13 +812,13 @@ function DashboardApp() {
             defaultMonth={reportMonth}
           />
 
-          <UserModal
+          {isAdmin && <UserModal
             isOpen={isUserModalOpen}
             onClose={() => setIsUserModalOpen(false)}
             onSave={handleSaveUser}
             editingUser={editingUser}
             currentUserRole={user?.role}
-          />
+          />}
         </>
       )}
 

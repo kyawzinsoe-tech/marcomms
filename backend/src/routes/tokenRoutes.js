@@ -1,3 +1,4 @@
+const {requireDataEntry}=require('../middleware/adminMiddleware');
 const express = require('express');
 const {
   getTokenEntries,
@@ -15,10 +16,10 @@ router.use(protect);
 
 router.route('/')
   .get(getTokenEntries)
-  .post(requireAdmin, createTokenEntry);
+  .post(requireDataEntry, createTokenEntry);
 
 router.route('/:id')
-  .put(requireAdmin, updateTokenEntry)
+  .put(requireDataEntry, updateTokenEntry)
   .delete(requireAdmin, deleteTokenEntry);
 
 router.patch('/:id/archive', requireAdmin, archiveTokenEntry);

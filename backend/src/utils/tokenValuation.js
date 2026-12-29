@@ -1,0 +1,1 @@
+module.exports=function tokenCost(tokens){const value=Number(tokens);if(tokens===''||tokens===null||!Number.isFinite(value)||value<=0)throw Object.assign(new Error('Tokens used must be a positive number.'),{statusCode:400});return Number((value/1800).toFixed(6));};

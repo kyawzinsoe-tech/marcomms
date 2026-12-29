@@ -1,3 +1,4 @@
+import {tokenCost} from '../utils/tokenValuation';
 import React, { useState, useEffect } from 'react';
 import { X, Loader2, Zap, FileText, AlertCircle, Calendar } from 'lucide-react';
 import { getTodayISO } from '../utils/formatters';
@@ -26,7 +27,7 @@ export function TokenModal({ isOpen, onClose, onSave, tokenEntry, defaultMonth }
         businessUnit: tokenEntry.businessUnit || '',
         project: tokenEntry.project || '',
         tokens: tokenEntry.tokens !== undefined ? String(tokenEntry.tokens) : '',
-        cost: tokenEntry.cost !== undefined ? String(tokenEntry.cost) : '',
+        cost: tokenCost(tokenEntry.tokens),
         notes: tokenEntry.notes || ''
       });
     } else {
@@ -65,7 +66,7 @@ export function TokenModal({ isOpen, onClose, onSave, tokenEntry, defaultMonth }
   if (!isOpen) return null;
 
   const handleChange = (field, value) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
+    setFormData((prev) => ({ ...prev, [field]: value, ...(field==='tokens'?{cost:tokenCost(value)}:{}) }));
     if (validationErrors[field]) {
       setValidationErrors((prev) => {
         const next = { ...prev };
@@ -106,7 +107,7 @@ export function TokenModal({ isOpen, onClose, onSave, tokenEntry, defaultMonth }
 
     setIsSaving(true);
     try {
-      await onSave(formData);
+      await onSave({...formData,cost:tokenCost(formData.tokens)});
       onClose();
     } catch {
       // Error handled by parent handler
@@ -253,13 +254,15 @@ export function TokenModal({ isOpen, onClose, onSave, tokenEntry, defaultMonth }
                   id="token-cost"
                   type="number"
                   min="0"
-                  step="0.01"
-                  placeholder="e.g. 5.50"
+                  step="any"
+                  placeholder="Auto calculated"
                   value={formData.cost}
-                  onChange={(e) => handleChange('cost', e.target.value)}
+                  readOnly
+                  aria-describedby="token-cost-rate"
                   disabled={isSaving}
                   aria-invalid={!!validationErrors.cost}
                 />
+                <small id="token-cost-rate">Auto · Tokens Used ÷ 1,800 = USD</small>
                 {validationErrors.cost && (
                   <span className="field-error-msg">
                     <AlertCircle size={12} /> {validationErrors.cost}

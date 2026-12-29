@@ -1,3 +1,4 @@
+const tokenCost=require('../utils/tokenValuation');
 const mongoose = require('mongoose');
 const TokenEntry = require('../models/TokenEntry');
 
@@ -41,6 +42,7 @@ exports.createTokenEntry = async (req, res, next) => {
     if (typeof req.body.businessUnit !== 'string' || !req.body.businessUnit.trim() || req.body.businessUnit.trim().length > 100) return res.status(400).json({ error: 'Select a business unit or enter an Other name (maximum 100 characters).' });
     const entryData = {
       ...req.body,
+      cost:tokenCost(req.body.tokens),
       createdBy: req.user._id
     };
     const entry = await TokenEntry.create(entryData);
@@ -70,7 +72,8 @@ exports.updateTokenEntry = async (req, res, next) => {
       return res.status(400).json({ error: 'Invalid token entry ID format.' });
     }
 
-    const entry = await TokenEntry.findByIdAndUpdate(req.params.id, req.body, {
+    const changes={...req.body};if(Object.prototype.hasOwnProperty.call(changes,'tokens'))changes.cost=tokenCost(changes.tokens);else delete changes.cost;
+    const entry = await TokenEntry.findByIdAndUpdate(req.params.id, changes, {
       new: true,
       runValidators: true
     });

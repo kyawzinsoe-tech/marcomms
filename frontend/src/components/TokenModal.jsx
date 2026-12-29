@@ -109,8 +109,8 @@ export function TokenModal({ isOpen, onClose, onSave, tokenEntry, defaultMonth }
     try {
       await onSave({...formData,cost:tokenCost(formData.tokens)});
       onClose();
-    } catch {
-      // Error handled by parent handler
+    } catch(error) {
+      setValidationErrors({save:error.message || 'Not saved to the database. Please try again.'});
     } finally {
       setIsSaving(false);
     }
@@ -125,6 +125,7 @@ export function TokenModal({ isOpen, onClose, onSave, tokenEntry, defaultMonth }
         aria-modal="true"
         aria-labelledby="token-modal-title"
       >
+        {validationErrors.save && <p role="alert">{validationErrors.save}</p>}
         <div className="modal-header">
           <div>
             <h3 id="token-modal-title">

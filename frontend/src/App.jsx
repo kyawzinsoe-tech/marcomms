@@ -407,13 +407,13 @@ function DashboardApp() {
     setIsTokenModalOpen(true);
   };
 
-  const handleSaveToken = (formData) => {
+  const handleSaveToken = async (formData) => {
     if (!isAdmin) return;
     if (editingToken) {
-      updateTokenEntry(editingToken.id, formData);
+      await updateTokenEntry(editingToken.id, formData);
       showToast('Updated token usage entry.', 'success');
     } else {
-      addTokenEntry(formData);
+      await addTokenEntry(formData);
       showToast('Recorded new token usage entry.', 'success');
     }
   };
@@ -642,15 +642,13 @@ function DashboardApp() {
               reportMonth={reportMonth}
               isAdmin={isAdmin}
               onEditToken={handleOpenEditToken}
-              onArchiveToken={(id) => {
+              onArchiveToken={async (id) => {
                 if (!isAdmin) return;
-                archiveTokenEntry(id);
-                showToast('Token entry archived.', 'info');
+                try { await archiveTokenEntry(id); showToast('Token entry archived.', 'info'); } catch(error) { showToast(error.message, 'error'); }
               }}
-              onDeleteToken={(id) => {
+              onDeleteToken={async (id) => {
                 if (!isAdmin) return;
-                deleteTokenEntry(id);
-                showToast('Token entry deleted.', 'info');
+                try { await deleteTokenEntry(id); showToast('Token entry deleted.', 'info'); } catch(error) { showToast(error.message, 'error'); }
               }}
             />
           </>

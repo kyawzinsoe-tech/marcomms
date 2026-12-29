@@ -264,3 +264,17 @@ export async function revealSubscriptionCredential(subscriptionId) {
 }
 
 export async function renewSubscriptionRecord(sub,expiry){const data=await authenticatedJson(`/api/subscriptions/${sub.id}/renew`,{method:'POST',body:JSON.stringify({expiry,previousExpiry:sub.expiry})});return data.subscription;}
+
+export async function saveTokenRecord(formData, id) {
+  const data = await authenticatedJson(id ? `/api/tokens/${id}` : '/api/tokens', {
+    method:id ? 'PUT' : 'POST', body:JSON.stringify(formData)
+  });
+  if (!data.tokenEntry?.id) throw new Error('The server did not confirm this entry. Please reload before retrying.');
+  return data.tokenEntry;
+}
+export async function archiveTokenRecord(id) {
+  return authenticatedJson(`/api/tokens/${id}/archive`, {method:'PATCH',body:'{}'});
+}
+export async function deleteTokenRecord(id) {
+  return authenticatedJson(`/api/tokens/${id}`, {method:'DELETE'});
+}

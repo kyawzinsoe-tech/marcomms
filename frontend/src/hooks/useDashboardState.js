@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { fetchDashboardData, fetchExecutiveSummary, saveDashboardData, normalizeData, generateId, DEMO_DATA } from '../services/api';
+import { fetchDashboardData, fetchExecutiveSummary, saveDashboardData, normalizeData, generateId, DEMO_DATA, saveTokenRecord, archiveTokenRecord, deleteTokenRecord } from '../services/api';
 import { getTodayISO, calculateDayDiff } from '../utils/formatters';
 
 export function useDashboardState() {
@@ -92,57 +92,26 @@ export function useDashboardState() {
     });
   }, [state, persistState]);
 
-  // Token Actions
-  const addTokenEntry = useCallback((item) => {
-    const newEntry = {
-      ...item,
-      id: item.id || generateId('tok'),
-      tokens: Number(item.tokens || 0),
-      archived: false
-    };
-    const updatedEntries = [...state.tokenEntries, newEntry];
-    const month = item.date ? item.date.slice(0, 7) : state.reportMonth;
-    persistState({
-      ...state,
-      reportMonth: month,
-      tokenEntries: updatedEntries
-    });
-  }, [state, persistState]);
-
-  const updateTokenEntry = useCallback((id, updatedFields) => {
-    const updated = state.tokenEntries.map((tok) => {
-      if (tok.id === id) {
-        return {
-          ...tok,
-          ...updatedFields,
-          tokens: Number(updatedFields.tokens ?? tok.tokens ?? 0)
-        };
-      }
-      return tok;
-    });
-    persistState({
-      ...state,
-      tokenEntries: updated
-    });
-  }, [state, persistState]);
-
-  const archiveTokenEntry = useCallback((id) => {
-    const updated = state.tokenEntries.map((tok) =>
-      tok.id === id ? { ...tok, archived: true } : tok
-    );
-    persistState({
-      ...state,
-      tokenEntries: updated
-    });
-  }, [state, persistState]);
-
-  const deleteTokenEntry = useCallback((id) => {
-    const updated = state.tokenEntries.filter((tok) => tok.id !== id);
-    persistState({
-      ...state,
-      tokenEntries: updated
-    });
-  }, [state, persistState]);
+  // Publish token changes only after the database confirms them.
+  const saveToken = useCallback(async (item, id) => {
+    setSaveStatus('Saving...');
+    try {
+      const saved = await saveTokenRecord(item, id);
+      setState(current => ({...current, reportMonth:saved.date.slice(0,7), tokenEntries:id ? current.tokenEntries.map(entry=>entry.id===id?saved:entry) : [...current.tokenEntries,saved]}));
+      setSaveStatus('Saved');
+      return saved;
+    } catch(error) { setSaveStatus('Not saved'); throw error; }
+  }, []);
+  const addTokenEntry = useCallback(item=>saveToken(item),[saveToken]);
+  const updateTokenEntry = useCallback((id,item)=>saveToken(item,id),[saveToken]);
+  const archiveTokenEntry = useCallback(async id=>{
+    await archiveTokenRecord(id);
+    setState(current=>({...current,tokenEntries:current.tokenEntries.filter(entry=>entry.id!==id)}));
+  },[]);
+  const deleteTokenEntry = useCallback(async id=>{
+    await deleteTokenRecord(id);
+    setState(current=>({...current,tokenEntries:current.tokenEntries.filter(entry=>entry.id!==id)}));
+  },[]);
 
   const setReportMonth = useCallback((month) => {
     persistState({

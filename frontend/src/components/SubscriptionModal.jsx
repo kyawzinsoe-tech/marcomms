@@ -261,7 +261,7 @@ export function SubscriptionModal({ isOpen, onClose, onSave, subscription }) {
               </div>
 
               <div className="form-group">
-                <label htmlFor="sub-cost">Cost (USD)</label>
+                <label htmlFor="sub-cost">Plan Cost (USD) · Monthly = per month / Yearly = per year</label>
                 <input
                   id="sub-cost"
                   type="number"
@@ -281,7 +281,7 @@ export function SubscriptionModal({ isOpen, onClose, onSave, subscription }) {
               </div>
 
               <div className="form-group">
-                <label htmlFor="sub-tokens">Magnific Initial AI Tokens</label>
+                <label htmlFor="sub-tokens">Tokens included in this subscription period</label>
                 <input
                   id="sub-tokens"
                   type="number"

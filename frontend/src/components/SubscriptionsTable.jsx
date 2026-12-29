@@ -1,3 +1,4 @@
+import {UsageGuide} from './UsageGuide';
 import { SubscriptionTokenReport } from './SubscriptionTokenReport';
 import React, { useState, useMemo } from 'react';
 import {
@@ -131,6 +132,7 @@ export function SubscriptionsTable({
         </div>
       </div>
 
+      <UsageGuide />
       {/* Subscription Summary Bar */}
       <div className="sub-summary-bar">
         <div className="sub-summary-item">
@@ -143,7 +145,7 @@ export function SubscriptionsTable({
         </div>
         <div className="sub-summary-item">
           <DollarSign size={14} className="sub-summary-icon cost" />
-          <span><b>{formatMoney(knownMonthlyCost)}</b>/mo Active Cost</span>
+          <span><b>{formatMoney(knownMonthlyCost)}</b>/mo · Monthly plans only</span>
         </div>
       </div>
 
@@ -213,7 +215,7 @@ export function SubscriptionsTable({
               <th scope="col" style={{ width: '11%' }}>Plan</th>
               <th scope="col" style={{ width: '11%' }}>Status</th>
               <th scope="col" style={{ width: '14%' }}>Expiry Date</th>
-              <th scope="col" style={{ width: '12%' }}>Cost (USD)</th>
+              <th scope="col" style={{ width: '12%' }}>Plan Cost (USD)</th>
               <th scope="col" style={{ width: '16%' }}>Account</th>
               {isAdmin && (
                 <th scope="col" style={{ width: '12%', textAlign: 'center' }}>Actions</th>
@@ -261,7 +263,7 @@ export function SubscriptionsTable({
                     <span style={{ fontWeight: 500 }}>{formatDate(sub.expiry)}</span>
                   </td>
                   <td style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
-                    {sub.cost !== '' && !isNaN(Number(sub.cost)) ? formatMoney(sub.cost) : '—'}
+                    {sub.cost !== '' && !isNaN(Number(sub.cost)) ? `${formatMoney(sub.cost)} / ${sub.plan === 'Yearly' ? 'year' : sub.plan === 'Monthly' ? 'month' : 'plan'}` : '—'}
                   </td>
                   <td style={{ color: 'var(--text-secondary)', fontSize: '12.5px' }}>
                     <div>{sub.email || '—'}</div>{Number(sub.initialTokens)>0&&<button className="btn btn-outline btn-sm" onClick={()=>setReportSubscription(sub)}>Token report</button>}{isSuperAdmin && sub.hasPassword && <button type="button" className="btn btn-soft btn-sm" onClick={async () => { try { const password = await revealSubscriptionCredential(sub.id); setRevealed((current) => ({ ...current, [sub.id]: password })); setTimeout(() => setRevealed((current) => ({ ...current, [sub.id]: undefined })), 30000); } catch (error) { window.alert(error.message); } }}><Eye size={12}/> {revealed[sub.id] || 'Reveal password'}</button>}{sub.invoiceDriveUrl && <a className="btn btn-soft btn-sm" href={sub.invoiceDriveUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={12}/> {sub.invoicePeriod || 'Invoice'} {sub.invoiceMonth}</a>}

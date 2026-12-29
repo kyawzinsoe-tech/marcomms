@@ -1,3 +1,4 @@
+import {UsageGuide} from './UsageGuide';
 import { scopedTokenData } from '../utils/tokenScope';
 import { exportTokenEntriesToCsv } from '../utils/exportCsv';
 import React, { useMemo, useState } from 'react';
@@ -76,6 +77,7 @@ export function TokenSection({
         </div>
 
         <div className="token-account-toolbar"><label className="token-account-field"><span><Building2 size={17} aria-hidden="true"/> Report account</span><select aria-label="Report account" value={scope} onChange={event=>setScope(event.target.value)}>{['All','Bank','Pay','Creative'].map(value=><option key={value} value={value}>{value==='All'?'All accounts':value==='Bank'?'KBZ Bank':value==='Pay'?'KBZPay':value}</option>)}</select></label><button className="btn btn-outline" disabled={!allEntries.length} onClick={()=>exportTokenEntriesToCsv(allEntries.filter(row=>row.date?.slice(0,4)===String(rangeYear)&&Number(row.date?.slice(5,7))>=fromMonth&&Number(row.date?.slice(5,7))<=toMonth))}><Download size={18} aria-hidden="true"/> Export CSV</button><span className="token-export-caption">Uses the year and month range below</span></div>
+        <UsageGuide tokens />
         {/* 6-Metric Token KPI Grid */}
         <div className="token-stat-grid">
           <div className="token-stat-box">
@@ -101,7 +103,7 @@ export function TokenSection({
           </div>
 
           <div className="token-stat-box">
-            <span className="token-stat-label">Remaining Balance</span>
+            <span className="token-stat-label">Allocation − selected month usage</span>
             <div
               className="token-stat-value"
               style={{ color: remainingTokens > 0 ? 'var(--success-text)' : 'var(--text-muted)' }}
@@ -133,7 +135,7 @@ export function TokenSection({
                 '—'
               )}
             </div>
-            <span className="token-stat-subtext">Of monthly allotment</span>
+            <span className="token-stat-subtext">Selected month usage ÷ allocation</span>
           </div>
 
           <div className="token-stat-box">
@@ -141,7 +143,7 @@ export function TokenSection({
             <div className="token-stat-value" style={{ color: '#0d9488' }}>
               {formatMoney(tokenCostTotal)}
             </div>
-            <span className="token-stat-subtext">USD valuation</span>
+            <span className="token-stat-subtext">Recorded usage value · not a subscription bill</span>
           </div>
         </div>
 

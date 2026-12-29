@@ -69,7 +69,8 @@ app.get(['/health', '/api/health'], (req, res) => {
 app.use('/api', require('./middleware/authSecurity').originGuard);
 // API Routes
 app.use('/api/auth', authRoutes);
-// The catalogue/previews are public; this router authenticates every private operation.
+app.use('/api/agency',require('./agency/routes'));
+// Brand resources require an employee or brand-scoped agency session.
 app.use('/api/brand-identity',require('./routes/brandIdentityRoutes'));
 app.use('/api', require('./middleware/authMiddleware').protect);
 app.use('/api', (req,res,next)=>{

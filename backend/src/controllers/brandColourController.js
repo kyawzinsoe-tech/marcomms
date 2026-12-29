@@ -21,8 +21,8 @@ function colourFields(body){
 const serialize=colour=>({id:String(colour._id),name:colour.name,hex:colour.hex,rgb:[1,3,5].map(offset=>parseInt(colour.hex.slice(offset,offset+2),16)),brand:colour.brand,group:colour.group,cmyk:colour.cmyk||null,pantone:colour.pantone||'',usage:colour.usage||'',order:colour.order,published:colour.published});
 exports.list=async(req,res,next)=>{try{
  if(req.query.brand&&!brands.includes(req.query.brand))return res.status(400).json({error:'Choose a valid business unit.'});
- const rows=await Colour.find({...(!req.brandColourManagement?{published:true}:{}),...(req.query.brand?{brand:req.query.brand}:{})}).select('-createdBy').sort({order:1,createdAt:1});
- res.set('Cache-Control',req.brandColourManagement?'no-store':'public, max-age=0, must-revalidate');res.json({colours:rows.map(serialize)});
+ const rows=await Colour.find({...(!req.brandColourManagement?{published:true}:{}),...(req.brandScope?{brand:req.brandScope}:req.query.brand?{brand:req.query.brand}:{})}).select('-createdBy').sort({order:1,createdAt:1});
+ res.set('Cache-Control','private, no-store');res.json({colours:rows.map(serialize)});
  }catch(error){next(error);}};
 exports.save=async(req,res,next)=>{try{
  let fields;try{fields=colourFields(req.body);}catch(error){return res.status(400).json({error:error.message});}

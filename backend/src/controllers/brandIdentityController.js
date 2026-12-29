@@ -21,7 +21,7 @@ function validFile(bytes,extension){
  return /^(?:<\?xml[^>]*>\s*)?<svg[\s>]/i.test(bytes.subarray(0,4096).toString('utf8').trimStart());
 }
 const serialize=r=>({id:String(r._id),title:r.title,description:r.description,category:r.category,brand:r.brand,fileType:r.extension.toUpperCase(),fileSize:r.fileSize,published:r.published,previewUrl:r.published&&(r.hasPreview||imageExtensions.has(r.extension))?`/api/brand-identity/resources/${r._id}/preview?v=${encodeURIComponent(String(r.updatedAt||''))}`:null,updatedAt:r.updatedAt});
-exports.list=async(req,res,next)=>{try{const resources=await Resource.find({archived:false,...(req.brandManagement?{}:{published:true})}).select('-fileData -previewData -fileName -createdBy').sort({updatedAt:-1});res.set('Cache-Control',req.brandManagement?'no-store':'public, max-age=0, must-revalidate');res.json({resources:resources.map(serialize)});}catch(error){next(error);}};
+exports.list=async(req,res,next)=>{try{const resources=await Resource.find({...(req.brandScope?{brand:req.brandScope}:{}),archived:false,...(req.brandManagement?{}:{published:true})}).select('-fileData -previewData -fileName -createdBy').sort({updatedAt:-1});res.set('Cache-Control','private, no-store');res.json({resources:resources.map(serialize)});}catch(error){next(error);}};
 exports.upload=async(req,res,next)=>{try{
  let body;try{const encoded=req.get('x-brand-metadata')||'';if(encoded.length>12000)throw Error();body=JSON.parse(Buffer.from(encoded,'base64').toString('utf8'));if(!body||typeof body!=='object'||Array.isArray(body))throw Error();}catch{return res.status(400).json({error:'Invalid resource details.'});}
  const title=typeof body.title==='string'?body.title.trim():'';
@@ -44,10 +44,10 @@ exports.publish=async(req,res,next)=>{try{
  }catch(error){next(error);}};
 exports.download=async(req,res,next)=>{try{
  if(!mongoose.Types.ObjectId.isValid(req.params.id))return res.status(400).json({error:'Invalid resource.'});
- const resource=await Resource.findOne({_id:req.params.id,published:true,archived:false}).select('+fileData');
+ const resource=await Resource.findOne({...(req.brandScope?{brand:req.brandScope}:{}),_id:req.params.id,published:true,archived:false}).select('+fileData');
  if(!resource?.fileData?.length)return res.status(404).json({error:'This resource is not available.'});
  res.set({'Cache-Control':'private, no-store','Content-Type':'application/octet-stream','X-Content-Type-Options':'nosniff','Content-Disposition':`attachment; filename="${resource.fileName}"`});
- logAuditEvent({actorId:req.user._id,actorRole:req.user.role,action:'BRAND_RESOURCE_DOWNLOADED',targetEntity:'BrandResource',targetId:resource._id});
+ logAuditEvent({actorId:req.agency?._id||req.user._id,actorRole:req.agency?'agency_viewer':req.user.role,action:'BRAND_RESOURCE_DOWNLOADED',targetEntity:'BrandResource',targetId:resource._id});
  res.send(resource.fileData);
  }catch(error){next(error);}};
 exports.validFile=validFile;
@@ -55,7 +55,7 @@ exports.validFile=validFile;
 // Publish only a smaller raster preview. Original downloads retain their Admin gate.
 exports.preview=async(req,res,next)=>{try{
  if(!mongoose.Types.ObjectId.isValid(req.params.id))return res.status(400).json({error:'Invalid resource.'});
- const resource=await Resource.findOne({_id:req.params.id,published:true,archived:false}).select('+previewData');
+ const resource=await Resource.findOne({...(req.brandScope?{brand:req.brandScope}:{}),_id:req.params.id,published:true,archived:false}).select('+previewData');
  if(!resource)return res.status(404).json({error:'Preview not available.'});
  let bytes=resource.previewData;
  if(!bytes?.length&&imageExtensions.has(resource.extension)){

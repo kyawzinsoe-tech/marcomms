@@ -1,3 +1,4 @@
+import {AgencyPage} from './components/AgencyPage';
 import {cleanPortalQuery} from './utils/portalQuery';
 import {DesignMockupSection} from './components/DesignMockupSection';
 import { scopedTokenData } from './utils/tokenScope';
@@ -891,7 +892,7 @@ export function App() {
   return (
     <ErrorBoundary>
       <AuthProvider>
-        {/^\/brand\/identity(?:\/(?:colors|gift-sets))?\/?$/.test(window.location.pathname)?<BrandIdentityPage/>:<DashboardApp />}
+        {['/agency/bank','/agency/pay','/agency/manage'].includes(window.location.pathname)?<AgencyPage/>:/^\/brand\/identity(?:\/(?:colors|gift-sets))?\/?$/.test(window.location.pathname)?<BrandIdentityPage/>:<DashboardApp />}
       </AuthProvider>
     </ErrorBoundary>
   );

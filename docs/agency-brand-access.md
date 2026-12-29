@@ -1,0 +1,21 @@
+# Agency Brand Identity access
+
+The Portal stays on Render. Employee accounts and existing employee authentication are unchanged. External agencies use separate AgencyAccount and AgencySession collections and a separate HttpOnly cookie. Agencies are not Portal users and cannot use the non-viewer employee data-entry permissions.
+
+## Links
+- Bank: `/agency/bank`
+- Pay: `/agency/pay`
+- Super Admin management: `/agency/manage`, also linked from Brand Identity.
+
+## Provisioning
+A signed-in Super Admin creates an account with agency name, named contact email, one allowed brand and expiry (within one year). The management screen returns a single-use setup link once; send it privately to that named contact using the company's approved channel. The Portal does not automatically send an email. The contact sets their own password (12+ characters), then signs in at the assigned brand link. Never send credentials in this repository or a ZIP.
+
+Setup links expire in 72 hours. Reissuing a setup link invalidates the prior link and existing agency sessions. Disable revokes access immediately. Agency access expires on the selected date at 00:00 UTC. An expired/disabled account cannot authenticate. Sessions expire after at most 8 hours, or the account expiry, and idle sessions expire after 30 minutes.
+
+## Enforcement
+Only published, non-archived resources of the assigned brand are listed, previewed or downloaded. Brand query parameters cannot change the account assignment; known resource IDs do not bypass checks. Colours are scoped as well. Agency access is read-only. Agency cookies are not accepted by employee or management endpoints. Management requires an authenticated Super Admin with the Portal's existing MFA and CSRF controls.
+
+Brand catalogue/preview/colour endpoints now require sign-in, including the old Brand Identity URLs. Previously published public previews may already have been downloaded; authentication cannot retract existing copies.
+
+## Validation
+Local HTTP/model tests cover setup replay protection, password hashing, brand-bound login, separate cookies, both brand scopes, cross-brand ID/query denial, expiry/disabled accounts, CSRF and Portal management isolation. Live unauthenticated endpoint checks are performed after deployment. Real agency provisioning and signed-in production download verification require actual agency contact details and account-owner setup; no fictional external accounts are created.

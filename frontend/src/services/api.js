@@ -187,18 +187,8 @@ export async function saveDashboardData(data) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
 
-    // Also sync to Backend API if user is authenticated
-    const token = hasSession();
-    if (token) {
-      secureFetch('/api/backup/import', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'},
-        // Subscription records use dedicated endpoints so encrypted credentials and
-        // private invoice metadata can never be overwritten by a dashboard snapshot.
-        body: JSON.stringify({ ...data, subscriptions: undefined })
-      }).catch(() => {});
-    }
+    // Dashboard snapshots are preferences/cache, not database replacements.
+    // Record mutations use their dedicated endpoints; backup import is explicit only.
 
     return { success: true };
   } catch (error) {

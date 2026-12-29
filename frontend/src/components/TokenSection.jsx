@@ -17,14 +17,16 @@ export function TokenSection({
   tokenCostTotal: originalCost = 0,
   isAdmin = true,
   onNewTokenEntry,
+  scope = 'All',
+  onScopeChange = () => {},
   onPrintMonthly,
   onPrintYearly
 }) {
-  const [scope,setScope]=useState('All');
+
   const scoped=scopedTokenData(subscriptions,originalAllEntries,scope);
   const allEntries=scoped.entries;
   const entries=scope==='All'?originalEntries:allEntries.filter(row=>row.date?.slice(0,7)===reportMonth);
-  const tokenAllocationTotal=scope==='All'?originalAllocation:scoped.allocation;
+  const tokenAllocationTotal=scope==='All'?originalAllocation:0;
   const tokensUsedTotal=scope==='All'?originalUsed:entries.reduce((sum,row)=>sum+Number(row.tokens||0),0);
   const tokenCostTotal=scope==='All'?originalCost:entries.reduce((sum,row)=>sum+Number(row.cost||0),0);
   const [rangeYear, setRangeYear] = useState(selectedYear);
@@ -76,7 +78,11 @@ export function TokenSection({
           )}
         </div>
 
-        <div className="token-account-toolbar"><label className="token-account-field"><span><Building2 size={17} aria-hidden="true"/> Report account</span><select aria-label="Report account" value={scope} onChange={event=>setScope(event.target.value)}>{['All','Bank','Pay','Creative'].map(value=><option key={value} value={value}>{value==='All'?'All accounts':value==='Bank'?'KBZ Bank':value==='Pay'?'KBZPay':value}</option>)}</select></label><button className="btn btn-outline" disabled={!allEntries.length} onClick={()=>exportTokenEntriesToCsv(allEntries.filter(row=>row.date?.slice(0,4)===String(rangeYear)&&Number(row.date?.slice(5,7))>=fromMonth&&Number(row.date?.slice(5,7))<=toMonth))}><Download size={18} aria-hidden="true"/> Export CSV</button><span className="token-export-caption">Uses the year and month range below</span></div>
+        <div className="token-account-toolbar" aria-label="Business unit reports">
+          {['All','Bank','Pay','Creative','Shared'].map(value=><button type="button" key={value} className={scope===value?'btn btn-primary':'btn btn-outline'} aria-pressed={scope===value} onClick={()=>onScopeChange(value)}>{value==='All'?'All teams':value==='Shared'?'Joint projects':value}</button>)}
+          <button className="btn btn-outline" disabled={!allEntries.length} onClick={()=>exportTokenEntriesToCsv(allEntries.filter(row=>row.date?.slice(0,4)===String(rangeYear)&&Number(row.date?.slice(5,7))>=fromMonth&&Number(row.date?.slice(5,7))<=toMonth))}><Download size={18} aria-hidden="true"/> Export CSV</button>
+        </div>
+        <p>ရွေးထားသောအဖွဲ့၏ Report နှင့် အောက်ရှိ Entry စာရင်းကို အတူပြပါသည်။ ပေါင်းလုပ်သော Entry သည် သက်ဆိုင်ရာအဖွဲ့နှစ်ခုတွင် ပါဝင်ပြီး All teams တွင် တစ်ကြိမ်သာတွက်ပါသည်။ အဖွဲ့အလိုက် စုစုပေါင်းများကို ထပ်ပေါင်းမတွက်ပါနှင့်။ CSV သည် အောက်တွင်ရွေးထားသော Year / Month range အတိုင်း ထုတ်ပါမည်။</p>
         <UsageGuide tokens />
         {/* 6-Metric Token KPI Grid */}
         <div className="token-stat-grid">
@@ -99,7 +105,7 @@ export function TokenSection({
             <div className="token-stat-value">
               {tokenAllocationTotal > 0 ? formatNumber(tokenAllocationTotal) : '—'}
             </div>
-            <span className="token-stat-subtext">Active subscriptions</span>
+            <span className="token-stat-subtext">{scope==='All'?'Active subscriptions':'Team usage may span tool accounts; use Subscription Token report for balances'}</span>
           </div>
 
           <div className="token-stat-box">

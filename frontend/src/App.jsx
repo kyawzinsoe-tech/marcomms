@@ -165,6 +165,7 @@ function DashboardApp() {
   const [editingToken, setEditingToken] = useState(null);
   const [isTokenModalOpen, setIsTokenModalOpen] = useState(false);
   const [printScope,setPrintScope]=useState('All');
+  const [tokenReportScope,setTokenReportScope]=useState('All');
   const [printType, setPrintType] = useState(null);
   const [reportPicker, setReportPicker] = useState(null);
   const [reportSections, setReportSections] = useState(['subscriptions', 'tokens']);
@@ -623,6 +624,8 @@ function DashboardApp() {
         {activeSection === 'tokens' && (
           <>
             <TokenSection
+              scope={tokenReportScope}
+              onScopeChange={setTokenReportScope}
               subscriptions={subscriptions}
               allEntries={state.tokenEntries}
               entries={selectedMonthEntries}
@@ -638,7 +641,7 @@ function DashboardApp() {
             />
 
             <TokenHistoryTable
-              entries={selectedMonthEntries}
+              entries={scopedTokenData(subscriptions,selectedMonthEntries,tokenReportScope).entries}
               reportMonth={reportMonth}
               isAdmin={isAdmin}
               onEditToken={handleOpenEditToken}

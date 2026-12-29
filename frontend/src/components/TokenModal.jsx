@@ -19,7 +19,7 @@ export function TokenModal({ isOpen, onClose, onSave, tokenEntry, defaultMonth }
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    setOtherUnit(!!tokenEntry?.businessUnit && !['Bank','Pay','Bank & Pay'].includes(tokenEntry.businessUnit));
+    setOtherUnit(!!tokenEntry?.businessUnit && !['Bank','Pay','Creative','Bank & Pay','Bank & Creative','Pay & Creative','Bank & Pay & Creative'].includes(tokenEntry.businessUnit));
     if (tokenEntry) {
       setFormData({
         date: tokenEntry.date || '',
@@ -83,7 +83,7 @@ export function TokenModal({ isOpen, onClose, onSave, tokenEntry, defaultMonth }
     if (!formData.date) {
       errors.date = 'Usage date is required.';
     }
-    if (!formData.businessUnit.trim()) errors.businessUnit = 'Select Bank, Pay or Bank & Pay.';
+    if (!formData.businessUnit.trim()) errors.businessUnit = 'Select the team or joint teams for this project.';
     if (!formData.account.trim()) {
       errors.account = 'Account or email is required.';
     }
@@ -194,8 +194,9 @@ export function TokenModal({ isOpen, onClose, onSave, tokenEntry, defaultMonth }
                 <label htmlFor="token-business-unit">Business Unit *</label>
                 <select id="token-business-unit" required value={otherUnit ? 'Other' : formData.businessUnit} onChange={e => {setOtherUnit(e.target.value === 'Other'); handleChange('businessUnit', e.target.value === 'Other' ? '' : e.target.value);}} disabled={isSaving}>
                   <option value="">Select Business Unit</option>
-                  <option value="Bank">Bank</option><option value="Pay">Pay</option><option value="Bank & Pay">Bank &amp; Pay</option><option value="Other">Other</option>
+                  <option value="Bank">Bank</option><option value="Pay">Pay</option><option value="Bank & Pay">Bank &amp; Pay</option><option value="Creative">Creative</option><option value="Bank & Creative">Bank &amp; Creative</option><option value="Pay & Creative">Pay &amp; Creative</option><option value="Bank & Pay & Creative">Bank &amp; Pay &amp; Creative</option><option value="Other">Other</option>
                 </select>
+                <p>အဖွဲ့နှစ်ခု ပေါင်းလုပ်ရင် ပေါင်းစပ်အဖွဲ့ကိုရွေးပြီး Entry တစ်ခုထဲမှာ စုစုပေါင်း Tokens ကိုထည့်ပါ။</p>
                 {otherUnit && <><label htmlFor="token-other-unit">Other Business Unit Name *</label><input id="token-other-unit" required maxLength={100} placeholder="e.g. Comms / Creative" value={formData.businessUnit} onChange={e=>handleChange('businessUnit',e.target.value)} disabled={isSaving}/></>}
                 <small>ဒီ Token သုံးစွဲမှုနှင့် သက်ဆိုင်သော Bank / Pay ကို ရွေးပါ။</small>
                 {validationErrors.businessUnit && <span className="field-error-msg">{validationErrors.businessUnit}</span>}

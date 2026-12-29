@@ -8,11 +8,11 @@ vi.mock('./gift-sets/GiftSetsSection',()=>({GiftSetsSection:()=> <div>Private Gi
 vi.mock('../context/useAuth',()=>({useAuth:vi.fn()}));
 vi.mock('../services/brandIdentityService',()=>({loadBrandResources:vi.fn(),downloadBrandResource:vi.fn(),publishBrandResource:vi.fn(),setBrandResourcePublished:vi.fn(),uploadBrandPreview:vi.fn()}));
 const resource={id:'fixture',title:'Logo collection',description:'Official resource fixture',category:'Logo',brand:'kbz_bank',fileType:'ZIP',fileSize:1024,published:true};
-beforeEach(()=>{vi.resetAllMocks();useAuth.mockReturnValue({user:null,loading:false});loadBrandResources.mockResolvedValue([resource]);});
-afterEach(()=>{cleanup();window.history.replaceState({},'', '/');});
+beforeEach(()=>{vi.resetAllMocks();globalThis.fetch=vi.fn().mockResolvedValue(new Response('{}',{status:401}));useAuth.mockReturnValue({user:null,loading:false});loadBrandResources.mockResolvedValue([resource]);});
+afterEach(()=>{cleanup();vi.unstubAllGlobals();window.history.replaceState({},'', '/');});
 it('public visitors can browse published resources but must sign in to download',async()=>{
  render(<BrandIdentityPage/>);expect(await screen.findByText('Logo collection')).toBeTruthy();
- expect(screen.getByRole('link',{name:/Sign in to download/}).getAttribute('href')).toBe('https://brand.kbzmarcomm.com/admin?next=brand-identity&brand=kbz_bank');
+ expect(screen.getByRole('link',{name:/Sign in to download/}).getAttribute('href')).toBe('/agency/bank');
  expect(screen.queryByRole('button',{name:/Download resource/})).toBeNull();expect(screen.queryByRole('button',{name:'Publish resource'})).toBeNull();expect(downloadBrandResource).not.toHaveBeenCalled();
 });
 it('Admin downloads through the protected endpoint and receives progress feedback',async()=>{
@@ -49,17 +49,26 @@ it('shows a published logo preview to public visitors while preserving Admin-onl
 });
 
 it('Gift Sets are inside Brand Identity and require staff sign-in before mounting the catalogue',async()=>{
- render(<BrandIdentityPage/>);fireEvent.click(screen.getByRole('button',{name:'Gift Sets',exact:true}));
+ render(<BrandIdentityPage/>);fireEvent.click(await screen.findByRole('button',{name:'Gift Sets',exact:true}));
  expect(screen.getByRole('link',{name:'Portal Sign-in'})).toBeTruthy();expect(screen.queryByText('Private Gift Set catalogue')).toBeNull();
  expect(window.location.pathname).toBe('/brand/identity/gift-sets');
 });
-it('staff with an assigned Gift Sets menu can open the catalogue in Brand Identity',()=>{
+it('staff with an assigned Gift Sets menu can open the catalogue in Brand Identity',async()=>{
  useAuth.mockReturnValue({user:{role:'viewer',assignedMenus:['gift-sets']},loading:false});
  window.history.replaceState({},'', '/brand/identity/gift-sets');render(<BrandIdentityPage/>);
- expect(screen.getByText('Private Gift Set catalogue')).toBeTruthy();
+ expect(await screen.findByText('Private Gift Set catalogue')).toBeTruthy();
 });
-it('staff without the assigned Gift Sets menu cannot mount its private catalogue',()=>{
+it('staff without the assigned Gift Sets menu cannot mount its private catalogue',async()=>{
  useAuth.mockReturnValue({user:{role:'viewer',assignedMenus:['reports']},loading:false});
  window.history.replaceState({},'', '/brand/identity/gift-sets');render(<BrandIdentityPage/>);
- expect(screen.queryByText('Private Gift Set catalogue')).toBeNull();expect(screen.getByText(/Super Admin ကို Gift Sets/)).toBeTruthy();
+ expect(screen.queryByText('Private Gift Set catalogue')).toBeNull();expect(await screen.findByText(/Super Admin ကို Gift Sets/)).toBeTruthy();
+});
+it('Pay agency opens the complete identity page, stays locked to Pay and can download without Portal or management controls',async()=>{
+ history.replaceState(null,'','/brand/identity?brand=kbz_bank');
+ globalThis.fetch=vi.fn().mockResolvedValue(new Response(JSON.stringify({account:{name:'TEST Pay Agency',brand:'kbz_pay'},csrf:'fixture'})));
+ loadBrandResources.mockResolvedValue([{...resource,id:'pay',brand:'kbz_pay',title:'Pay Guidelines'},{...resource,title:'Bank private resource'}]);downloadBrandResource.mockResolvedValue();
+ render(<BrandIdentityPage/>);expect(await screen.findByText('Pay Guidelines')).toBeTruthy();
+ expect(location.search).toBe('?brand=kbz_pay');expect(screen.queryByText('Bank private resource')).toBeNull();expect(screen.queryByRole('combobox',{name:'Business unit'})).toBeNull();
+ expect(screen.getByRole('button',{name:'Typography'})).toBeTruthy();expect(screen.queryByRole('button',{name:'Gift Sets'})).toBeNull();expect(screen.queryByRole('link',{name:/Open Portal/})).toBeNull();expect(screen.queryByRole('button',{name:'Publish resource'})).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:/Download resource/}));await waitFor(()=>expect(downloadBrandResource).toHaveBeenCalledWith(expect.objectContaining({id:'pay'})));
 });

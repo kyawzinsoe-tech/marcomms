@@ -24,3 +24,6 @@ Email provider acceptance is not proof of inbox delivery. Do not claim successfu
 
 ## Delete and restore
 Delete requires Super Admin and a confirmation dialog. It is recoverable: the account is marked deleted/inactive, its credential version is incremented, setup links are removed and current sessions are revoked. Deleted accounts are hidden by default; Show deleted accounts offers Restore. Restoring preserves the original enabled/disabled state but never restores old sessions or one-time setup links. No existing accounts are automatically deleted.
+
+## Full Brand Identity page
+Agency login now redirects to the existing `/brand/identity?brand=kbz_bank` or `/brand/identity?brand=kbz_pay` page. Its Introduction, Logo, Typography, Colours, Imagery, Layout, Templates and Guidelines layout is reused. The agency session locks the brand selector, exposes downloads for assigned-brand published resources, hides employee-only Gift Sets and Portal/admin controls, and supports agency sign-out. Changing the brand query in the address bar returns the agency to its assigned brand. Existing server-side resource, preview and colour scoping remains authoritative.

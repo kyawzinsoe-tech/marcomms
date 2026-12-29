@@ -62,3 +62,14 @@ test('login binds account lookup to the link brand and creates only a separate a
  const req={body:{email:'fixture@example.com',password:'fixture-private-password',brand:'pay'}};const res=response();res.cookie=(name,token,options)=>{assert.equal(name,'marcomms_agency');assert.equal(options.httpOnly,true);assert.equal(options.sameSite,'strict');};
  await handler('/login')(req,res,e=>{throw e;});assert.equal(res.data.account.brand,'kbz_pay');assert.equal(res.data.account.passwordHash,undefined);assert.ok(res.data.csrf);
 });
+test('delete revokes access and sessions without permanently removing the account',async()=>{
+ mock.method(Account,'findOne',async()=>({_id:id,active:true,version:3}));
+ mock.method(Account,'updateOne',async(filter,change)=>{assert.equal(filter.version,3);assert.equal(change.$set.active,false);assert.ok(change.$set.deletedAt instanceof Date);assert.equal(change.$unset.inviteHash,1);assert.equal(change.$inc.version,1);return{matchedCount:1};});
+ let revoked=false;mock.method(Session,'deleteMany',async filter=>{assert.equal(filter.accountId,id);revoked=true;});
+ const res=response();await handler('/manage/:id')({params:{id},user:{_id:id}},res,e=>{throw e;});assert.equal(res.data.ok,true);assert.equal(revoked,true);
+});
+test('restore uses a version guard and never revives prior sessions or setup links',async()=>{
+ const deletedAt=new Date();mock.method(Account,'findOne',async()=>({_id:id,deletedAt,deletedWasActive:true,version:4}));
+ mock.method(Account,'updateOne',async(filter,change)=>{assert.equal(filter.version,4);assert.equal(change.$unset.deletedAt,1);assert.equal(change.$set.active,true);assert.equal(change.$inc.version,1);assert.equal(change.$set.inviteHash,undefined);return{matchedCount:1};});
+ const res=response();await handler('/manage/:id/restore')({params:{id},user:{_id:id}},res,e=>{throw e;});assert.equal(res.data.ok,true);
+});

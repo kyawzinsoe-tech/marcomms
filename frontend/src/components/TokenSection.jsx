@@ -1,3 +1,4 @@
+import {TEAM_COLUMNS,tokenTeamSummary} from '../utils/tokenTeamSummary';
 import {UsageGuide} from './UsageGuide';
 import { scopedTokenData } from '../utils/tokenScope';
 import { exportTokenEntriesToCsv } from '../utils/exportCsv';
@@ -36,7 +37,7 @@ export function TokenSection({
   const monthlyRows = Array.from({length:toMonth-fromMonth+1}, (_,i) => {
     const month = `${rangeYear}-${String(fromMonth+i).padStart(2,'0')}`;
     const records = allEntries.filter(e => !e.archived && e.date?.slice(0,7) === month);
-    return {month, count:records.length, tokens:records.reduce((n,e)=>n+Number(e.tokens||0),0), cost:records.reduce((n,e)=>n+Number(e.cost||0),0)};
+    return {month, teams:tokenTeamSummary(records), count:records.length, tokens:records.reduce((n,e)=>n+Number(e.tokens||0),0), cost:records.reduce((n,e)=>n+Number(e.cost||0),0)};
   });
   // Safe Calculations
   const remainingTokens = useMemo(() => {
@@ -158,7 +159,9 @@ export function TokenSection({
           <label>From month<select value={fromMonth} onChange={e=>{const m=Number(e.target.value);setFromMonth(m);if(m>toMonth)setToMonth(m);}}>{Array.from({length:12},(_,i)=><option key={i} value={i+1}>{new Date(2026,i,1).toLocaleString('en',{month:'long'})}</option>)}</select></label>
           <label>To month<select value={toMonth} onChange={e=>setToMonth(Number(e.target.value))}>{Array.from({length:13-fromMonth},(_,i)=><option key={i} value={fromMonth+i}>{new Date(2026,fromMonth+i-1,1).toLocaleString('en',{month:'long'})}</option>)}</select></label>
         </div>
-        <div className="table-scroll"><table className="data-table"><thead><tr><th>Month</th><th>Entries</th><th>Tokens Used</th><th>Cost (USD)</th></tr></thead><tbody>{monthlyRows.map(row=><tr key={row.month}><td>{formatMonthName(row.month)}</td><td>{row.count}</td><td>{formatNumber(row.tokens)}</td><td>{formatMoney(row.cost)}</td></tr>)}</tbody><tfoot><tr><th>Total</th><td>{monthlyRows.reduce((n,r)=>n+r.count,0)}</td><td>{formatNumber(monthlyRows.reduce((n,r)=>n+r.tokens,0))}</td><td>{formatMoney(monthlyRows.reduce((n,r)=>n+r.cost,0))}</td></tr></tfoot></table></div>
+        <h3>လစဉ် အဖွဲ့အလိုက် Token အသုံးပြုမှု</h3>
+        <p>ကော်လံတစ်ခုစီတွင် Tokens / Entry အရေအတွက် / မှတ်တမ်းတင်ထားသော Cost ကိုပြပါသည်။ ပေါင်းလုပ်သောအလုပ်များကို Joint တွင် တစ်ကြိမ်သာတွက်ပြီး Bank / Pay / Creative ထဲ ထပ်မပေါင်းထားပါ။ Other သည် အခြားအဖွဲ့ သို့မဟုတ် အဖွဲ့မသတ်မှတ်ရသေးသော Entry များဖြစ်ပါသည်။</p>
+        <div className="table-scroll"><table className="data-table"><thead><tr><th>Month</th>{TEAM_COLUMNS.map(team=><th key={team}>{team==='Joint'?'Joint projects':team}</th>)}<th>Total tokens</th><th>Total cost (USD)</th></tr></thead><tbody>{monthlyRows.map(row=><tr key={row.month}><td>{formatMonthName(row.month)}</td>{TEAM_COLUMNS.map(team=><td key={team}><strong>{formatNumber(row.teams[team].tokens)}</strong><div>{row.teams[team].count} entries · {formatMoney(row.teams[team].cost)}</div></td>)}<td>{formatNumber(row.tokens)}</td><td>{formatMoney(row.cost)}</td></tr>)}</tbody><tfoot><tr><th>Total</th>{TEAM_COLUMNS.map(team=><td key={team}><strong>{formatNumber(monthlyRows.reduce((n,r)=>n+r.teams[team].tokens,0))}</strong><div>{formatMoney(monthlyRows.reduce((n,r)=>n+r.teams[team].cost,0))}</div></td>)}<td>{formatNumber(monthlyRows.reduce((n,r)=>n+r.tokens,0))}</td><td>{formatMoney(monthlyRows.reduce((n,r)=>n+r.cost,0))}</td></tr></tfoot></table></div>
         {/* Daily Trend Chart */}
         <div>
           <div className="chart-header">

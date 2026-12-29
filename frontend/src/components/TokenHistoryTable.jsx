@@ -87,10 +87,10 @@ export function TokenHistoryTable({
         <div>
           <h2>
             <History size={18} color="#6366f1" />
-            Magnific AI — Entry History
+            Token အသုံးပြုမှု အသေးစိတ်စာရင်း
           </h2>
           <p>
-            Detailed transaction history and consumption logs for {formatMonthName(reportMonth)}.
+            {formatMonthName(reportMonth)} အတွက် သိမ်းထားသော Date၊ Account၊ အဖွဲ့၊ Project နှင့် Token အသုံးပြုမှု တစ်ကြောင်းချင်းစီ ဖြစ်ပါသည်။
           </p>
         </div>
 

@@ -13,6 +13,7 @@ router.get('/',brandRead,c.list);
 router.get('/resources/:id/preview',brandRead,c.preview);
 router.put('/resources/:id/preview',protect,requireSuperAdmin,express.raw({type:'application/octet-stream',limit:'10mb'}),c.uploadPreview);
 router.get('/manage',protect,requireSuperAdmin,(req,res,next)=>{req.brandManagement=true;next();},c.list);
+router.post('/preview',protect,requireSuperAdmin,express.raw({type:'application/octet-stream',limit:'10mb'}),c.generatePreview);
 router.post('/resources',protect,requireSuperAdmin,express.raw({type:'application/octet-stream',limit:'10mb'}),c.upload);
 router.put('/resources/:id',protect,requireSuperAdmin,express.raw({type:'application/octet-stream',limit:'20mb'}),c.replace);
 router.patch('/resources/:id',protect,requireSuperAdmin,c.publish);

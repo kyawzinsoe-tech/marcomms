@@ -1,15 +1,18 @@
 const mongoose=require('mongoose');
 const Resource=require('../models/BrandResource');
 const {createBrandPreview,imageExtensions}=require('../services/brandPreview');
+const {createDocumentPreview,documentExtensions}=require('../services/documentPreview');
 const pendingPreviews=new Map();
 const {logAuditEvent}=require('../utils/auditLogger');
 const categories=['Logo','Typography','Colour','Imagery','Layout','Templates','Guidelines'];
 const brands=['kbz_bank','kbz_pay','kbz_comms'];
 const MAX_BYTES=10*1024*1024;
-const allowed=new Set(['png','jpg','jpeg','svg','pdf','zip','woff','woff2','ttf','otf']);
+const allowed=new Set(['png','jpg','jpeg','svg','pdf','zip','woff','woff2','ttf','otf','ai','psd']);
 function validFile(bytes,extension){
  if(!Buffer.isBuffer(bytes)||!bytes.length||bytes.length>MAX_BYTES||!allowed.has(extension))return false;
  const start=bytes.subarray(0,16);
+ if(extension==='psd')return bytes.length>=26&&start.toString('ascii',0,4)==='8BPS'&&bytes.readUInt16BE(4)===1;
+ if(extension==='ai')return bytes.subarray(0,1024).includes(Buffer.from('%PDF-'))||start.toString('ascii').startsWith('%!PS-Adobe');
  if(extension==='png')return bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
  if(['jpg','jpeg'].includes(extension))return bytes[0]===255&&bytes[1]===216&&bytes[2]===255;
  if(extension==='pdf')return start.toString('ascii').startsWith('%PDF-');
@@ -28,12 +31,13 @@ exports.upload=async(req,res,next)=>{try{
  const description=typeof body.description==='string'?body.description.trim():'';
  const name=typeof body.fileName==='string'?body.fileName:'';
  const extension=name.split('.').pop().toLowerCase();
- if(!title||title.length>160||description.length>1600||!categories.includes(body.category)||!brands.includes(body.brand)||!validFile(req.body,extension))return res.status(400).json({error:'Add a title, category and valid PNG, JPG, SVG, PDF, ZIP or font file up to 10 MB.'});
- let previewData;
+ if(!title||title.length>160||description.length>1600||!categories.includes(body.category)||!brands.includes(body.brand)||!validFile(req.body,extension))return res.status(400).json({error:'Add a title, category and valid PNG, JPG, SVG, PDF, AI, PSD, ZIP or font file up to 10 MB.'});
+ let previewData,previewWarning='';
  if(imageExtensions.has(extension)){try{previewData=await createBrandPreview(req.body);}catch{return res.status(400).json({error:'This image could not be read. Upload a valid PNG, JPEG or SVG file.'});}}
+ if(documentExtensions.has(extension)){try{previewData=await createDocumentPreview(req.body,extension);}catch{previewWarning='Original saved. Automatic preview unavailable; add a separate PNG, JPG or SVG preview image.';}}
  const resource=await Resource.create({...(previewData?{previewData,hasPreview:true}:{}),title,description,category:body.category,brand:body.brand,published:body.published===true,fileName:name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-140),extension,fileSize:req.body.length,fileData:req.body,createdBy:req.user._id});
  logAuditEvent({actorId:req.user._id,actorRole:req.user.role,action:'BRAND_RESOURCE_CREATED',targetEntity:'BrandResource',targetId:resource._id,metadata:{published:resource.published}});
- res.status(201).json({resource:serialize(resource)});
+ res.status(201).json({resource:serialize(resource),previewWarning});
  }catch(error){next(error);}};
 function editFields(body,allowRestore=false){
  if(!body||typeof body!=='object'||Array.isArray(body))throw Error('Invalid resource update.');
@@ -60,6 +64,7 @@ exports.replace=async(req,res,next)=>{try{
  if(!mongoose.Types.ObjectId.isValid(req.params.id))return res.status(400).json({error:'Invalid resource.'});
  let body,fields;
  try{const encoded=req.get('x-brand-metadata')||'';if(encoded.length>12000)throw Error();body=JSON.parse(Buffer.from(encoded,'base64').toString('utf8'));fields=editFields(body);}catch{return res.status(400).json({error:'Invalid resource details.'});}
+ let previewWarning='';
  const originalLength=body.originalBytes,previewLength=body.previewBytes;
  if(!Number.isSafeInteger(originalLength)||!Number.isSafeInteger(previewLength)||originalLength<0||previewLength<0||originalLength>MAX_BYTES||previewLength>MAX_BYTES||originalLength+previewLength===0||!Buffer.isBuffer(req.body)||req.body.length!==originalLength+previewLength)return res.status(400).json({error:'Choose valid replacement files up to 10 MB each.'});
  if(originalLength){
@@ -68,6 +73,7 @@ exports.replace=async(req,res,next)=>{try{
   Object.assign(fields,{fileData:bytes,fileSize:bytes.length,fileName:name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-140),extension,previewData:null,hasPreview:false});
   if(imageExtensions.has(extension)){try{fields.previewData=await createBrandPreview(bytes);fields.hasPreview=true;}catch{return res.status(400).json({error:'This replacement image could not be read.'});}}
  }
+ if(originalLength&&documentExtensions.has(fields.extension)){try{fields.previewData=await createDocumentPreview(fields.fileData,fields.extension);fields.hasPreview=true;}catch{previewWarning='Original saved. Automatic preview unavailable; add a separate preview image.';}}
  if(previewLength){
   const extension=typeof body.previewName==='string'?body.previewName.split('.').pop().toLowerCase():'',bytes=req.body.subarray(originalLength);
   if(!imageExtensions.has(extension)||!validFile(bytes,extension))return res.status(400).json({error:'Invalid replacement preview image.'});
@@ -76,7 +82,7 @@ exports.replace=async(req,res,next)=>{try{
  const resource=await Resource.findOneAndUpdate({_id:req.params.id,archived:false},{$set:fields},{new:true,runValidators:true});
  if(!resource)return res.status(404).json({error:'Resource not found.'});
  logAuditEvent({actorId:req.user._id,actorRole:req.user.role,action:'BRAND_RESOURCE_UPDATED',targetEntity:'BrandResource',targetId:resource._id,metadata:{originalReplaced:!!originalLength,previewReplaced:!!previewLength}});
- res.json({resource:serialize(resource)});
+ res.json({resource:serialize(resource),previewWarning:previewLength?'':previewWarning});
  }catch(error){next(error);}};
 exports.remove=async(req,res,next)=>{try{
  if(!mongoose.Types.ObjectId.isValid(req.params.id))return res.status(400).json({error:'Invalid resource.'});
@@ -125,4 +131,12 @@ exports.uploadPreview=async(req,res,next)=>{try{
  if(!resource)return res.status(404).json({error:'Resource not found.'});
  logAuditEvent({actorId:req.user._id,actorRole:req.user.role,action:'BRAND_RESOURCE_PREVIEW_UPDATED',targetEntity:'BrandResource',targetId:resource._id});
  res.json({resource:serialize(resource)});
+ }catch(error){next(error);}};
+
+exports.generatePreview=async(req,res,next)=>{try{
+ let extension;try{extension=decodeURIComponent(req.get('x-file-name')||'').split('.').pop().toLowerCase();}catch{return res.status(400).json({error:'Invalid filename.'});}
+ if(!validFile(req.body,extension))return res.status(400).json({error:'Choose a valid file up to 10 MB.'});
+ if(!documentExtensions.has(extension))return res.status(422).json({error:'Add a separate PNG, JPG or SVG preview image.'});
+ let bytes;try{bytes=await createDocumentPreview(req.body,extension);}catch{return res.status(422).json({error:'Auto Preview unavailable for this file. Add a separate PNG, JPG or SVG preview image.'});}
+ res.set({'Content-Type':'image/png','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'});res.send(bytes);
  }catch(error){next(error);}};

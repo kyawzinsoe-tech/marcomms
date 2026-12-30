@@ -6,7 +6,7 @@ export async function publishBrandResource(metadata,file,previewFile=null){
  const bytes=new TextEncoder().encode(JSON.stringify({...metadata,fileName:file.name}));
  const header=btoa(String.fromCharCode(...bytes));
  const result=await json(await secureFetch('/api/brand-identity/resources',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Brand-Metadata':header},body:file,signal:AbortSignal.timeout(45000)}));
- if(previewFile){try{await uploadBrandPreview(result.resource.id,previewFile);}catch{result.previewWarning='Resource published, but its preview was not saved. Use Add / replace preview to retry.';}}
+ if(previewFile){try{await uploadBrandPreview(result.resource.id,previewFile);result.previewWarning='';}catch{result.previewWarning='Resource published, but its preview was not saved. Use Add / replace preview to retry.';}}
  return result;
 }
 export async function setBrandResourcePublished(id,published){return json(await secureFetch(`/api/brand-identity/resources/${encodeURIComponent(id)}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({published})}));}

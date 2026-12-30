@@ -98,3 +98,10 @@ it('Add previews selected images before any publish request and Delete previews 
  fireEvent.click(screen.getByRole('button',{name:'Close publisher'}));fireEvent.click(screen.getByRole('button',{name:'Delete Logo collection'}));
  expect(screen.getByAltText('Resource to delete').getAttribute('src')).toBe('/api/brand-identity/resources/fixture/preview');expect(deleteBrandResource).not.toHaveBeenCalled();
 });
+
+it('orders all resources by the requested category sequence rather than upload date',async()=>{
+ const order=['Logo','Typography','Colour','Imagery','Layout','Templates','Guidelines'];
+ loadBrandResources.mockResolvedValue([...order].reverse().map((category,index)=>({...resource,id:String(index),category,title:'Resource '+category})));
+ render(<BrandIdentityPage/>);await screen.findByText('Resource Logo');
+ expect(screen.getAllByRole('heading',{level:3}).map(h=>h.textContent)).toEqual(order.map(category=>'Resource '+category));
+});

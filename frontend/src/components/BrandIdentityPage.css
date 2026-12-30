@@ -172,3 +172,7 @@
 .brand-editor-preview strong,.brand-editor-preview small,.brand-editor-preview p{overflow-wrap:anywhere;}
 .brand-editor-preview p{margin:0;font-size:13px;white-space:pre-wrap;}
 .brand-editor-preview-empty{padding:20px 12px;text-align:center;font-size:13px;color:#596c7b;}
+
+/* Show the complete artwork across the available card width. */
+.brand-resource-cover.brand-has-preview{height:auto;min-height:180px;padding:12px;}
+.brand-resource-cover.brand-has-preview .brand-resource-preview{width:100%;height:auto;max-height:440px;object-fit:contain;}

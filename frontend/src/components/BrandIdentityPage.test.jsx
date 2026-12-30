@@ -48,20 +48,9 @@ it('shows a published logo preview to public visitors while preserving Admin-onl
  fireEvent.error(image);expect(screen.queryByAltText('Logo collection preview')).toBeNull();expect(screen.getByText('Logo collection')).toBeTruthy();
 });
 
-it('Gift Sets are inside Brand Identity and require staff sign-in before mounting the catalogue',async()=>{
- render(<BrandIdentityPage/>);fireEvent.click(await screen.findByRole('button',{name:'Gift Sets',exact:true}));
- expect(screen.getByRole('link',{name:'Portal Sign-in'})).toBeTruthy();expect(screen.queryByText('Private Gift Set catalogue')).toBeNull();
- expect(window.location.pathname).toBe('/brand/identity/gift-sets');
-});
-it('staff with an assigned Gift Sets menu can open the catalogue in Brand Identity',async()=>{
- useAuth.mockReturnValue({user:{role:'viewer',assignedMenus:['gift-sets']},loading:false});
- window.history.replaceState({},'', '/brand/identity/gift-sets');render(<BrandIdentityPage/>);
- expect(await screen.findByText('Private Gift Set catalogue')).toBeTruthy();
-});
-it('staff without the assigned Gift Sets menu cannot mount its private catalogue',async()=>{
- useAuth.mockReturnValue({user:{role:'viewer',assignedMenus:['reports']},loading:false});
- window.history.replaceState({},'', '/brand/identity/gift-sets');render(<BrandIdentityPage/>);
- expect(screen.queryByText('Private Gift Set catalogue')).toBeNull();expect(await screen.findByText(/Super Admin ကို Gift Sets/)).toBeTruthy();
+it('keeps Gift Sets out of Brand Identity for staff and administrators',async()=>{
+ useAuth.mockReturnValue({user:{role:'super_admin'},loading:false});render(<BrandIdentityPage/>);
+ await screen.findByText('Logo collection');expect(screen.queryByRole('button',{name:'Gift Sets',exact:true})).toBeNull();expect(screen.queryByText('Private Gift Set catalogue')).toBeNull();
 });
 it('Pay agency opens the complete identity page, stays locked to Pay and can download without Portal or management controls',async()=>{
  history.replaceState(null,'','/brand/identity?brand=kbz_bank');

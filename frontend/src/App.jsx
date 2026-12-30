@@ -1,3 +1,4 @@
+import {GiftSetsSection} from './components/gift-sets/GiftSetsSection';
 import {AgencyPage} from './components/AgencyPage';
 import {cleanPortalQuery} from './utils/portalQuery';
 import {DesignMockupSection} from './components/DesignMockupSection';
@@ -110,7 +111,7 @@ const getCanonicalSection = (hash) => {
 };
 
 const incomingResetToken = consumePasswordResetLink(window.location, window.history);
-if(['/', '/index.html'].includes(window.location.pathname)&&new URLSearchParams(window.location.search).get('mockup')==='giftset'){window.history.replaceState({},'', '/brand/identity/gift-sets');}
+if(window.location.pathname.replace(/\/$/,'')==='/brand/identity/gift-sets'||(['/', '/index.html'].includes(window.location.pathname)&&new URLSearchParams(window.location.search).get('mockup')==='giftset')){window.history.replaceState({},'', '/#gift-sets');}
 
 function DashboardApp() {
   const [resetToken,setResetToken] = useState(incomingResetToken);
@@ -664,7 +665,7 @@ function DashboardApp() {
         )}
 
         {/* VIEW 5: REPORTS & DATA */}
-        {activeSection==='gift-sets'&&<a className="btn btn-primary" href="/brand/identity/gift-sets">Open Gift Sets in Brand Identity</a>}
+        {activeSection==='gift-sets'&&checkPermissionForSection('gift-sets')&&<GiftSetsSection/>}
         {activeSection==='design-mockup'&&<DesignMockupSection/>}
         {activeSection === 'reports' && (
           <Suspense
@@ -892,7 +893,7 @@ export function App() {
   return (
     <ErrorBoundary>
       <AuthProvider>
-        {['/agency/bank','/agency/pay','/agency/manage'].includes(window.location.pathname)?<AgencyPage/>:/^\/brand\/identity(?:\/(?:colors|gift-sets))?\/?$/.test(window.location.pathname)?<BrandIdentityPage/>:<DashboardApp />}
+        {['/agency/bank','/agency/pay','/agency/manage'].includes(window.location.pathname)?<AgencyPage/>:/^\/brand\/identity(?:\/(?:colors))?\/?$/.test(window.location.pathname)?<BrandIdentityPage/>:<DashboardApp />}
       </AuthProvider>
     </ErrorBoundary>
   );

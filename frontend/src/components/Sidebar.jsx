@@ -18,7 +18,8 @@ import {
   BriefcaseBusiness,
   Boxes,
   PackageSearch,
-  Palette
+  Palette,
+  Gift
 } from 'lucide-react';
 import {viewUnits, canOpenMenu, isHead} from '../utils/menuAccess';
 import { PERMISSIONS, hasPermission } from '../config/rbac';
@@ -107,7 +108,7 @@ export function Sidebar({
               />
             )}
             <a
-              href={`#${item.id}`}
+              href={item.id==='gift-sets'?'/#gift-sets':`#${item.id}`}
               onClick={(e) => handleNav(item.id, e)}
               className={`nav-item ${isActive ? 'active' : ''}`}
             >
@@ -153,6 +154,8 @@ export function Sidebar({
           {renderNavGroup(assetPillarItems)}
         </div>
       )}
+
+      {canOpenMenu(user,'gift-sets')&&!hiddenMenus.includes('gift-sets')&&<div style={{marginTop:'18px'}}><div className="nav-group-header">Merchandising</div>{renderNavGroup([{id:'gift-sets',label:'Gift Sets & Orders',icon:Gift}])}</div>}
 
       {/* Procurement & Vendors Group */}
       {procurementItems.length > 0 && (

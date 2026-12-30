@@ -65,8 +65,8 @@ it('Pay agency opens the complete identity page, stays locked to Pay and can dow
 it('Super Admin can edit metadata without uploading or republishing the original',async()=>{
  useAuth.mockReturnValue({user:{role:'super_admin'},loading:false});updateBrandResource.mockResolvedValue({});render(<BrandIdentityPage/>);
  fireEvent.click(await screen.findByRole('button',{name:'Edit Logo collection'}));fireEvent.change(screen.getByLabelText('Title'),{target:{value:'Updated logo'}});
- expect(screen.queryByLabelText('Original file')).toBeNull();fireEvent.click(screen.getByRole('button',{name:'Save changes'}));
- await waitFor(()=>expect(updateBrandResource).toHaveBeenCalledWith('fixture',{title:'Updated logo',description:resource.description,category:'Logo'}));expect(publishBrandResource).not.toHaveBeenCalled();
+ expect(screen.getByLabelText('Replace original file (optional)')).toBeTruthy();expect(screen.getByLabelText('Replace preview image (optional)')).toBeTruthy();expect(screen.getByLabelText('Brand')).toBeTruthy();expect(screen.getByLabelText('Publication status')).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'Save changes'}));
+ await waitFor(()=>expect(updateBrandResource).toHaveBeenCalledWith('fixture',{title:'Updated logo',description:resource.description,category:'Logo',brand:'kbz_bank',published:true},null,null));expect(publishBrandResource).not.toHaveBeenCalled();
 });
 it('Delete needs explicit confirmation, supports cancellation and offers a separate deleted view',async()=>{
  useAuth.mockReturnValue({user:{role:'super_admin'},loading:false});deleteBrandResource.mockResolvedValue({});render(<BrandIdentityPage/>);
@@ -78,4 +78,13 @@ it('Delete needs explicit confirmation, supports cancellation and offers a separ
 });
 it('Admin and staff never receive Edit or Delete resource controls',async()=>{
  useAuth.mockReturnValue({user:{role:'admin'},loading:false});render(<BrandIdentityPage/>);await screen.findByText('Logo collection');expect(screen.queryByRole('button',{name:'Edit Logo collection'})).toBeNull();expect(screen.queryByRole('button',{name:'Delete Logo collection'})).toBeNull();expect(screen.queryByLabelText('Deleted resources')).toBeNull();
+});
+
+it('saves replacement original and preview with the edited brand and publication status',async()=>{
+ useAuth.mockReturnValue({user:{role:'super_admin'},loading:false});updateBrandResource.mockResolvedValue({});render(<BrandIdentityPage/>);
+ fireEvent.click(await screen.findByRole('button',{name:'Edit Logo collection'}));
+ const original=new File(['%PDF-1.7 replacement'],'replacement.pdf',{type:'application/pdf'}),preview=new File(['preview'],'preview.png',{type:'image/png'});
+ fireEvent.change(screen.getByLabelText('Replace original file (optional)'),{target:{files:[original]}});fireEvent.change(screen.getByLabelText('Replace preview image (optional)'),{target:{files:[preview]}});
+ fireEvent.change(screen.getByLabelText('Brand'),{target:{value:'kbz_pay'}});fireEvent.change(screen.getByLabelText('Publication status'),{target:{value:'draft'}});
+ fireEvent.click(screen.getByRole('button',{name:'Save changes'}));await waitFor(()=>expect(updateBrandResource).toHaveBeenCalledWith('fixture',expect.objectContaining({brand:'kbz_pay',published:false}),original,preview));
 });

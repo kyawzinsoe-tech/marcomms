@@ -22,5 +22,12 @@ export async function uploadBrandPreview(id,file){
  return json(await secureFetch(`/api/brand-identity/resources/${encodeURIComponent(id)}/preview`,{method:'PUT',headers:{'Content-Type':'application/octet-stream','X-File-Name':encodeURIComponent(file.name)},body:file,signal:AbortSignal.timeout(45000)}));
 }
 
-export async function updateBrandResource(id,changes){return json(await secureFetch(`/api/brand-identity/resources/${encodeURIComponent(id)}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(changes)}));}
+export async function updateBrandResource(id,changes,file=null,previewFile=null){
+ const url=`/api/brand-identity/resources/${encodeURIComponent(id)}`;
+ if(!file&&!previewFile)return json(await secureFetch(url,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(changes)}));
+ for(const selected of [file,previewFile])if(selected&&(selected.size<1||selected.size>10*1024*1024))throw Error('Choose files up to 10 MB each.');
+ const metadata={...changes,originalBytes:file?.size||0,previewBytes:previewFile?.size||0,fileName:file?.name,previewName:previewFile?.name};
+ const header=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(metadata))));
+ return json(await secureFetch(url,{method:'PUT',headers:{'Content-Type':'application/octet-stream','X-Brand-Metadata':header},body:new Blob([...(file?[file]:[]),...(previewFile?[previewFile]:[])]),signal:AbortSignal.timeout(45000)}));
+}
 export async function deleteBrandResource(id){return json(await secureFetch(`/api/brand-identity/resources/${encodeURIComponent(id)}`,{method:'DELETE'}));}

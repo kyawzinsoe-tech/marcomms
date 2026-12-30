@@ -14,6 +14,7 @@ router.get('/resources/:id/preview',brandRead,c.preview);
 router.put('/resources/:id/preview',protect,requireSuperAdmin,express.raw({type:'application/octet-stream',limit:'10mb'}),c.uploadPreview);
 router.get('/manage',protect,requireSuperAdmin,(req,res,next)=>{req.brandManagement=true;next();},c.list);
 router.post('/resources',protect,requireSuperAdmin,express.raw({type:'application/octet-stream',limit:'10mb'}),c.upload);
+router.put('/resources/:id',protect,requireSuperAdmin,express.raw({type:'application/octet-stream',limit:'20mb'}),c.replace);
 router.patch('/resources/:id',protect,requireSuperAdmin,c.publish);
 router.delete('/resources/:id',protect,requireSuperAdmin,c.remove);
 router.get('/resources/:id/download',brandDownload,c.download);

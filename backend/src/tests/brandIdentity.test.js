@@ -77,10 +77,10 @@ test('full app rejects anonymous catalogue, preview and original downloads',asyn
  }finally{await new Promise(resolve=>server.close(resolve));}
 });
 
-test('metadata edit validates fields and cannot change brand, file bytes or author',async()=>{
- let writes=0;mock.method(Resource,'findOneAndUpdate',async(filter,change,options)=>{writes++;assert.equal(filter.archived,false);assert.deepEqual(change.$set,{title:'Updated',category:'Guidelines',description:'Details'});assert.equal(options.runValidators,true);return {...resource,...change.$set};});
- const r=response();await c.publish({params:{id},body:{title:' Updated ',category:'Guidelines',description:'Details',brand:'kbz_pay',fileData:'injected',createdBy:'other'},user:{_id:id,role:'super_admin'}},r,e=>{throw e;});assert.equal(r.statusCode,200);assert.equal(r.body.resource.brand,'kbz_bank');
- for(const body of [{title:''},{category:'invalid'},{published:'yes'},{archived:true}]){const bad=response();await c.publish({params:{id},body,user:{_id:id}},bad,e=>{throw e;});assert.equal(bad.statusCode,400);}assert.equal(writes,1);
+test('metadata edit validates brand and fields without trusting injected file bytes or author',async()=>{
+ let writes=0;mock.method(Resource,'findOneAndUpdate',async(filter,change,options)=>{writes++;assert.equal(filter.archived,false);assert.deepEqual(change.$set,{title:'Updated',category:'Guidelines',description:'Details',brand:'kbz_pay'});assert.equal(options.runValidators,true);return {...resource,...change.$set};});
+ const r=response();await c.publish({params:{id},body:{title:' Updated ',category:'Guidelines',description:'Details',brand:'kbz_pay',fileData:'injected',createdBy:'other'},user:{_id:id,role:'super_admin'}},r,e=>{throw e;});assert.equal(r.statusCode,200);assert.equal(r.body.resource.brand,'kbz_pay');
+ for(const body of [{title:''},{category:'invalid'},{brand:'invalid'},{published:'yes'},{archived:true}]){const bad=response();await c.publish({params:{id},body,user:{_id:id}},bad,e=>{throw e;});assert.equal(bad.statusCode,400);}assert.equal(writes,1);
 });
 test('Delete withdraws preview and download access; Restore always returns a draft',async()=>{
  mock.method(Resource,'findOneAndUpdate',async(filter,change)=>{assert.equal(filter.archived,false);assert.deepEqual(change.$set,{archived:true,published:false});return {...resource,...change.$set};});
@@ -91,4 +91,21 @@ test('Delete withdraws preview and download access; Restore always returns a dra
 test('Deleted resources are only included by the Super Admin management request',async()=>{
  mock.method(Resource,'find',filter=>{assert.equal(filter.archived,undefined);assert.equal(filter.published,undefined);return{select:()=>({sort:async()=>[{...resource,archived:true,published:false}]})};});
  const r=response();await c.list({brandManagement:true,query:{includeDeleted:'true'}},r,e=>{throw e;});assert.equal(r.body.resources[0].archived,true);
+});
+
+test('replacement validates files before atomically updating metadata, original and preview',async()=>{
+ const original=Buffer.from('%PDF-1.7 replacement'),preview=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="red"/></svg>');
+ const metadata={title:'Replacement',brand:'kbz_pay',published:false,originalBytes:original.length,previewBytes:preview.length,fileName:'new.pdf',previewName:'new.svg'};
+ let writes=0;mock.method(Resource,'findOneAndUpdate',async(filter,change)=>{writes++;assert.equal(filter.archived,false);assert.deepEqual(change.$set.fileData,original);assert.equal(change.$set.extension,'pdf');assert.equal(change.$set.hasPreview,true);assert.ok(Buffer.isBuffer(change.$set.previewData));assert.equal(change.$set.brand,'kbz_pay');assert.equal(change.$set.published,false);return{...resource,...change.$set};});
+ const req={params:{id},body:Buffer.concat([original,preview]),get:()=>Buffer.from(JSON.stringify(metadata)).toString('base64'),user:{_id:id,role:'super_admin'}};
+ const r=response();await c.replace(req,r,e=>{throw e;});assert.equal(r.statusCode,200);assert.equal(writes,1);
+ const bad=response();await c.replace({...req,body:Buffer.from('bad')},bad,e=>{throw e;});assert.equal(bad.statusCode,400);assert.equal(writes,1);
+});
+test('a new non-image original clears the old preview and preview-only edits preserve the original',async()=>{
+ const original=Buffer.from('%PDF-1.7 replacement');let metadata={originalBytes:original.length,previewBytes:0,fileName:'new.pdf'};
+ mock.method(Resource,'findOneAndUpdate',async(filter,change)=>{assert.equal(change.$set.previewData,null);assert.equal(change.$set.hasPreview,false);return{...resource,...change.$set};});
+ const req={params:{id},body:original,get:()=>Buffer.from(JSON.stringify(metadata)).toString('base64'),user:{_id:id,role:'super_admin'}};await c.replace(req,response(),e=>{throw e;});
+ const preview=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>');metadata={originalBytes:0,previewBytes:preview.length,previewName:'preview.svg'};
+ mock.method(Resource,'findOneAndUpdate',async(filter,change)=>{assert.equal(change.$set.fileData,undefined);assert.equal(change.$set.extension,undefined);assert.equal(change.$set.hasPreview,true);return{...resource,...change.$set};});
+ await c.replace({...req,body:preview},response(),e=>{throw e;});
 });

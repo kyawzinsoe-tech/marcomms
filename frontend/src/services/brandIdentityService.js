@@ -1,6 +1,6 @@
 import {secureFetch} from './secureFetch';
 async function json(response){const data=await response.json().catch(()=>({}));if(!response.ok)throw Object.assign(new Error(data.error||'Brand resources are temporarily unavailable.'),{status:response.status});return data;}
-export async function loadBrandResources(manage=false){return (await json(await (manage?secureFetch:globalThis.fetch)(`/api/brand-identity${manage?'/manage':''}`,{signal:AbortSignal.timeout(20000),...(!manage?{credentials:'same-origin'}:{})}))).resources || [];}
+export async function loadBrandResources(manage=false,includeDeleted=false){return (await json(await (manage?secureFetch:globalThis.fetch)(`/api/brand-identity${manage?'/manage'+(includeDeleted?'?includeDeleted=true':''):''}`,{signal:AbortSignal.timeout(20000),...(!manage?{credentials:'same-origin'}:{})}))).resources || [];}
 export async function publishBrandResource(metadata,file,previewFile=null){
  if(!file||file.size<1||file.size>10*1024*1024)throw Error('Choose a file up to 10 MB.');
  const bytes=new TextEncoder().encode(JSON.stringify({...metadata,fileName:file.name}));
@@ -21,3 +21,6 @@ export async function uploadBrandPreview(id,file){
  if(!file||file.size<1||file.size>10*1024*1024)throw Error('Choose a preview image up to 10 MB.');
  return json(await secureFetch(`/api/brand-identity/resources/${encodeURIComponent(id)}/preview`,{method:'PUT',headers:{'Content-Type':'application/octet-stream','X-File-Name':encodeURIComponent(file.name)},body:file,signal:AbortSignal.timeout(45000)}));
 }
+
+export async function updateBrandResource(id,changes){return json(await secureFetch(`/api/brand-identity/resources/${encodeURIComponent(id)}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(changes)}));}
+export async function deleteBrandResource(id){return json(await secureFetch(`/api/brand-identity/resources/${encodeURIComponent(id)}`,{method:'DELETE'}));}

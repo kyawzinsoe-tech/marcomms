@@ -76,3 +76,19 @@ test('full app rejects anonymous catalogue, preview and original downloads',asyn
  for(const path of ['/api/brand-identity',`/api/brand-identity/resources/${id}/preview`,`/api/brand-identity/resources/${id}/download`,'/api/brand-identity/colours']){const r=await fetch(base+path);assert.equal(r.status,401);}
  }finally{await new Promise(resolve=>server.close(resolve));}
 });
+
+test('metadata edit validates fields and cannot change brand, file bytes or author',async()=>{
+ let writes=0;mock.method(Resource,'findOneAndUpdate',async(filter,change,options)=>{writes++;assert.equal(filter.archived,false);assert.deepEqual(change.$set,{title:'Updated',category:'Guidelines',description:'Details'});assert.equal(options.runValidators,true);return {...resource,...change.$set};});
+ const r=response();await c.publish({params:{id},body:{title:' Updated ',category:'Guidelines',description:'Details',brand:'kbz_pay',fileData:'injected',createdBy:'other'},user:{_id:id,role:'super_admin'}},r,e=>{throw e;});assert.equal(r.statusCode,200);assert.equal(r.body.resource.brand,'kbz_bank');
+ for(const body of [{title:''},{category:'invalid'},{published:'yes'},{archived:true}]){const bad=response();await c.publish({params:{id},body,user:{_id:id}},bad,e=>{throw e;});assert.equal(bad.statusCode,400);}assert.equal(writes,1);
+});
+test('Delete withdraws preview and download access; Restore always returns a draft',async()=>{
+ mock.method(Resource,'findOneAndUpdate',async(filter,change)=>{assert.equal(filter.archived,false);assert.deepEqual(change.$set,{archived:true,published:false});return {...resource,...change.$set};});
+ const req={params:{id},user:{_id:id,role:'super_admin'}},r=response();await c.remove(req,r,e=>{throw e;});assert.equal(r.body.ok,true);
+ mock.method(Resource,'findOneAndUpdate',async(filter,change)=>{assert.equal(filter.archived,true);assert.deepEqual(change.$set,{archived:false,published:false});return {...resource,...change.$set};});
+ const restored=response();await c.publish({...req,body:{archived:false,published:true}},restored,e=>{throw e;});assert.equal(restored.body.resource.published,false);assert.equal(restored.body.resource.archived,false);
+});
+test('Deleted resources are only included by the Super Admin management request',async()=>{
+ mock.method(Resource,'find',filter=>{assert.equal(filter.archived,undefined);assert.equal(filter.published,undefined);return{select:()=>({sort:async()=>[{...resource,archived:true,published:false}]})};});
+ const r=response();await c.list({brandManagement:true,query:{includeDeleted:'true'}},r,e=>{throw e;});assert.equal(r.body.resources[0].archived,true);
+});

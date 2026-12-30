@@ -20,8 +20,8 @@ function validFile(bytes,extension){
  // SVG is downloadable only, never served inline or interpreted by the portal.
  return /^(?:<\?xml[^>]*>\s*)?<svg[\s>]/i.test(bytes.subarray(0,4096).toString('utf8').trimStart());
 }
-const serialize=r=>({id:String(r._id),title:r.title,description:r.description,category:r.category,brand:r.brand,fileType:r.extension.toUpperCase(),fileSize:r.fileSize,published:r.published,previewUrl:r.published&&(r.hasPreview||imageExtensions.has(r.extension))?`/api/brand-identity/resources/${r._id}/preview?v=${encodeURIComponent(String(r.updatedAt||''))}`:null,updatedAt:r.updatedAt});
-exports.list=async(req,res,next)=>{try{const resources=await Resource.find({...(req.brandScope?{brand:req.brandScope}:{}),archived:false,...(req.brandManagement?{}:{published:true})}).select('-fileData -previewData -fileName -createdBy').sort({updatedAt:-1});res.set('Cache-Control','private, no-store');res.json({resources:resources.map(serialize)});}catch(error){next(error);}};
+const serialize=r=>({id:String(r._id),title:r.title,description:r.description,category:r.category,brand:r.brand,fileType:r.extension.toUpperCase(),fileSize:r.fileSize,published:r.published,archived:!!r.archived,previewUrl:r.published&&(r.hasPreview||imageExtensions.has(r.extension))?`/api/brand-identity/resources/${r._id}/preview?v=${encodeURIComponent(String(r.updatedAt||''))}`:null,updatedAt:r.updatedAt});
+exports.list=async(req,res,next)=>{try{const resources=await Resource.find({...(req.brandScope?{brand:req.brandScope}:{}),...(req.brandManagement&&req.query?.includeDeleted==='true'?{}:{archived:false}),...(req.brandManagement?{}:{published:true})}).select('-fileData -previewData -fileName -createdBy').sort({updatedAt:-1});res.set('Cache-Control','private, no-store');res.json({resources:resources.map(serialize)});}catch(error){next(error);}};
 exports.upload=async(req,res,next)=>{try{
  let body;try{const encoded=req.get('x-brand-metadata')||'';if(encoded.length>12000)throw Error();body=JSON.parse(Buffer.from(encoded,'base64').toString('utf8'));if(!body||typeof body!=='object'||Array.isArray(body))throw Error();}catch{return res.status(400).json({error:'Invalid resource details.'});}
  const title=typeof body.title==='string'?body.title.trim():'';
@@ -36,11 +36,27 @@ exports.upload=async(req,res,next)=>{try{
  res.status(201).json({resource:serialize(resource)});
  }catch(error){next(error);}};
 exports.publish=async(req,res,next)=>{try{
- if(!mongoose.Types.ObjectId.isValid(req.params.id)||typeof req.body.published!=='boolean')return res.status(400).json({error:'Invalid resource update.'});
- const resource=await Resource.findOneAndUpdate({_id:req.params.id,archived:false},{$set:{published:req.body.published}},{new:true});
+ if(!mongoose.Types.ObjectId.isValid(req.params.id)||!req.body||typeof req.body!=='object')return res.status(400).json({error:'Invalid resource update.'});
+ const fields={},body=req.body;
+ if('title' in body){if(typeof body.title!=='string'||!body.title.trim()||body.title.trim().length>160)return res.status(400).json({error:'Enter a title up to 160 characters.'});fields.title=body.title.trim();}
+ if('description' in body){if(typeof body.description!=='string'||body.description.trim().length>1600)return res.status(400).json({error:'Description must be up to 1600 characters.'});fields.description=body.description.trim();}
+ if('category' in body){if(!categories.includes(body.category))return res.status(400).json({error:'Select a valid category.'});fields.category=body.category;}
+ if('published' in body){if(typeof body.published!=='boolean')return res.status(400).json({error:'Invalid publication status.'});fields.published=body.published;}
+ const restoring=body.archived===false;
+ if('archived' in body&&!restoring)return res.status(400).json({error:'Use Delete to remove a resource.'});
+ if(restoring){fields.archived=false;fields.published=false;}
+ if(!Object.keys(fields).length)return res.status(400).json({error:'No valid resource changes.'});
+ const resource=await Resource.findOneAndUpdate({_id:req.params.id,archived:restoring?true:false},{$set:fields},{new:true,runValidators:true});
  if(!resource)return res.status(404).json({error:'Resource not found.'});
- logAuditEvent({actorId:req.user._id,actorRole:req.user.role,action:'BRAND_RESOURCE_PUBLICATION_CHANGED',targetEntity:'BrandResource',targetId:resource._id,metadata:{published:resource.published}});
+ logAuditEvent({actorId:req.user._id,actorRole:req.user.role,action:restoring?'BRAND_RESOURCE_RESTORED':'BRAND_RESOURCE_UPDATED',targetEntity:'BrandResource',targetId:resource._id});
  res.json({resource:serialize(resource)});
+ }catch(error){next(error);}};
+exports.remove=async(req,res,next)=>{try{
+ if(!mongoose.Types.ObjectId.isValid(req.params.id))return res.status(400).json({error:'Invalid resource.'});
+ const resource=await Resource.findOneAndUpdate({_id:req.params.id,archived:false},{$set:{archived:true,published:false}},{new:true});
+ if(!resource)return res.status(404).json({error:'Resource not found.'});
+ logAuditEvent({actorId:req.user._id,actorRole:req.user.role,action:'BRAND_RESOURCE_DELETED',targetEntity:'BrandResource',targetId:resource._id});
+ res.json({ok:true,message:'Resource deleted. It can be restored from Deleted resources.'});
  }catch(error){next(error);}};
 exports.download=async(req,res,next)=>{try{
  if(!mongoose.Types.ObjectId.isValid(req.params.id))return res.status(400).json({error:'Invalid resource.'});

@@ -3,10 +3,10 @@ import {render,screen,fireEvent,cleanup,waitFor} from '@testing-library/react';
 import {it,expect,vi,beforeEach,afterEach} from 'vitest';
 import {BrandIdentityPage} from './BrandIdentityPage';
 import {useAuth} from '../context/useAuth';
-import {loadBrandResources,downloadBrandResource,publishBrandResource} from '../services/brandIdentityService';
+import {loadBrandResources,downloadBrandResource,publishBrandResource,updateBrandResource,deleteBrandResource} from '../services/brandIdentityService';
 vi.mock('./gift-sets/GiftSetsSection',()=>({GiftSetsSection:()=> <div>Private Gift Set catalogue</div>}));
 vi.mock('../context/useAuth',()=>({useAuth:vi.fn()}));
-vi.mock('../services/brandIdentityService',()=>({loadBrandResources:vi.fn(),downloadBrandResource:vi.fn(),publishBrandResource:vi.fn(),setBrandResourcePublished:vi.fn(),uploadBrandPreview:vi.fn()}));
+vi.mock('../services/brandIdentityService',()=>({loadBrandResources:vi.fn(),downloadBrandResource:vi.fn(),publishBrandResource:vi.fn(),setBrandResourcePublished:vi.fn(),uploadBrandPreview:vi.fn(),updateBrandResource:vi.fn(),deleteBrandResource:vi.fn()}));
 const resource={id:'fixture',title:'Logo collection',description:'Official resource fixture',category:'Logo',brand:'kbz_bank',fileType:'ZIP',fileSize:1024,published:true};
 beforeEach(()=>{vi.resetAllMocks();globalThis.fetch=vi.fn().mockResolvedValue(new Response('{}',{status:401}));useAuth.mockReturnValue({user:null,loading:false});loadBrandResources.mockResolvedValue([resource]);});
 afterEach(()=>{cleanup();vi.unstubAllGlobals();window.history.replaceState({},'', '/');});
@@ -60,4 +60,22 @@ it('Pay agency opens the complete identity page, stays locked to Pay and can dow
  expect(location.search).toBe('?brand=kbz_pay');expect(screen.queryByText('Bank private resource')).toBeNull();expect(screen.queryByRole('combobox',{name:'Business unit'})).toBeNull();
  expect(screen.getByRole('button',{name:'Typography'})).toBeTruthy();expect(screen.queryByRole('button',{name:'Gift Sets'})).toBeNull();expect(screen.queryByRole('link',{name:/Open Portal/})).toBeNull();expect(screen.queryByRole('button',{name:'Publish resource'})).toBeNull();
  fireEvent.click(screen.getByRole('button',{name:/Download resource/}));await waitFor(()=>expect(downloadBrandResource).toHaveBeenCalledWith(expect.objectContaining({id:'pay'})));
+});
+
+it('Super Admin can edit metadata without uploading or republishing the original',async()=>{
+ useAuth.mockReturnValue({user:{role:'super_admin'},loading:false});updateBrandResource.mockResolvedValue({});render(<BrandIdentityPage/>);
+ fireEvent.click(await screen.findByRole('button',{name:'Edit Logo collection'}));fireEvent.change(screen.getByLabelText('Title'),{target:{value:'Updated logo'}});
+ expect(screen.queryByLabelText('Original file')).toBeNull();fireEvent.click(screen.getByRole('button',{name:'Save changes'}));
+ await waitFor(()=>expect(updateBrandResource).toHaveBeenCalledWith('fixture',{title:'Updated logo',description:resource.description,category:'Logo'}));expect(publishBrandResource).not.toHaveBeenCalled();
+});
+it('Delete needs explicit confirmation, supports cancellation and offers a separate deleted view',async()=>{
+ useAuth.mockReturnValue({user:{role:'super_admin'},loading:false});deleteBrandResource.mockResolvedValue({});render(<BrandIdentityPage/>);
+ fireEvent.click(await screen.findByRole('button',{name:'Delete Logo collection'}));expect(deleteBrandResource).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole('button',{name:'Cancel'}));expect(screen.queryByRole('dialog')).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'Delete Logo collection'}));fireEvent.click(screen.getByRole('button',{name:'Delete resource',exact:true}));await waitFor(()=>expect(deleteBrandResource).toHaveBeenCalledWith('fixture'));
+ loadBrandResources.mockResolvedValue([{...resource,archived:true,published:false}]);fireEvent.click(screen.getByLabelText('Deleted resources'));
+ fireEvent.click(await screen.findByRole('button',{name:'Restore Logo collection'}));await waitFor(()=>expect(updateBrandResource).toHaveBeenCalledWith('fixture',{archived:false}));
+});
+it('Admin and staff never receive Edit or Delete resource controls',async()=>{
+ useAuth.mockReturnValue({user:{role:'admin'},loading:false});render(<BrandIdentityPage/>);await screen.findByText('Logo collection');expect(screen.queryByRole('button',{name:'Edit Logo collection'})).toBeNull();expect(screen.queryByRole('button',{name:'Delete Logo collection'})).toBeNull();expect(screen.queryByLabelText('Deleted resources')).toBeNull();
 });

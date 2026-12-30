@@ -62,14 +62,26 @@ test('login binds account lookup to the link brand and creates only a separate a
  const req={body:{email:'fixture@example.com',password:'fixture-private-password',brand:'pay'}};const res=response();res.cookie=(name,token,options)=>{assert.equal(name,'marcomms_agency');assert.equal(options.httpOnly,true);assert.equal(options.sameSite,'strict');};
  await handler('/login')(req,res,e=>{throw e;});assert.equal(res.data.account.brand,'kbz_pay');assert.equal(res.data.account.passwordHash,undefined);assert.ok(res.data.csrf);
 });
-test('delete revokes access and sessions without permanently removing the account',async()=>{
+test('delete permanently removes the account and revokes sessions',async()=>{
  mock.method(Account,'findOne',async()=>({_id:id,active:true,version:3}));
- mock.method(Account,'updateOne',async(filter,change)=>{assert.equal(filter.version,3);assert.equal(change.$set.active,false);assert.ok(change.$set.deletedAt instanceof Date);assert.equal(change.$unset.inviteHash,1);assert.equal(change.$inc.version,1);return{matchedCount:1};});
+ mock.method(Account,'deleteOne',async filter=>{assert.equal(filter.version,3);assert.equal(filter._id,id);return{deletedCount:1};});
  let revoked=false;mock.method(Session,'deleteMany',async filter=>{assert.equal(filter.accountId,id);revoked=true;});
  const res=response();await handler('/manage/:id')({params:{id},user:{_id:id}},res,e=>{throw e;});assert.equal(res.data.ok,true);assert.equal(revoked,true);
 });
-test('restore uses a version guard and never revives prior sessions or setup links',async()=>{
- const deletedAt=new Date();mock.method(Account,'findOne',async()=>({_id:id,deletedAt,deletedWasActive:true,version:4}));
- mock.method(Account,'updateOne',async(filter,change)=>{assert.equal(filter.version,4);assert.equal(change.$unset.deletedAt,1);assert.equal(change.$set.active,true);assert.equal(change.$inc.version,1);assert.equal(change.$set.inviteHash,undefined);return{matchedCount:1};});
- const res=response();await handler('/manage/:id/restore')({params:{id},user:{_id:id}},res,e=>{throw e;});assert.equal(res.data.ok,true);
+test('reusing a legacy deleted email removes old credentials and sessions before duplicate checks',async()=>{
+ mock.method(Account,'find',filter=>{assert.equal(filter.email,'contact@example.com');assert.deepEqual(filter.deletedAt,{$ne:null});return{select:async()=>[{_id:id}]};});
+ let revoked=false,removed=false;
+ mock.method(Session,'deleteMany',async()=>{revoked=true;});
+ mock.method(Account,'deleteOne',async filter=>{assert.equal(revoked,true);assert.equal(filter._id,id);removed=true;});
+ mock.method(Account,'findOne',async()=>{assert.equal(removed,true);return{_id:'another-active-record'};});
+ const post=routes.stack.find(l=>l.route?.path==='/manage'&&l.route.methods.post).route.stack.at(-1).handle;
+ const res=response();await post({body:{name:'Contact',email:'contact@example.com',brand:'kbz_bank',expiresAt:new Date(Date.now()+86400000)},user:{_id:id}},res,e=>{throw e;});assert.equal(res.code,409);assert.equal(removed,true);
+});
+test('a reused email gets fresh credentials and a new session generation',async()=>{
+ mock.method(Account,'find',()=>({select:async()=>[]}));
+ mock.method(Account,'findOne',async()=>null);
+ mock.method(Account,'create',async doc=>{assert.equal(doc.email,'new@example.org');assert.equal(doc.passwordHash,undefined);assert.ok(doc.version>0);assert.match(doc.inviteHash,/^[a-f0-9]{64}$/);return doc;});
+ mock.method(Account,'updateOne',async()=>({matchedCount:1}));
+ const post=routes.stack.find(l=>l.route?.path==='/manage'&&l.route.methods.post).route.stack.at(-1).handle;
+ const res=response();await post({body:{name:'New Agency',email:'new@example.org',brand:'kbz_pay',expiresAt:new Date(Date.now()+86400000)},headers:{},user:{_id:id}},res,e=>{throw e;});assert.equal(res.code,201);assert.equal(res.data.account.brand,'kbz_pay');assert.match(res.data.setupPath,/^\/agency\/pay#invite=/);
 });

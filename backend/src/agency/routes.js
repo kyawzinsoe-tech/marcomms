@@ -11,8 +11,11 @@ router.get('/manage',protect,requireSuperAdmin,async(req,res,next)=>{try{res.jso
 router.post('/manage',protect,requireSuperAdmin,async(req,res,next)=>{try{
  const {name,email,brand,expiresAt}=req.body,expiry=new Date(expiresAt);
  if(typeof name!=='string'||!name.trim()||name.length>120||typeof email!=='string'||email.length>254||!/^\S+@\S+\.\S+$/.test(email)||!['kbz_bank','kbz_pay'].includes(brand)||!Number.isFinite(+expiry)||expiry<=new Date()||expiry>Date.now()+366*86400000)return res.status(400).json({error:'Enter agency name, email, Bank or Pay, and an expiry within one year.'});
+ // Remove legacy deleted records only when their email is explicitly reused.
+ const deleted=await Account.find({email:email.trim().toLowerCase(),deletedAt:{$ne:null}}).select('_id');
+ for(const old of deleted){await Session.deleteMany({accountId:old._id});await Account.deleteOne({_id:old._id,deletedAt:{$ne:null}});}
  if(await Account.findOne({email:email.trim().toLowerCase()}))return res.status(409).json({error:'An agency account already exists for this email. Use Send invitation again.'});
- const token=S.random(),account=await Account.create({_id:require('mongoose').Types.ObjectId.createFromHexString(S.digest('agency:'+email.trim().toLowerCase()).slice(0,24)),name:name.trim(),email:email.trim().toLowerCase(),brand,expiresAt:expiry,inviteHash:S.digest(token),inviteExpires:new Date(Date.now()+72*3600000),createdBy:req.user._id});
+ const token=S.random(),account=await Account.create({_id:require('mongoose').Types.ObjectId.createFromHexString(S.digest('agency:'+email.trim().toLowerCase()).slice(0,24)),name:name.trim(),email:email.trim().toLowerCase(),brand,version:Date.now(),expiresAt:expiry,inviteHash:S.digest(token),inviteExpires:new Date(Date.now()+72*3600000),createdBy:req.user._id});
  logAuditEvent({actorId:req.user._id,action:'AGENCY_ACCOUNT_CREATED',targetEntity:'AgencyAccount',targetId:account._id,metadata:{brand}});
  const delivery=await deliverInvitation(req,account,token);
  res.status(201).json({delivery,account:safe(account),setupPath:`/agency/${brand==='kbz_bank'?'bank':'pay'}#invite=${token}`,message:delivery.status==='accepted'?'Account created. The email provider accepted the invitation; inbox delivery is not yet confirmed.':'Account created, but the invitation email was not sent. Use Send invitation again or share the private setup link.'});
@@ -20,16 +23,9 @@ router.post('/manage',protect,requireSuperAdmin,async(req,res,next)=>{try{
 router.delete('/manage/:id',protect,requireSuperAdmin,async(req,res,next)=>{try{
  if(!require('mongoose').isValidObjectId(req.params.id))return res.status(400).json({error:'Invalid account.'});
  const a=await Account.findOne({_id:req.params.id,deletedAt:null});if(!a)return res.status(404).json({error:'Account not found.'});
- const changed=await Account.updateOne({_id:a._id,version:a.version,deletedAt:null},{$set:{deletedAt:new Date(),deletedWasActive:a.active,active:false},$inc:{version:1},$unset:{inviteHash:1,inviteExpires:1}});
- if(changed.matchedCount!==1)return res.status(409).json({error:'Account changed. Refresh and try again.'});
- await Session.deleteMany({accountId:a._id});logAuditEvent({actorId:req.user._id,action:'AGENCY_ACCOUNT_DELETED',targetEntity:'AgencyAccount',targetId:a._id});res.json({ok:true,message:'Account deleted. Access revoked. It can be restored from Deleted accounts.'});
- }catch(e){next(e);}});
-router.post('/manage/:id/restore',protect,requireSuperAdmin,async(req,res,next)=>{try{
- if(!require('mongoose').isValidObjectId(req.params.id))return res.status(400).json({error:'Invalid account.'});
- const a=await Account.findOne({_id:req.params.id,deletedAt:{$ne:null}});if(!a)return res.status(404).json({error:'Deleted account not found.'});
- const changed=await Account.updateOne({_id:a._id,version:a.version,deletedAt:a.deletedAt},{$set:{active:!!a.deletedWasActive},$unset:{deletedAt:1,deletedWasActive:1},$inc:{version:1}});
- if(changed.matchedCount!==1)return res.status(409).json({error:'Account changed. Refresh and try again.'});
- logAuditEvent({actorId:req.user._id,action:'AGENCY_ACCOUNT_RESTORED',targetEntity:'AgencyAccount',targetId:a._id});res.json({ok:true,message:'Account restored. Old sessions and setup links remain invalid.'});
+ const changed=await Account.deleteOne({_id:a._id,version:a.version,deletedAt:null});
+ if(changed.deletedCount!==1)return res.status(409).json({error:'Account changed. Refresh and try again.'});
+ await Session.deleteMany({accountId:a._id});logAuditEvent({actorId:req.user._id,action:'AGENCY_ACCOUNT_DELETED',targetEntity:'AgencyAccount',targetId:a._id});res.json({ok:true,message:'Account permanently deleted. You can create a new account with this email.'});
  }catch(e){next(e);}});
 router.post('/manage/:id/disable',protect,requireSuperAdmin,async(req,res,next)=>{try{
  if(!require('mongoose').isValidObjectId(req.params.id))return res.status(400).json({error:'Invalid account.'});

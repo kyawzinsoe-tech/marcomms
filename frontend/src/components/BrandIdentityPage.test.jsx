@@ -88,3 +88,13 @@ it('saves replacement original and preview with the edited brand and publication
  fireEvent.change(screen.getByLabelText('Brand'),{target:{value:'kbz_pay'}});fireEvent.change(screen.getByLabelText('Publication status'),{target:{value:'draft'}});
  fireEvent.click(screen.getByRole('button',{name:'Save changes'}));await waitFor(()=>expect(updateBrandResource).toHaveBeenCalledWith('fixture',expect.objectContaining({brand:'kbz_pay',published:false}),original,preview));
 });
+
+it('Add previews selected images before any publish request and Delete previews the chosen resource',async()=>{
+ const NativeURL=globalThis.URL;vi.stubGlobal('URL',class extends NativeURL{static createObjectURL=vi.fn(()=> 'blob:selection');static revokeObjectURL=vi.fn();});
+ useAuth.mockReturnValue({user:{role:'super_admin'},loading:false});loadBrandResources.mockResolvedValue([{...resource,previewUrl:'/api/brand-identity/resources/fixture/preview'}]);render(<BrandIdentityPage/>);
+ fireEvent.click(await screen.findByRole('button',{name:'Publish resource'}));
+ fireEvent.change(screen.getByLabelText('Original file'),{target:{files:[new File(['image'],'selected.png')]}});
+ expect(await screen.findByAltText('Selected original preview')).toBeTruthy();expect(publishBrandResource).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole('button',{name:'Close publisher'}));fireEvent.click(screen.getByRole('button',{name:'Delete Logo collection'}));
+ expect(screen.getByAltText('Resource to delete').getAttribute('src')).toBe('/api/brand-identity/resources/fixture/preview');expect(deleteBrandResource).not.toHaveBeenCalled();
+});

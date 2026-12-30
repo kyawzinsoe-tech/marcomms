@@ -14,7 +14,7 @@ function release(){const next=waiting.shift();if(next)next();else active--;}
 async function createBrandPreview(bytes){
  if(!Buffer.isBuffer(bytes)||bytes.length<1||bytes.length>10*1024*1024)throw Error('Invalid preview image.');
  await acquire();
- try{return await sharp(bytes,{limitInputPixels:20*1000*1000,density:96}).rotate().resize({width:480,height:280,fit:'inside',withoutEnlargement:true}).png({compressionLevel:9}).toBuffer();}
+ try{for(const width of [1920,1600,1280,960]){const result=await sharp(bytes,{limitInputPixels:20*1000*1000,density:144}).rotate().resize({width,height:Math.round(width*1200/1920),fit:'inside',withoutEnlargement:true}).png({compressionLevel:9}).toBuffer();if(result.length<=2*1024*1024)return result;}throw Error('Preview image is too complex.');}
  finally{release();}
 }
 module.exports={createBrandPreview,imageExtensions};

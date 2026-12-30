@@ -176,3 +176,7 @@
 /* Show the complete artwork across the available card width. */
 .brand-resource-cover.brand-has-preview{height:auto;min-height:180px;padding:12px;}
 .brand-resource-cover.brand-has-preview .brand-resource-preview{width:100%;height:auto;max-height:440px;object-fit:contain;}
+
+.brand-preview-open{display:block;width:100%;border:0;padding:0;background:transparent;cursor:zoom-in;}
+.brand-image-dialog{width:min(1200px,96vw);}
+.brand-image-dialog>img{display:block;width:100%;height:auto;max-height:78vh;object-fit:contain;}

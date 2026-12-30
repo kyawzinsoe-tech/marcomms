@@ -4,7 +4,7 @@ function pdfFixture(){
  const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 320 180] /Resources << >> /Contents 4 0 R >>'];
  const content='0.1 0.4 0.8 rg 20 20 280 140 re f';objects.push('<< /Length '+content.length+' >>\nstream\n'+content+'\nendstream');let text='%PDF-1.4\n',offsets=[0];objects.forEach((o,i)=>{offsets.push(Buffer.byteLength(text));text+=(i+1)+' 0 obj\n'+o+'\nendobj\n';});const start=Buffer.byteLength(text);text+='xref\n0 5\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF';return Buffer.from(text);
 }
-async function check(bytes){const m=await sharp(bytes).metadata();assert.equal(m.format,'png');assert.ok(m.width<=480&&m.height<=280);}
+async function check(bytes){const m=await sharp(bytes).metadata();assert.equal(m.format,'png');assert.ok(m.width<=1920&&m.height<=1200);}
 test('font produces a raster specimen; PDF-compatible AI and PDF produce page one',async()=>{
  const font=fs.readFileSync(path.resolve(__dirname,'../../../frontend/node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2'));
  await check(await createDocumentPreview(font,'woff2'));

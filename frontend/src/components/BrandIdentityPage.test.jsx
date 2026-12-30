@@ -6,7 +6,7 @@ import {useAuth} from '../context/useAuth';
 import {loadBrandResources,downloadBrandResource,publishBrandResource,updateBrandResource,deleteBrandResource} from '../services/brandIdentityService';
 vi.mock('./gift-sets/GiftSetsSection',()=>({GiftSetsSection:()=> <div>Private Gift Set catalogue</div>}));
 vi.mock('../context/useAuth',()=>({useAuth:vi.fn()}));
-vi.mock('../services/brandIdentityService',()=>({loadBrandResources:vi.fn(),downloadBrandResource:vi.fn(),publishBrandResource:vi.fn(),setBrandResourcePublished:vi.fn(),uploadBrandPreview:vi.fn(),updateBrandResource:vi.fn(),deleteBrandResource:vi.fn()}));
+vi.mock('../services/brandIdentityService',()=>({loadBrandResources:vi.fn(),downloadBrandResource:vi.fn(),publishBrandResource:vi.fn(),setBrandResourcePublished:vi.fn(),uploadBrandPreview:vi.fn(),updateBrandResource:vi.fn(),deleteBrandResource:vi.fn(),regenerateBrandPreview:vi.fn()}));
 const resource={id:'fixture',title:'Logo collection',description:'Official resource fixture',category:'Logo',brand:'kbz_bank',fileType:'ZIP',fileSize:1024,published:true};
 beforeEach(()=>{vi.resetAllMocks();globalThis.fetch=vi.fn().mockResolvedValue(new Response('{}',{status:401}));useAuth.mockReturnValue({user:null,loading:false});loadBrandResources.mockResolvedValue([resource]);});
 afterEach(()=>{cleanup();vi.unstubAllGlobals();window.history.replaceState({},'', '/');});
@@ -104,4 +104,11 @@ it('orders all resources by the requested category sequence rather than upload d
  loadBrandResources.mockResolvedValue([...order].reverse().map((category,index)=>({...resource,id:String(index),category,title:'Resource '+category})));
  render(<BrandIdentityPage/>);await screen.findByText('Resource Logo');
  expect(screen.getAllByRole('heading',{level:3}).map(h=>h.textContent)).toEqual(order.map(category=>'Resource '+category));
+});
+
+it('opens a larger image preview without downloading or editing the original',async()=>{
+ loadBrandResources.mockResolvedValue([{...resource,previewUrl:'/api/brand-identity/resources/fixture/preview'}]);render(<BrandIdentityPage/>);
+ fireEvent.click(await screen.findByRole('button',{name:'View preview Logo collection'}));
+ expect(screen.getByRole('dialog',{name:'Preview Logo collection'})).toBeTruthy();expect(screen.getByAltText('Logo collection enlarged preview').getAttribute('src')).toBe('/api/brand-identity/resources/fixture/preview');expect(downloadBrandResource).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole('button',{name:'Close preview'}));expect(screen.queryByRole('dialog')).toBeNull();
 });

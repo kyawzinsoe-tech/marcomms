@@ -11,6 +11,7 @@ router.post('/colours',protect,requireSuperAdmin,colours.save);
 router.patch('/colours/:id',protect,requireSuperAdmin,colours.save);
 router.get('/',brandRead,c.list);
 router.get('/resources/:id/preview',brandRead,c.preview);
+router.post('/resources/:id/preview/regenerate',protect,requireSuperAdmin,c.regeneratePreview);
 router.put('/resources/:id/preview',protect,requireSuperAdmin,express.raw({type:'application/octet-stream',limit:'10mb'}),c.uploadPreview);
 router.get('/manage',protect,requireSuperAdmin,(req,res,next)=>{req.brandManagement=true;next();},c.list);
 router.post('/preview',protect,requireSuperAdmin,express.raw({type:'application/octet-stream',limit:'10mb'}),c.generatePreview);

@@ -31,3 +31,5 @@ export async function updateBrandResource(id,changes,file=null,previewFile=null)
  return json(await secureFetch(url,{method:'PUT',headers:{'Content-Type':'application/octet-stream','X-Brand-Metadata':header},body:new Blob([...(file?[file]:[]),...(previewFile?[previewFile]:[])]),signal:AbortSignal.timeout(45000)}));
 }
 export async function deleteBrandResource(id){return json(await secureFetch(`/api/brand-identity/resources/${encodeURIComponent(id)}`,{method:'DELETE'}));}
+
+export async function regenerateBrandPreview(id){return json(await secureFetch(`/api/brand-identity/resources/${encodeURIComponent(id)}/preview/regenerate`,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(45000)}));}

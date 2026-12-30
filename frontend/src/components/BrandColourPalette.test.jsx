@@ -13,3 +13,10 @@ it('reloads published palette changes when the public refresh control is used',a
  fetchBrandColours.mockResolvedValue([{...colour,name:'Updated published colour'}]);
  rerender(<BrandColourPalette brand="kbz_bank" refreshKey={1}/>);expect(await screen.findByText('Updated published colour')).toBeTruthy();expect(fetchBrandColours).toHaveBeenCalledTimes(2);
 });
+
+it('automatically generates white-mixed 100/80/60/40/20 tints and copies the calculated HEX',async()=>{
+ render(<BrandColourPalette brand="kbz_bank"/>);await screen.findByText('Example blue');
+ expect(screen.getByText('Primary Tint')).toBeTruthy();expect(screen.getByRole('figure',{name:'Example blue tint scale'})).toBeTruthy();
+ for(const level of [100,80,60,40,20])expect(screen.getByRole('button',{name:'Copy Example blue '+level+'% tint'})).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'Copy Example blue 80% tint'}));expect(writeText).toHaveBeenCalledWith('#337CBB');
+});

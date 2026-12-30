@@ -23,7 +23,7 @@ function validFile(bytes,extension){
  // SVG is downloadable only, never served inline or interpreted by the portal.
  return /^(?:<\?xml[^>]*>\s*)?<svg[\s>]/i.test(bytes.subarray(0,4096).toString('utf8').trimStart());
 }
-const serialize=r=>({id:String(r._id),title:r.title,description:r.description,category:r.category,brand:r.brand,fileType:r.extension.toUpperCase(),fileSize:r.fileSize,published:r.published,archived:!!r.archived,previewUrl:r.published&&(r.hasPreview||imageExtensions.has(r.extension))?`/api/brand-identity/resources/${r._id}/preview?v=${encodeURIComponent(String(r.updatedAt||''))}`:null,updatedAt:r.updatedAt});
+const serialize=r=>({id:String(r._id),title:r.title,description:r.description,category:r.category,brand:r.brand,fileType:r.extension.toUpperCase(),fileSize:r.fileSize,published:r.published,archived:!!r.archived,previewVersion:r.previewVersion||0,previewUrl:r.published&&(r.hasPreview||imageExtensions.has(r.extension))?`/api/brand-identity/resources/${r._id}/preview?quality=2&v=${encodeURIComponent(String(r.updatedAt||''))}`:null,updatedAt:r.updatedAt});
 exports.list=async(req,res,next)=>{try{const resources=await Resource.find({...(req.brandScope?{brand:req.brandScope}:{}),...(req.brandManagement&&req.query?.includeDeleted==='true'?{}:{archived:false}),...(req.brandManagement?{}:{published:true})}).select('-fileData -previewData -fileName -createdBy').sort({updatedAt:-1});res.set('Cache-Control','private, no-store');res.json({resources:resources.map(serialize)});}catch(error){next(error);}};
 exports.upload=async(req,res,next)=>{try{
  let body;try{const encoded=req.get('x-brand-metadata')||'';if(encoded.length>12000)throw Error();body=JSON.parse(Buffer.from(encoded,'base64').toString('utf8'));if(!body||typeof body!=='object'||Array.isArray(body))throw Error();}catch{return res.status(400).json({error:'Invalid resource details.'});}
@@ -35,7 +35,7 @@ exports.upload=async(req,res,next)=>{try{
  let previewData,previewWarning='';
  if(imageExtensions.has(extension)){try{previewData=await createBrandPreview(req.body);}catch{return res.status(400).json({error:'This image could not be read. Upload a valid PNG, JPEG or SVG file.'});}}
  if(documentExtensions.has(extension)){try{previewData=await createDocumentPreview(req.body,extension);}catch{previewWarning='Original saved. Automatic preview unavailable; add a separate PNG, JPG or SVG preview image.';}}
- const resource=await Resource.create({...(previewData?{previewData,hasPreview:true}:{}),title,description,category:body.category,brand:body.brand,published:body.published===true,fileName:name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-140),extension,fileSize:req.body.length,fileData:req.body,createdBy:req.user._id});
+ const resource=await Resource.create({...(previewData?{previewData,hasPreview:true,previewVersion:2}:{}),title,description,category:body.category,brand:body.brand,published:body.published===true,fileName:name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-140),extension,fileSize:req.body.length,fileData:req.body,createdBy:req.user._id});
  logAuditEvent({actorId:req.user._id,actorRole:req.user.role,action:'BRAND_RESOURCE_CREATED',targetEntity:'BrandResource',targetId:resource._id,metadata:{published:resource.published}});
  res.status(201).json({resource:serialize(resource),previewWarning});
  }catch(error){next(error);}};
@@ -71,13 +71,13 @@ exports.replace=async(req,res,next)=>{try{
   const name=typeof body.fileName==='string'?body.fileName:'',extension=name.split('.').pop().toLowerCase(),bytes=req.body.subarray(0,originalLength);
   if(!validFile(bytes,extension))return res.status(400).json({error:'Invalid replacement original file.'});
   Object.assign(fields,{fileData:bytes,fileSize:bytes.length,fileName:name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-140),extension,previewData:null,hasPreview:false});
-  if(imageExtensions.has(extension)){try{fields.previewData=await createBrandPreview(bytes);fields.hasPreview=true;}catch{return res.status(400).json({error:'This replacement image could not be read.'});}}
+  if(imageExtensions.has(extension)){try{fields.previewData=await createBrandPreview(bytes);fields.hasPreview=true;fields.previewVersion=2;}catch{return res.status(400).json({error:'This replacement image could not be read.'});}}
  }
- if(originalLength&&documentExtensions.has(fields.extension)){try{fields.previewData=await createDocumentPreview(fields.fileData,fields.extension);fields.hasPreview=true;}catch{previewWarning='Original saved. Automatic preview unavailable; add a separate preview image.';}}
+ if(originalLength&&documentExtensions.has(fields.extension)){try{fields.previewData=await createDocumentPreview(fields.fileData,fields.extension);fields.hasPreview=true;fields.previewVersion=2;}catch{previewWarning='Original saved. Automatic preview unavailable; add a separate preview image.';}}
  if(previewLength){
   const extension=typeof body.previewName==='string'?body.previewName.split('.').pop().toLowerCase():'',bytes=req.body.subarray(originalLength);
   if(!imageExtensions.has(extension)||!validFile(bytes,extension))return res.status(400).json({error:'Invalid replacement preview image.'});
-  try{fields.previewData=await createBrandPreview(bytes);fields.hasPreview=true;}catch{return res.status(400).json({error:'This preview image could not be read.'});}
+  try{fields.previewData=await createBrandPreview(bytes);fields.hasPreview=true;fields.previewVersion=2;}catch{return res.status(400).json({error:'This preview image could not be read.'});}
  }
  const resource=await Resource.findOneAndUpdate({_id:req.params.id,archived:false},{$set:fields},{new:true,runValidators:true});
  if(!resource)return res.status(404).json({error:'Resource not found.'});
@@ -127,7 +127,7 @@ exports.uploadPreview=async(req,res,next)=>{try{
  let extension;try{extension=decodeURIComponent(req.get('x-file-name')||'').split('.').pop().toLowerCase();}catch{return res.status(400).json({error:'Invalid preview filename.'});}
  if(!imageExtensions.has(extension)||!validFile(req.body,extension))return res.status(400).json({error:'Choose a PNG, JPEG or SVG preview up to 10 MB.'});
  let previewData;try{previewData=await createBrandPreview(req.body);}catch{return res.status(400).json({error:'This preview image could not be read.'});}
- const resource=await Resource.findOneAndUpdate({_id:req.params.id,archived:false},{$set:{previewData,hasPreview:true}},{new:true});
+ const resource=await Resource.findOneAndUpdate({_id:req.params.id,archived:false},{$set:{previewData,hasPreview:true,previewVersion:2}},{new:true});
  if(!resource)return res.status(404).json({error:'Resource not found.'});
  logAuditEvent({actorId:req.user._id,actorRole:req.user.role,action:'BRAND_RESOURCE_PREVIEW_UPDATED',targetEntity:'BrandResource',targetId:resource._id});
  res.json({resource:serialize(resource)});
@@ -139,4 +139,16 @@ exports.generatePreview=async(req,res,next)=>{try{
  if(!documentExtensions.has(extension))return res.status(422).json({error:'Add a separate PNG, JPG or SVG preview image.'});
  let bytes;try{bytes=await createDocumentPreview(req.body,extension);}catch{return res.status(422).json({error:'Auto Preview unavailable for this file. Add a separate PNG, JPG or SVG preview image.'});}
  res.set({'Content-Type':'image/png','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'});res.send(bytes);
+ }catch(error){next(error);}};
+
+exports.regeneratePreview=async(req,res,next)=>{try{
+ if(!mongoose.Types.ObjectId.isValid(req.params.id))return res.status(400).json({error:'Invalid resource.'});
+ const source=await Resource.findOne({_id:req.params.id,archived:false}).select('+fileData');
+ if(!source?.fileData?.length)return res.status(404).json({error:'Resource not found.'});
+ let previewData;
+ try{previewData=imageExtensions.has(source.extension)?await createBrandPreview(source.fileData):await createDocumentPreview(source.fileData,source.extension);}catch{return res.status(422).json({error:'Cannot regenerate this file. Upload a high-resolution PNG, JPG or SVG preview image.'});}
+ const resource=await Resource.findOneAndUpdate({_id:source._id,archived:false,...(source.updatedAt?{updatedAt:source.updatedAt}:{})},{$set:{previewData,hasPreview:true,previewVersion:2}},{new:true});
+ if(!resource)return res.status(409).json({error:'Resource changed. Refresh and try again.'});
+ logAuditEvent({actorId:req.user._id,actorRole:req.user.role,action:'BRAND_RESOURCE_PREVIEW_UPDATED',targetEntity:'BrandResource',targetId:source._id});
+ res.json({resource:serialize(resource)});
  }catch(error){next(error);}};

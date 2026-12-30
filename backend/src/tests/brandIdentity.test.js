@@ -44,7 +44,7 @@ test('public preview is a smaller PNG and never returns the original upload',asy
  const sharp=require('sharp');const {createBrandPreview}=require('../services/brandPreview');
  const original=await sharp({create:{width:1600,height:900,channels:4,background:{r:0,g:91,b:170,alpha:1}}}).png().toBuffer();
  const bytes=await createBrandPreview(original),size=await sharp(bytes).metadata();
- assert.ok(size.width<=480&&size.height<=280);assert.equal(size.format,'png');assert.notDeepEqual(bytes,original);
+ assert.ok(size.width<=1920&&size.height<=1200);assert.equal(size.format,'png');assert.notDeepEqual(bytes,original);
  let count=0,stored;
  mock.method(Resource,'findOne',query=>{assert.equal(query.published,true);count++;return {select:async selection=>selection==='+previewData'?{...resource,extension:'png',previewData:null}:{...resource,extension:'png',fileData:original}};});
  mock.method(Resource,'updateOne',async(filter,update,options)=>{assert.equal(filter.published,true);assert.equal(options.timestamps,false);stored=update.$set.previewData;return {matchedCount:1};});
@@ -108,4 +108,14 @@ test('a new non-image original clears the old preview and preview-only edits pre
  const preview=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>');metadata={originalBytes:0,previewBytes:preview.length,previewName:'preview.svg'};
  mock.method(Resource,'findOneAndUpdate',async(filter,change)=>{assert.equal(change.$set.fileData,undefined);assert.equal(change.$set.extension,undefined);assert.equal(change.$set.hasPreview,true);return{...resource,...change.$set};});
  await c.replace({...req,body:preview},response(),e=>{throw e;});
+});
+test('high-resolution previews preserve readable detail without enlarging low-resolution originals',async()=>{
+ const sharp=require('sharp'),{createBrandPreview}=require('../services/brandPreview');
+ for(const width of [80,1800]){const original=await sharp({create:{width,height:Math.round(width/2),channels:4,background:'#005baa'}}).png().toBuffer();const output=await createBrandPreview(original),size=await sharp(output).metadata();assert.equal(size.width,width);assert.ok(output.length<=2*1024*1024);}
+});
+test('regeneration changes only the preview and guards against a concurrently replaced original',async()=>{
+ const sharp=require('sharp');const original=await sharp({create:{width:1000,height:600,channels:4,background:'#005baa'}}).png().toBuffer();
+ mock.method(Resource,'findOne',()=>({select:async()=>({...resource,extension:'png',fileData:original})}));
+ mock.method(Resource,'findOneAndUpdate',async(filter,change)=>{assert.equal(filter.updatedAt,resource.updatedAt);assert.equal(change.$set.previewVersion,2);assert.equal(change.$set.fileData,undefined);return{...resource,...change.$set};});
+ const r=response();await c.regeneratePreview({params:{id},user:{_id:id,role:'super_admin'}},r,e=>{throw e;});assert.equal(r.statusCode,200);assert.equal(r.body.resource.previewVersion,2);
 });

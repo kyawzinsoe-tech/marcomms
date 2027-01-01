@@ -1,8 +1,11 @@
+import {tokenLedger} from '../utils/tokenLedger';
 import React from 'react';
 import { formatDate, formatMoney, formatNumber, formatMonthName } from '../utils/formatters';
 
 export function PrintReport({
   scopeLabel = 'All',
+  ledgerSubscriptions = [],
+  ledgerEntries = [],
   sections = ['subscriptions', 'tokens'],
   type,
   reportMonth,
@@ -18,6 +21,7 @@ export function PrintReport({
 
   const activeSubs = (sections.includes('subscriptions') ? subscriptions : []).filter((s) => !s.archived);
   const activeTokens = (sections.includes('tokens') ? tokenEntries : []).filter((t) => !t.archived);
+  const ledger=tokenLedger(ledgerSubscriptions,ledgerEntries,scopeLabel);
   const totalTokens = activeTokens.reduce((sum, e) => sum + Number(e.tokens || 0), 0);
   const totalTokenCost = activeTokens.reduce((sum, e) => sum + Number(e.cost || 0), 0);
 
@@ -54,16 +58,8 @@ export function PrintReport({
           <span>Active Subscriptions</span>
           <b>{activeSubs.length}</b>
         </div>}
-        {sections.includes('tokens') && <><div className="print-kpi-item">
-          <span>AI Tokens Used</span>
-          <b>{formatNumber(totalTokens)}</b>
-        </div>
-        <div className="print-kpi-item">
-          <span>Est. Token Cost</span>
-          <b>{formatMoney(totalTokenCost)}</b>
-        </div></>}
+        {sections.includes('tokens') && <>{[['Purchased tokens','purchased'],['Account usage (all saved)','used'],['Remaining allocation','remaining'],['Over allocation - review','overage']].map(([label,key])=><div className="print-kpi-item" key={key}><span>{label}</span><b>{formatNumber(ledger.reduce((sum,row)=>sum+row[key],0))}</b></div>)}</>}
       </div>
-
       {sections.includes('subscriptions') && activeSubs.length > 0 && <>
       {/* Section 1: Subscriptions Overview */}
       <h2 style={{ fontSize: '13px', marginBottom: '6px', textTransform: 'uppercase', color: '#1e293b' }}>
@@ -103,7 +99,9 @@ export function PrintReport({
       </table>
 
       </>}
+      {sections.includes('tokens') && <section><h2>Token purchases &amp; account usage</h2><p>Purchased allocation and all saved usage for the matching tool account. This is separate from project-team attribution below. Balance is calculated from Portal entries, not a live provider balance.</p><table className="print-table"><thead><tr><th>Team / Tool account</th><th>Purchased</th><th>Recorded usage</th><th>Remaining</th><th>Over allocation</th></tr></thead><tbody>{ledger.map(row=><tr key={row.account}><td>{row.unit}<br/>{row.account}</td><td>{formatNumber(row.purchased)}</td><td>{formatNumber(row.used)}</td><td>{formatNumber(row.remaining)}</td><td>{row.overage?formatNumber(row.overage)+' - CHECK ENTRIES':'0'}</td></tr>)}</tbody></table>{!ledger.length&&<p>No purchased token allocation is linked to this team.</p>}{ledger.some(row=>row.overage>0)&&<p><b>Data mismatch:</b> saved usage exceeds purchased allocation. Review usage entries and missing purchases; no entries have been changed or capped.</p>}</section>}
       {sections.includes('tokens') && activeTokens.length > 0 && <>
+      <h2>Project-team usage - selected period</h2><p>Joint project tokens can belong to a different tool account. These totals do not represent deductions from this team's purchased allocation.</p>
       <table className="print-table"><thead><tr><th>Business Unit</th><th>Entries</th><th>Tokens Used</th><th>Cost (USD)</th></tr></thead><tbody>{Array.from(new Set(activeTokens.map(t=>t.businessUnit || 'Unassigned'))).map(unit=>{const rows=activeTokens.filter(t=>(t.businessUnit || 'Unassigned')===unit);return rows.length ? <tr key={unit}><td>{unit}</td><td>{rows.length}</td><td>{formatNumber(rows.reduce((n,t)=>n+Number(t.tokens||0),0))}</td><td>{formatMoney(rows.reduce((n,t)=>n+Number(t.cost||0),0))}</td></tr>:null})}</tbody></table>
       {/* Section 2: AI Token Consumption */}
       <h2 style={{ fontSize: '13px', marginTop: '16px', marginBottom: '6px', textTransform: 'uppercase', color: '#1e293b' }}>

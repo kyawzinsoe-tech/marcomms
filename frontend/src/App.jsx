@@ -1,3 +1,4 @@
+import {normalizeReportScope} from './utils/tokenLedger';
 import {REPORT_SCOPES,reportScopeLabel,reportScopeData} from './utils/reportScope';
 import {GiftSetsSection} from './components/gift-sets/GiftSetsSection';
 import {AgencyPage} from './components/AgencyPage';
@@ -504,7 +505,7 @@ function DashboardApp() {
 
   // PDF / Print Generation (server-authorized and audited)
   const handlePrint = (type,scope='All') => {
-    setPrintScope(scope);
+    setPrintScope(normalizeReportScope(scope));
     setReportSections(activeSection === 'tokens' ? ['tokens'] : ['subscriptions', 'tokens'].filter(id => canOpenMenu(user, id)));
     setReportPicker(type);
   };
@@ -829,6 +830,8 @@ function DashboardApp() {
       {printType && (
         <Suspense fallback={null}>
           <PrintReport
+            ledgerSubscriptions={subscriptions}
+            ledgerEntries={state.tokenEntries}
             sections={reportSections}
             type={printType}
             reportMonth={reportMonth}

@@ -191,7 +191,7 @@ export function Header({
             <button
               type="button"
               className="btn btn-soft"
-              onClick={onPrintMonthly}
+              onClick={()=>onPrintMonthly('All')}
               title="Print or export monthly PDF report"
             >
               <Printer size={15} /> Monthly PDF
@@ -200,7 +200,7 @@ export function Header({
             <button
               type="button"
               className="btn btn-soft"
-              onClick={onPrintYearly}
+              onClick={()=>onPrintYearly('All')}
               title="Print or export yearly PDF report"
             >
               <Calendar size={15} /> Yearly PDF

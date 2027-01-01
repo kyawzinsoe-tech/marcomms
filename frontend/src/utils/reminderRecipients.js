@@ -1,0 +1,1 @@
+export const reminderRecipients = sub => [...new Set((Array.isArray(sub.reminderEmails) ? sub.reminderEmails : [sub.reminderEmail || sub.email || '']).map(value=>String(value).trim().toLowerCase()).filter(Boolean))];

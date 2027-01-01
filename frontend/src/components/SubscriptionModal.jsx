@@ -1,3 +1,5 @@
+import {reminderRecipients} from '../utils/reminderRecipients';
+import {sendEmailReminder} from '../services/emailService';
 import React, { useState, useEffect } from 'react';
 import { X, Loader2, Layers, Calendar, Mail, FileText, AlertCircle, Lock } from 'lucide-react';
 
@@ -18,11 +20,16 @@ export function SubscriptionModal({ isOpen, onClose, onSave, subscription }) {
     , invoiceDriveUrl: '', invoicePeriod: '', invoiceMonth: ''
   });
 
+  const [recipientEmails,setRecipientEmails] = useState(['','']);
+  const [emailStatus,setEmailStatus] = useState('');
+  const [emailSending,setEmailSending] = useState(false);
   const [validationErrors, setValidationErrors] = useState({});
   const [isSaving, setIsSaving] = useState(false);
   const [accountPassword, setAccountPassword] = useState('');
 
   useEffect(() => {
+    const recipients=subscription?reminderRecipients(subscription):[];
+    setRecipientEmails([recipients[0]||'',recipients[1]||'']);setEmailStatus('');
     if (subscription) {
       setFormData({
         product: subscription.product || '',
@@ -115,7 +122,7 @@ export function SubscriptionModal({ isOpen, onClose, onSave, subscription }) {
 
     setIsSaving(true);
     try {
-      await onSave({ ...formData, accountPassword: accountPassword || undefined });
+      await onSave({ ...formData, reminderEmails:recipientEmails.map(value=>value.trim()).filter(Boolean), accountPassword: accountPassword || undefined });
       onClose();
     } catch {
       // Error handled by parent handler
@@ -321,16 +328,14 @@ export function SubscriptionModal({ isOpen, onClose, onSave, subscription }) {
                 />
               </div>
 
-              <div className="form-group">
-                <label htmlFor="sub-reminder">Reminder Notification Email</label>
-                <input
-                  id="sub-reminder"
-                  type="email"
-                  placeholder="e.g. manager@company.com"
-                  value={formData.reminderEmail}
-                  onChange={(e) => handleChange('reminderEmail', e.target.value)}
-                  disabled={isSaving}
-                />
+              <div className="form-group col-span-2">
+                <label>Renewal reminder emails · Up to 2</label>
+                {recipientEmails.map((email,index)=><div key={index} style={{display:'flex',gap:8,marginBottom:8}}><input type="email" aria-label={`Reminder email ${index+1}`} placeholder={`Recipient ${index+1}`} value={email} disabled={isSaving} onChange={event=>setRecipientEmails(current=>current.map((value,i)=>i===index?event.target.value:value))}/><button type="button" className="btn btn-outline" disabled={isSaving||!email} onClick={()=>setRecipientEmails(current=>current.map((value,i)=>i===index?'':value))}>Remove</button></div>)}
+                <small>Save changes to add, replace or remove recipients. Clearing both stops reminder emails; the account email stays unchanged. Sending currently requires Send reminder.</small>
+                {subscription?.lastReminder?.acceptedAt&&<p>Last provider acceptance: {new Date(subscription.lastReminder.acceptedAt).toLocaleString()} · {(subscription.lastReminder.recipients||[]).join(', ')}. Inbox delivery not confirmed.</p>}
+                {subscription?.lastReminder?.error&&<p role="alert">Last attempt failed: {subscription.lastReminder.error}</p>}
+                {subscription&&<button type="button" className="btn btn-outline" disabled={emailSending||isSaving} onClick={async()=>{setEmailSending(true);setEmailStatus('');try{const result=await sendEmailReminder(subscription,0);setEmailStatus(result.message)}catch(error){setEmailStatus(error.message)}finally{setEmailSending(false)}}}>{emailSending?'Sending…':'Send reminder to saved emails'}</button>}
+                {emailStatus&&<p role="status">{emailStatus}</p>}
               </div>
 
               <div className="form-group col-span-2">

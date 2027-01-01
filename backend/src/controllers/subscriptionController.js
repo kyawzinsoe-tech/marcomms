@@ -38,7 +38,7 @@ function publicSubscription(s) {
   return {
     id: String(s._id), product: s.product, tool: s.tool, plan: s.plan, status: s.status,
     start: s.start, expiry: s.expiry, cost: s.cost, email: s.email,
-    reminderEmail: s.reminderEmail, alertDays: s.alertDays, initialTokens: s.initialTokens,
+    reminderEmail: s.reminderEmail, reminderEmails: s.reminderEmails, lastReminder: s.lastReminder, alertDays: s.alertDays, initialTokens: s.initialTokens,
     purchaseNote: s.purchaseNote, archived: s.archived,
     invoiceDriveUrl: s.invoiceDriveUrl, invoicePeriod: s.invoicePeriod, invoiceMonth: s.invoiceMonth,
     hasPassword: Boolean(s.credentialCiphertext),
@@ -51,12 +51,20 @@ function publicSubscription(s) {
 }
 
 function editableFields(body) {
+  const reminderFields = {};
+  if (Object.prototype.hasOwnProperty.call(body, 'reminderEmails')) {
+    const values = body.reminderEmails;
+    if (!Array.isArray(values) || values.length > 2 || values.some(email => typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || email.length > 254)) throw Object.assign(new Error('Enter up to two valid reminder emails.'), {statusCode:400});
+    reminderFields.reminderEmails = [...new Set(values.map(email=>email.trim().toLowerCase()))];
+    reminderFields.reminderEmail = reminderFields.reminderEmails[0] || '';
+  }
   const allowedPlans = new Set(['Monthly', 'Yearly', 'Pay As You Go', 'Other']);
   return {
     product: safeText(body.product, 120), tool: safeText(body.tool, 120),
     plan: allowedPlans.has(body.plan) ? body.plan : 'Monthly', status: body.status === 'Inactive' ? 'Inactive' : 'Active',
     start: safeText(body.start, 20), expiry: safeText(body.expiry, 20), cost: safeText(body.cost, 30),
     email: safeText(body.email, 254).toLowerCase(), reminderEmail: safeText(body.reminderEmail, 254).toLowerCase(),
+    ...reminderFields,
     alertDays: Math.max(0, Math.min(365, Number(body.alertDays ?? 7))),
     initialTokens: safeText(body.initialTokens, 30), purchaseNote: safeText(body.purchaseNote, 500),
     invoiceDriveUrl: /^https:\/\/(drive|docs)\.google\.com\//i.test(String(body.invoiceDriveUrl || '').trim()) ? String(body.invoiceDriveUrl).trim().slice(0, 1000) : '',

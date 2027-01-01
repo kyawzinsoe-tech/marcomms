@@ -69,7 +69,8 @@ describe('Email Reminder Service Suite', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
 
     const calledBody = JSON.parse(fetchSpy.mock.calls[0][1].body);
-    expect(calledBody.to).toBe('creative@kbzbank.com');
+    expect(calledBody.to).toBeUndefined();
+    expect(calledBody.subscriptionId).toBe('sub_123');
     expect(calledBody.status).toBe('Due Soon');
     expect(calledBody.days).toBe(4);
   });

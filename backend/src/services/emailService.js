@@ -130,10 +130,18 @@ function generateHtmlEmail({ product, tool, expiry, status, account, days }) {
  * Sends automated subscription reminder email via Amazon SES
  * Uses Lambda IAM Execution Role / default AWS credential provider chain.
  */
-async function sendReminderEmail({ to, product, tool, expiry, status, account, days }) {
-  const cleanTo = (to || '').trim();
-  if (!cleanTo || !isValidEmail(cleanTo)) {
+async function sendReminderEmail({ to, product, tool, expiry, status, account, days, request }) {
+  const cleanTo = [...new Set((Array.isArray(to) ? to : [to]).map(value => String(value || '').trim().toLowerCase()))];
+  if (!cleanTo.length || cleanTo.length > 2 || cleanTo.some(value => !isValidEmail(value))) {
     throw new Error('A valid recipient email address is required.');
+  }
+
+  if (process.env.ADMIN_AUTH_PROVIDER === 'cloudflare') {
+    const url=new URL(require('../middleware/cloudflareAdmin').bridgeConfiguration());url.pathname='/api/admin/internal/subscription-reminder-email';
+    const response=await fetch(url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(20000),headers:{'Content-Type':'application/json','User-Agent':'MarcommsRenewalReminder/1.0',Authorization:`Bearer ${process.env.CLOUDFLARE_AUTH_BRIDGE_SECRET}`,Cookie:String(request?.headers?.cookie||'').split(';').map(value=>value.trim()).filter(value=>value.startsWith('__Host-marcomm_admin_session=')).join(';')},body:JSON.stringify({to:cleanTo,product,tool:tool||'',expiry,days})});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.ok||data.status!=='accepted')throw Object.assign(new Error(data.error||'Renewal email service unavailable.'),{statusCode:response.status===429?429:502});
+    return {success:true,provider:'cloudflare-email',messageId:data.messageId};
   }
 
   const fromEmail = (process.env.REMINDER_FROM_EMAIL || '').trim();
@@ -152,7 +160,7 @@ async function sendReminderEmail({ to, product, tool, expiry, status, account, d
   const command = new SendEmailCommand({
     Source: fromEmail,
     Destination: {
-      ToAddresses: [cleanTo]
+      ToAddresses: cleanTo
     },
     Message: {
       Subject: {

@@ -1,3 +1,4 @@
+import {reminderRecipients} from '../utils/reminderRecipients';
 import React, { useState, useMemo } from 'react';
 import { AlertTriangle, Mail, Edit, CheckCircle2, Loader2, Calendar, User, Clock, AlertCircle, Filter } from 'lucide-react';
 import { formatDate } from '../utils/formatters';
@@ -44,7 +45,7 @@ export function AlertsSection({ alerts = [], isAdmin = true, onEditSubscription,
 
   const handleSendReminder = async (sub, diff) => {
     if (!isAdmin) return;
-    const targetEmail = sub.reminderEmail || sub.email;
+    const targetEmail = reminderRecipients(sub).join(', ');
     if (!targetEmail) {
       onNotify('Please specify a reminder or account email first.', 'error');
       onEditSubscription(sub);
@@ -172,10 +173,10 @@ export function AlertsSection({ alerts = [], isAdmin = true, onEditSubscription,
                       <User size={12} />
                       <b>Account:</b> {sub.email || '—'}
                     </span>
-                    {sub.reminderEmail && (
+                    {reminderRecipients(sub).length > 0 && (
                       <span className="alert-meta-item">
                         <Mail size={12} />
-                        <b>Reminder:</b> {sub.reminderEmail}
+                        <b>Reminder:</b> {reminderRecipients(sub).join(', ')}
                       </span>
                     )}
                     <span className="alert-meta-item">
@@ -194,7 +195,7 @@ export function AlertsSection({ alerts = [], isAdmin = true, onEditSubscription,
                       className="btn btn-primary btn-sm"
                       disabled={sendingId !== null}
                       onClick={() => handleSendReminder(sub, diff)}
-                      title={`Send email reminder to ${sub.reminderEmail || sub.email || 'account holder'}`}
+                      title={`Send email reminder to ${reminderRecipients(sub).join(', ') || 'no recipients'}`}
                       aria-label={`Send email reminder for ${sub.product}`}
                     >
                       {sendingId === sub.id ? (
@@ -203,7 +204,7 @@ export function AlertsSection({ alerts = [], isAdmin = true, onEditSubscription,
                         </>
                       ) : (
                         <>
-                          <Mail size={13} /> {sent[sub.id] ? 'Email sent · Send again' : 'Send Email Alert'}
+                          <Mail size={13} /> {sent[sub.id] ? 'Provider accepted · Send again' : 'Send Email Alert'}
                         </>
                       )}
                     </button>

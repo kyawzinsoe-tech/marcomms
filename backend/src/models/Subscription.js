@@ -38,6 +38,8 @@ const subscriptionSchema = new mongoose.Schema(
       trim: true,
       default: ''
     },
+    reminderEmails: { type: [String], default: undefined, validate: value => !value || value.length <= 2 },
+    lastReminder: { acceptedAt: Date, recipients: [String], messageId: String, error: String, attemptedAt: Date },
     reminderEmail: {
       type: String,
       trim: true,

@@ -1,3 +1,4 @@
+import {reminderRecipients} from '../utils/reminderRecipients';
 import { secureFetch } from './secureFetch';
 import { hasSession } from './authService';
 import { handleApiResponse } from './api';
@@ -10,7 +11,7 @@ import { handleApiResponse } from './api';
  * @returns {Promise<{success: boolean, recipient: string, message: string}>}
  */
 export async function sendEmailReminder(subscription, daysDiff) {
-  const recipient = (subscription.reminderEmail || subscription.email || '').trim();
+  const recipient = reminderRecipients(subscription).join(', ');
   if (!recipient) {
     throw new Error('Please configure an account or reminder email for this subscription first.');
   }
@@ -22,7 +23,7 @@ export async function sendEmailReminder(subscription, daysDiff) {
 
   const statusText = daysDiff < 0 ? 'Overdue' : 'Due Soon';
   const payload = {
-    to: recipient,
+    // Recipients and subscription details are resolved from the saved record by the server.
     product: subscription.product || 'Subscription',
     tool: subscription.tool || '',
     expiry: subscription.expiry || '',

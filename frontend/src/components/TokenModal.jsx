@@ -125,7 +125,7 @@ export function TokenModal({ isOpen, onClose, onSave, tokenEntry, defaultMonth }
         aria-modal="true"
         aria-labelledby="token-modal-title"
       >
-        {validationErrors.save && <p role="alert">{validationErrors.save}</p>}
+        {validationErrors.save && <div role="alert" className="token-budget-error"><AlertCircle size={22}/><div><strong>Token Entry မသိမ်းရသေးပါ</strong><p>{validationErrors.save}</p></div></div>}
         <div className="modal-header">
           <div>
             <h3 id="token-modal-title">

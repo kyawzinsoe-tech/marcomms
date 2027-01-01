@@ -1,3 +1,4 @@
+const tokenBudget=require('../services/tokenBudget');
 const tokenCost=require('../utils/tokenValuation');
 const mongoose = require('mongoose');
 const TokenEntry = require('../models/TokenEntry');
@@ -45,7 +46,7 @@ exports.createTokenEntry = async (req, res, next) => {
       cost:tokenCost(req.body.tokens),
       createdBy: req.user._id
     };
-    const entry = await TokenEntry.create(entryData);
+    const entry = await tokenBudget.save(entryData);
 
     res.status(201).json({
       tokenEntry: {
@@ -73,10 +74,7 @@ exports.updateTokenEntry = async (req, res, next) => {
     }
 
     const changes={...req.body};if(Object.prototype.hasOwnProperty.call(changes,'tokens'))changes.cost=tokenCost(changes.tokens);else delete changes.cost;
-    const entry = await TokenEntry.findByIdAndUpdate(req.params.id, changes, {
-      new: true,
-      runValidators: true
-    });
+    const entry = await tokenBudget.save(changes,req.params.id);
 
     if (!entry) {
       return res.status(404).json({ error: 'Token entry not found.' });

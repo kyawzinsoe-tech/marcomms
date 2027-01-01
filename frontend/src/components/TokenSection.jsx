@@ -1,3 +1,4 @@
+import {tokenLedger} from '../utils/tokenLedger';
 import {TEAM_COLUMNS,tokenTeamSummary} from '../utils/tokenTeamSummary';
 import {UsageGuide} from './UsageGuide';
 import { scopedTokenData } from '../utils/tokenScope';
@@ -24,6 +25,7 @@ export function TokenSection({
   onPrintYearly
 }) {
 
+  const accountLedger=tokenLedger(subscriptions,originalAllEntries,scope);
   const scoped=scopedTokenData(subscriptions,originalAllEntries,scope);
   const allEntries=scoped.entries;
   const entries=scope==='All'?originalEntries:allEntries.filter(row=>row.date?.slice(0,7)===reportMonth);
@@ -85,74 +87,12 @@ export function TokenSection({
         </div>
         <p>ရွေးထားသောအဖွဲ့၏ Report နှင့် အောက်ရှိ Entry စာရင်းကို အတူပြပါသည်။ ပေါင်းလုပ်သော Entry သည် သက်ဆိုင်ရာအဖွဲ့နှစ်ခုတွင် ပါဝင်ပြီး All teams တွင် တစ်ကြိမ်သာတွက်ပါသည်။ အဖွဲ့အလိုက် စုစုပေါင်းများကို ထပ်ပေါင်းမတွက်ပါနှင့်။ CSV သည် အောက်တွင်ရွေးထားသော Year / Month range အတိုင်း ထုတ်ပါမည်။</p>
         <UsageGuide tokens />
-        {/* 6-Metric Token KPI Grid */}
-        <div className="token-stat-grid">
-          <div className="token-stat-box">
-            <span className="token-stat-label">Usage Entries</span>
-            <div className="token-stat-value">{entries.length}</div>
-            <span className="token-stat-subtext">Logged sessions</span>
-          </div>
-
-          <div className="token-stat-box">
-            <span className="token-stat-label">Tokens Consumed</span>
-            <div className="token-stat-value" style={{ color: 'var(--primary-hover)' }}>
-              {formatNumber(tokensUsedTotal)}
-            </div>
-            <span className="token-stat-subtext">{formatMonthName(reportMonth)} total</span>
-          </div>
-
-          <div className="token-stat-box">
-            <span className="token-stat-label">Initial Allocation</span>
-            <div className="token-stat-value">
-              {tokenAllocationTotal > 0 ? formatNumber(tokenAllocationTotal) : '—'}
-            </div>
-            <span className="token-stat-subtext">{scope==='All'?'Active subscriptions':'Team usage may span tool accounts; use Subscription Token report for balances'}</span>
-          </div>
-
-          <div className="token-stat-box">
-            <span className="token-stat-label">Allocation − selected month usage</span>
-            <div
-              className="token-stat-value"
-              style={{ color: remainingTokens > 0 ? 'var(--success-text)' : 'var(--text-muted)' }}
-            >
-              {tokenAllocationTotal > 0 ? formatNumber(remainingTokens) : '—'}
-            </div>
-            <span className="token-stat-subtext">Allocation minus recorded monthly usage</span>
-          </div>
-
-          <div className="token-stat-box">
-            <span className="token-stat-label">Consumption Rate</span>
-            <div className="token-stat-value" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              {burnRatePercent !== null ? (
-                <>
-                  <span>{burnRatePercent.toFixed(1)}%</span>
-                  <span
-                    className={`token-burn-pill ${
-                      burnRatePercent > 90
-                        ? 'danger'
-                        : burnRatePercent > 75
-                        ? 'warning'
-                        : 'success'
-                    }`}
-                  >
-                    {burnRatePercent > 90 ? 'High' : burnRatePercent > 75 ? 'Moderate' : 'Optimal'}
-                  </span>
-                </>
-              ) : (
-                '—'
-              )}
-            </div>
-            <span className="token-stat-subtext">Selected month usage ÷ allocation</span>
-          </div>
-
-          <div className="token-stat-box">
-            <span className="token-stat-label">Estimated Cost</span>
-            <div className="token-stat-value" style={{ color: '#0d9488' }}>
-              {formatMoney(tokenCostTotal)}
-            </div>
-            <span className="token-stat-subtext">Recorded usage value · not a subscription bill</span>
-          </div>
-        </div>
+        <h3>Tool Account လက်ကျန် · {scope==='All'?'All teams':scope}</h3>
+        <p>ဝယ်ထားသော Token နှင့် Account တူသော သိမ်းထားသည့် Usage အားလုံးကို နှိုင်းယှဉ်ထားပါသည်။ Project အဖွဲ့ခွဲစာရင်းနှင့် မတူပါ။</p>
+        <div className="token-stat-grid">{[['ဝယ်ထားသော Tokens','purchased'],['Account မှသုံးထားသော Tokens','used'],['လက်ကျန် Tokens','remaining'],['ကျော်လွန်မှု · ပြန်စစ်ရန်','overage']].map(([label,key])=><div className="token-stat-box" key={key}><span className="token-stat-label">{label}</span><div className="token-stat-value">{accountLedger.length?formatNumber(accountLedger.reduce((sum,row)=>sum+row[key],0)):'—'}</div><span className="token-stat-subtext">All saved account usage · report month မကန့်သတ်ပါ</span></div>)}</div>
+        <h3>Project အသုံးပြုမှု · {formatMonthName(reportMonth)}</h3>
+        <p>ပူးတွဲ Project များပါဝင်ပါသည်။ တခြား Tool Account မှ အသုံးပြုထားနိုင်သဖြင့် အပေါ်က လက်ကျန်မှ ထပ်မနှုတ်ပါ။</p>
+        <div className="token-stat-grid"><div className="token-stat-box"><span className="token-stat-label">Project entries</span><div className="token-stat-value">{entries.length}</div></div><div className="token-stat-box"><span className="token-stat-label">Project tokens</span><div className="token-stat-value">{formatNumber(tokensUsedTotal)}</div></div><div className="token-stat-box"><span className="token-stat-label">Usage valuation (USD)</span><div className="token-stat-value">{formatMoney(tokenCostTotal)}</div></div></div>
 
         <div className="token-range-controls" aria-label="Monthly token range">
           <label>Year<select value={rangeYear} onChange={e=>setRangeYear(Number(e.target.value))}>{years.map(y=><option key={y}>{y}</option>)}</select></label>
@@ -160,7 +100,7 @@ export function TokenSection({
           <label>To month<select value={toMonth} onChange={e=>setToMonth(Number(e.target.value))}>{Array.from({length:13-fromMonth},(_,i)=><option key={i} value={fromMonth+i}>{new Date(2026,fromMonth+i-1,1).toLocaleString('en',{month:'long'})}</option>)}</select></label>
         </div>
         <h3>လစဉ် အဖွဲ့အလိုက် Token အသုံးပြုမှု</h3>
-        <p>Tokens by team. Joint projects count once. Total cost is in USD.</p>
+        <p>ရွေးထားသော Year / Month range အတွင်း Project အဖွဲ့အလိုက် အသုံးပြုမှုဖြစ်ပါသည်။ Joint projects ကို သီးခြားတစ်ကြိမ်သာတွက်သည်။ Account လက်ကျန် မဟုတ်ပါ။</p>
         <div className="table-scroll"><table className="data-table"><thead><tr><th>Month</th>{TEAM_COLUMNS.map(team=><th key={team}>{team==='Joint'?'Joint projects':team}</th>)}<th>Total tokens</th><th>Total cost (USD)</th></tr></thead><tbody>{monthlyRows.map(row=><tr key={row.month}><td>{formatMonthName(row.month)}</td>{TEAM_COLUMNS.map(team=><td key={team}><strong>{formatNumber(row.teams[team].tokens)}</strong></td>)}<td>{formatNumber(row.tokens)}</td><td>{formatMoney(row.cost)}</td></tr>)}</tbody><tfoot><tr><th>Total</th>{TEAM_COLUMNS.map(team=><td key={team}><strong>{formatNumber(monthlyRows.reduce((n,r)=>n+r.teams[team].tokens,0))}</strong></td>)}<td>{formatNumber(monthlyRows.reduce((n,r)=>n+r.tokens,0))}</td><td>{formatMoney(monthlyRows.reduce((n,r)=>n+r.cost,0))}</td></tr></tfoot></table></div>
         {/* Daily Trend Chart */}
         <div>

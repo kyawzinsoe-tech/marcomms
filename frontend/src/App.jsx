@@ -1,4 +1,4 @@
-import {normalizeReportScope} from './utils/tokenLedger';
+import {normalizeReportScope,tokenLedger} from './utils/tokenLedger';
 import {REPORT_SCOPES,reportScopeLabel,reportScopeData} from './utils/reportScope';
 import {GiftSetsSection} from './components/gift-sets/GiftSetsSection';
 import {AgencyPage} from './components/AgencyPage';
@@ -415,6 +415,11 @@ function DashboardApp() {
 
   const handleSaveToken = async (formData) => {
     if (!canDataEntry) throw new Error('This account has view-only access.');
+    const account=String(formData.account||'').trim().toLowerCase();
+    const ledger=tokenLedger(subscriptions,state.tokenEntries).find(row=>row.account===account);
+    const previous=editingToken&&!editingToken.archived&&String(editingToken.account||'').trim().toLowerCase()===account?Number(editingToken.tokens)||0:0;
+    const entered=Number(formData.tokens)||0,available=Math.max(0,(ledger?.purchased||0)-(ledger?.used||0)+previous);
+    if(entered>available&&!(previous>0&&entered<=previous))throw new Error(`ဝယ်ထားသော Token ထက် ကျော်လွန်နေပါသည်။ Purchased: ${(ledger?.purchased||0).toLocaleString()} · Used: ${(ledger?.used||0).toLocaleString()} · Available: ${available.toLocaleString()} · Entered: ${entered.toLocaleString()}. မသိမ်းထားပါ။`);
     if (editingToken) {
       await updateTokenEntry(editingToken.id, formData);
       showToast('Updated token usage entry.', 'success');

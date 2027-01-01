@@ -47,6 +47,7 @@ const subscriptionSchema = new mongoose.Schema(
       type: Number,
       default: 7
     },
+    tokenUsageRevision: { type: Number, default: 0 },
     initialTokens: {
       type: String,
       default: ''

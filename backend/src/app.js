@@ -67,6 +67,8 @@ app.get(['/health', '/api/health'], (req, res) => {
 
 // Every mutation validates browser origin; authenticated mutations also require session-bound CSRF.
 app.use('/api', require('./middleware/authSecurity').originGuard);
+// Service-authenticated daily renewal job; browser APIs retain session-bound protection.
+app.post('/api/internal/renewal-reminders',require('./services/automaticReminders').authenticate,require('./services/automaticReminders').handleRun);
 // API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/agency',require('./agency/routes'));

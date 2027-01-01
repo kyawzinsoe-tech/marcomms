@@ -52,6 +52,12 @@ const routes: Record<string, Record<string, (request: Request, ctx: ExecutionCon
 
 export default {
   async scheduled(_event: ScheduledController, _bindings: Cloudflare.Env, ctx: ExecutionContext) {
+    ctx.waitUntil((async()=>{
+      const endpoint=new URL('/api/internal/renewal-reminders',env.APP_ORIGIN);
+      const response=await fetch(endpoint,{method:'POST',redirect:'error',headers:{Origin:new URL(env.APP_ORIGIN).origin,Authorization:`Bearer ${env.PORTAL_BRIDGE_SECRET}`}});
+      if(!response.ok)throw new Error('Daily renewal check failed: '+response.status);
+      const summary=await response.json();console.log('Daily renewal check',summary);
+    })().catch(()=>console.error('Daily renewal check unavailable; review Portal reminder status.')));
     const now=Date.now();
     const days=Math.max(30,Math.min(3650,Number(env.ADMIN_AUDIT_RETENTION_DAYS)||365));
     ctx.waitUntil(getDb().batch([
@@ -72,10 +78,11 @@ export default {
     // The alternate hostname exposes only authenticated server-to-server routes.
     // Browser login, assets and session APIs stay on the canonical origin.
     if(url.origin!==origin){
-      const bridgePath=['/api/admin/internal/portal-session','/api/admin/internal/portal-invitation','/api/admin/internal/portal-sign-in-email','/api/admin/internal/agency-invitation-email','/api/admin/internal/subscription-reminder-email'].includes(url.pathname);
+      const bridgePath=['/api/admin/internal/portal-session','/api/admin/internal/portal-invitation','/api/admin/internal/portal-sign-in-email','/api/admin/internal/agency-invitation-email','/api/admin/internal/subscription-reminder-email','/api/admin/internal/scheduled-subscription-reminder-email'].includes(url.pathname);
       if(url.hostname!==env.PORTAL_BRIDGE_HOST||request.method!=='POST'||!bridgePath)
         return new Response('Not found.',{status:404});
     }
+    if(url.pathname==='/api/admin/internal/scheduled-subscription-reminder-email'&&request.method==='POST')return subscriptionReminderEmail(request,true);
     if(url.pathname==='/api/admin/internal/subscription-reminder-email'&&request.method==='POST')return subscriptionReminderEmail(request);
     if(url.pathname==='/api/admin/internal/agency-invitation-email'&&request.method==='POST')return agencyInvitationEmail(request);
     if(url.pathname==='/api/admin/internal/portal-sign-in-email'&&request.method==='POST')return portalSignInEmail(request);

@@ -38,7 +38,7 @@ function publicSubscription(s) {
   return {
     id: String(s._id), product: s.product, tool: s.tool, plan: s.plan, status: s.status,
     start: s.start, expiry: s.expiry, cost: s.cost, email: s.email,
-    reminderEmail: s.reminderEmail, reminderEmails: s.reminderEmails, lastReminder: s.lastReminder, alertDays: s.alertDays, initialTokens: s.initialTokens,
+    reminderEmail: s.reminderEmail, reminderEmails: s.reminderEmails, lastReminder: s.lastReminder, autoReminderEnabled: s.autoReminderEnabled, lastAutoReminder: s.lastAutoReminder, alertDays: s.alertDays, initialTokens: s.initialTokens,
     purchaseNote: s.purchaseNote, archived: s.archived,
     invoiceDriveUrl: s.invoiceDriveUrl, invoicePeriod: s.invoicePeriod, invoiceMonth: s.invoiceMonth,
     hasPassword: Boolean(s.credentialCiphertext),
@@ -65,6 +65,7 @@ function editableFields(body) {
     start: safeText(body.start, 20), expiry: safeText(body.expiry, 20), cost: safeText(body.cost, 30),
     email: safeText(body.email, 254).toLowerCase(), reminderEmail: safeText(body.reminderEmail, 254).toLowerCase(),
     ...reminderFields,
+    ...(typeof body.autoReminderEnabled === 'boolean' ? {autoReminderEnabled:body.autoReminderEnabled} : {}),
     alertDays: Math.max(0, Math.min(365, Number(body.alertDays ?? 7))),
     initialTokens: safeText(body.initialTokens, 30), purchaseNote: safeText(body.purchaseNote, 500),
     invoiceDriveUrl: /^https:\/\/(drive|docs)\.google\.com\//i.test(String(body.invoiceDriveUrl || '').trim()) ? String(body.invoiceDriveUrl).trim().slice(0, 1000) : '',

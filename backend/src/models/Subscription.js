@@ -39,6 +39,9 @@ const subscriptionSchema = new mongoose.Schema(
       default: ''
     },
     reminderEmails: { type: [String], default: undefined, validate: value => !value || value.length <= 2 },
+    autoReminderEnabled: { type: Boolean, default: true },
+    autoReminderDay: { type: String, default: '' },
+    lastAutoReminder: { day: String, status: String, attemptedAt: Date, acceptedAt: Date, recipients: [String], messageId: String, error: String },
     lastReminder: { acceptedAt: Date, recipients: [String], messageId: String, error: String, attemptedAt: Date },
     reminderEmail: {
       type: String,

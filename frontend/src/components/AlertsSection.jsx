@@ -2,9 +2,10 @@ import {reminderRecipients} from '../utils/reminderRecipients';
 import React, { useState, useMemo } from 'react';
 import { AlertTriangle, Mail, Edit, CheckCircle2, Loader2, Calendar, User, Clock, AlertCircle, Filter } from 'lucide-react';
 import { formatDate } from '../utils/formatters';
-import { sendEmailReminder } from '../services/emailService';
+import { sendEmailReminder,runDueReminders } from '../services/emailService';
 
 export function AlertsSection({ alerts = [], isAdmin = true, onEditSubscription, onRenewSubscription, onNotify }) {
+  const [runningDue,setRunningDue] = useState(false);
   const [renewing,setRenewing]=useState(null);
   const [expiry,setExpiry]=useState('');
   const [saving,setSaving]=useState(false);
@@ -81,6 +82,7 @@ export function AlertsSection({ alerts = [], isAdmin = true, onEditSubscription,
           </p>
         </div>
         <div className="alert-header-summary">
+          {isAdmin&&<button className="btn btn-outline btn-sm" disabled={runningDue} onClick={async()=>{setRunningDue(true);try{const summary=await runDueReminders();onNotify(`Daily check: ${summary.accepted} accepted, ${summary.failed} failed, ${summary.skipped} skipped. Already attempted today will not send again.`,'info')}catch(error){onNotify(error.message,'error')}finally{setRunningDue(false)}}}>{runningDue?'Checking…':'Check due reminders now'}</button>}
           {overdueCount > 0 && (
             <span className="alert-summary-pill danger" title={`${overdueCount} expired subscription(s)`}>
               <AlertCircle size={13} /> {overdueCount} Overdue

@@ -23,13 +23,14 @@ export function SubscriptionModal({ isOpen, onClose, onSave, subscription }) {
   const [recipientEmails,setRecipientEmails] = useState(['','']);
   const [emailStatus,setEmailStatus] = useState('');
   const [emailSending,setEmailSending] = useState(false);
+  const [autoReminderEnabled,setAutoReminderEnabled] = useState(true);
   const [validationErrors, setValidationErrors] = useState({});
   const [isSaving, setIsSaving] = useState(false);
   const [accountPassword, setAccountPassword] = useState('');
 
   useEffect(() => {
     const recipients=subscription?reminderRecipients(subscription):[];
-    setRecipientEmails([recipients[0]||'',recipients[1]||'']);setEmailStatus('');
+    setRecipientEmails([recipients[0]||'',recipients[1]||'']);setEmailStatus('');setAutoReminderEnabled(subscription?.autoReminderEnabled!==false);
     if (subscription) {
       setFormData({
         product: subscription.product || '',
@@ -122,7 +123,7 @@ export function SubscriptionModal({ isOpen, onClose, onSave, subscription }) {
 
     setIsSaving(true);
     try {
-      await onSave({ ...formData, reminderEmails:recipientEmails.map(value=>value.trim()).filter(Boolean), accountPassword: accountPassword || undefined });
+      await onSave({ ...formData, autoReminderEnabled, reminderEmails:recipientEmails.map(value=>value.trim()).filter(Boolean), accountPassword: accountPassword || undefined });
       onClose();
     } catch {
       // Error handled by parent handler
@@ -331,7 +332,9 @@ export function SubscriptionModal({ isOpen, onClose, onSave, subscription }) {
               <div className="form-group col-span-2">
                 <label>Renewal reminder emails · Up to 2</label>
                 {recipientEmails.map((email,index)=><div key={index} style={{display:'flex',gap:8,marginBottom:8}}><input type="email" aria-label={`Reminder email ${index+1}`} placeholder={`Recipient ${index+1}`} value={email} disabled={isSaving} onChange={event=>setRecipientEmails(current=>current.map((value,i)=>i===index?event.target.value:value))}/><button type="button" className="btn btn-outline" disabled={isSaving||!email} onClick={()=>setRecipientEmails(current=>current.map((value,i)=>i===index?'':value))}>Remove</button></div>)}
-                <small>Save changes to add, replace or remove recipients. Clearing both stops reminder emails; the account email stays unchanged. Sending currently requires Send reminder.</small>
+                <small>Save changes to add, replace or remove recipients. Clearing both stops reminder emails; the account email stays unchanged. Automatic checks run daily at 10:30 PM Myanmar time, including overdue Active subscriptions until renewed or disabled.</small>
+                <label><input type="checkbox" checked={autoReminderEnabled} onChange={event=>setAutoReminderEnabled(event.target.checked)} disabled={isSaving}/> Automatic daily renewal email</label>
+                {subscription?.lastAutoReminder&&<p>Daily reminder: {subscription.lastAutoReminder.day} · {subscription.lastAutoReminder.status} {subscription.lastAutoReminder.error||''}</p>}
                 {subscription?.lastReminder?.acceptedAt&&<p>Last provider acceptance: {new Date(subscription.lastReminder.acceptedAt).toLocaleString()} · {(subscription.lastReminder.recipients||[]).join(', ')}. Inbox delivery not confirmed.</p>}
                 {subscription?.lastReminder?.error&&<p role="alert">Last attempt failed: {subscription.lastReminder.error}</p>}
                 {subscription&&<button type="button" className="btn btn-outline" disabled={emailSending||isSaving} onClick={async()=>{setEmailSending(true);setEmailStatus('');try{const result=await sendEmailReminder(subscription,0);setEmailStatus(result.message)}catch(error){setEmailStatus(error.message)}finally{setEmailSending(false)}}}>{emailSending?'Sending…':'Send reminder to saved emails'}</button>}

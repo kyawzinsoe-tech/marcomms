@@ -79,7 +79,7 @@ export function normalizeData(data) {
     expiry: x.expiry || x.expireDate || '',
     cost: x.cost !== undefined && x.cost !== null ? String(x.cost) : '',
     email: x.email || '',
-    reminderEmail: x.reminderEmail || '', reminderEmails: x.reminderEmails, lastReminder: x.lastReminder,
+    reminderEmail: x.reminderEmail || '', reminderEmails: x.reminderEmails, lastReminder: x.lastReminder, autoReminderEnabled:x.autoReminderEnabled !== false, lastAutoReminder:x.lastAutoReminder,
     alertDays: Number(x.alertDays ?? 7),
     initialTokens: x.initialTokens !== undefined && x.initialTokens !== null ? String(x.initialTokens) : '',
     purchaseNote: x.purchaseNote || '',
@@ -120,7 +120,7 @@ export function handleApiResponse(response) {
 export async function fetchDashboardData() {
   const token = hasSession();
   const profile = getCurrentUser();
-  const mask = value => ({...value,subscriptions:canOpenMenu(profile,'subscriptions') ? value.subscriptions : canOpenMenu(profile,'alerts') ? (value.subscriptions || []).map(({id,product,tool,status,expiry,alertDays,email,reminderEmail,reminderEmails,lastReminder,archived})=>({id,product,tool,status,expiry,alertDays,email,reminderEmail,reminderEmails,lastReminder,archived})) : canOpenMenu(profile,'tokens') ? (value.subscriptions || []).map(({id,product,tool,initialTokens,archived})=>({id,product,tool,initialTokens,archived})) : [],tokenEntries:canOpenMenu(profile,'tokens') ? value.tokenEntries : []});
+  const mask = value => ({...value,subscriptions:canOpenMenu(profile,'subscriptions') ? value.subscriptions : canOpenMenu(profile,'alerts') ? (value.subscriptions || []).map(({id,product,tool,status,expiry,alertDays,email,reminderEmail,reminderEmails,lastReminder,autoReminderEnabled,lastAutoReminder,archived})=>({id,product,tool,status,expiry,alertDays,email,reminderEmail,reminderEmails,lastReminder,autoReminderEnabled,lastAutoReminder,archived})) : canOpenMenu(profile,'tokens') ? (value.subscriptions || []).map(({id,product,tool,initialTokens,archived})=>({id,product,tool,initialTokens,archived})) : [],tokenEntries:canOpenMenu(profile,'tokens') ? value.tokenEntries : []});
 
   // 1. Try Backend API
   if (token) {

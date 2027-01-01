@@ -3,6 +3,11 @@ import { secureFetch } from './secureFetch';
 import { hasSession } from './authService';
 import { handleApiResponse } from './api';
 
+export async function runDueReminders(){
+ const response=await secureFetch('/api/reminders/run-due',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(handleApiResponse);
+ const data=await response.json();if(!response.ok)throw new Error(data.error||'Unable to check due reminders.');return data;
+}
+
 /**
  * Dispatches an automated subscription renewal reminder email via the backend API & AWS SES.
  *

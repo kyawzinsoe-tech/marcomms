@@ -1,3 +1,4 @@
+import {REPORT_SCOPES,reportScopeLabel,reportScopeData} from './utils/reportScope';
 import {GiftSetsSection} from './components/gift-sets/GiftSetsSection';
 import {AgencyPage} from './components/AgencyPage';
 import {cleanPortalQuery} from './utils/portalQuery';
@@ -824,7 +825,7 @@ function DashboardApp() {
         </>
       )}
 
-      {reportPicker && <div className="modal-overlay"><div className="modal-card" role="dialog" aria-modal="true" aria-label="Choose PDF sections"><h3>PDF ထုတ်မည့်အပိုင်း ရွေးပါ</h3><p>{reportPicker === 'month' ? reportMonth : selectedYear} · Data ရှိသောအပိုင်းများသာ ထုတ်ပါမည်။</p><div className="report-picker">{[['subscriptions','Subscriptions'],['tokens','AI Token Usage']].filter(([id]) => canOpenMenu(user,id)).map(([id,label]) => <label key={id}><input type="checkbox" checked={reportSections.includes(id)} onChange={e => setReportSections(current => e.target.checked ? [...current,id] : current.filter(item => item !== id))} />{label}</label>)}</div><div className="modal-footer"><button className="btn btn-outline" onClick={() => setReportPicker(null)}>Cancel</button><button className="btn btn-primary" disabled={!reportSections.length} onClick={printSelectedReport}>Print / Save PDF</button></div></div></div>}
+      {reportPicker && <div className="modal-overlay"><div className="modal-card report-export-dialog" role="dialog" aria-modal="true" aria-label="Choose PDF sections"><h3>Export PDF report</h3><p>{reportPicker === 'month' ? reportMonth : selectedYear} · Data ရှိသောအပိုင်းများသာ ထုတ်ပါမည်။</p><label className="report-scope-field">အဖွဲ့ ရွေးပါ<select value={printScope} onChange={event=>setPrintScope(event.target.value)}>{REPORT_SCOPES.map(scope=><option key={scope} value={scope}>{reportScopeLabel(scope)}</option>)}</select></label><p className="report-export-hint">Joint projects ကို သက်ဆိုင်ရာအဖွဲ့တွင်ပါမည်။ All teams တွင် တစ်ကြိမ်သာတွက်ပါမည်။</p><div className="report-picker">{[['subscriptions','Subscriptions'],['tokens','AI Token Usage']].filter(([id]) => canOpenMenu(user,id)).map(([id,label]) => <label key={id}><input type="checkbox" checked={reportSections.includes(id)} onChange={e => setReportSections(current => e.target.checked ? [...current,id] : current.filter(item => item !== id))} />{label}</label>)}</div><div className="modal-footer"><button className="btn btn-outline" onClick={() => setReportPicker(null)}>Cancel</button><button className="btn btn-primary" disabled={!reportSections.length} onClick={printSelectedReport}>Print / Save PDF</button></div></div></div>}
       {printType && (
         <Suspense fallback={null}>
           <PrintReport
@@ -832,8 +833,8 @@ function DashboardApp() {
             type={printType}
             reportMonth={reportMonth}
             selectedYear={selectedYear}
-            subscriptions={printScope==='All'?subscriptions:scopedTokenData(subscriptions,[],printScope).subscriptions}
-            tokenEntries={scopedTokenData(subscriptions,printType === 'month' ? selectedMonthEntries : selectedYearEntries,printScope).entries}
+            subscriptions={reportScopeData(subscriptions,[],printScope).subscriptions}
+            tokenEntries={reportScopeData([],printType === 'month' ? selectedMonthEntries : selectedYearEntries,printScope).entries}
             scopeLabel={printScope}
             alerts={alerts}
             suppliers={printData.suppliers}

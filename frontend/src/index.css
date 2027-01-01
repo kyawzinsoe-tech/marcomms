@@ -2418,3 +2418,14 @@ button:not(:disabled):active,.btn:not(:disabled):active{transform:translateY(1px
 .user-access-settings>summary>span{display:block;margin-top:4px;margin-left:16px;font-size:12px;font-weight:400;color:var(--text-muted);}
 .user-access-settings[open]>summary{border-bottom:1px solid var(--border-default);}
 .user-access-settings>.modal-form-section{padding:16px;}
+
+/* Team reports and PDF export */
+.report-team-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 16px;padding:6px;background:var(--bg-secondary,#f1f5f9);border:1px solid var(--border-color,#dce4ee);border-radius:14px}
+.report-team-tabs .btn{border-radius:10px;min-height:44px;flex:1 0 auto}
+.report-scope-summary{display:flex;justify-content:space-between;gap:24px;align-items:center;padding:24px;border:1px solid var(--border-color,#dce4ee);border-radius:16px;margin-bottom:28px;background:var(--card-bg,#fff)}
+.report-eyebrow{font-size:11px;letter-spacing:.12em;color:var(--text-secondary,#64748b);font-weight:700}
+.report-scope-summary h3{font-size:24px;margin:6px 0}.report-scope-summary p{max-width:520px;color:var(--text-secondary,#64748b);font-size:14px}
+.report-scope-summary dl{display:flex;gap:28px;margin:0}.report-scope-summary dt{font-size:12px;color:var(--text-secondary,#64748b)}.report-scope-summary dd{font-size:24px;font-weight:700;margin:8px 0 0;color:var(--text-primary,#12243b)}
+.report-export-dialog{max-width:620px}.report-scope-field{display:grid;gap:10px;margin:20px 0 12px;font-weight:600}.report-scope-field select{width:100%;min-height:48px;border:1px solid var(--border-color,#dce4ee);border-radius:10px;padding:10px;background:var(--card-bg,#fff);color:inherit}
+.report-export-hint{font-size:13px;color:var(--text-secondary,#64748b);line-height:1.7}.report-export-dialog .report-picker{margin:20px 0}.report-export-dialog .report-picker label{padding:16px;border:1px solid var(--border-color,#dce4ee);border-radius:10px;font-weight:600;cursor:pointer}.report-export-dialog .report-picker label:has(input:checked){border-color:#1d4ed8;background:var(--bg-secondary,#eff6ff)}
+@media(max-width:760px){.report-scope-summary{align-items:stretch;flex-direction:column}.report-scope-summary dl{flex-wrap:wrap;gap:20px}.report-scope-summary dd{font-size:20px}}

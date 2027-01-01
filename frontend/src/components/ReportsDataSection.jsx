@@ -1,3 +1,4 @@
+import {REPORT_SCOPES,reportScopeLabel,reportScopeData} from '../utils/reportScope';
 import { secureFetch } from '../services/secureFetch';
 import {canViewCreativeWorkspace,CreativeWorkspace} from './CreativeWorkspace';
 import React, { useState, useEffect, useRef } from 'react';
@@ -113,6 +114,7 @@ export function ReportsDataSection({
   onNotify
 }) {
   const setReportView=view=>onViewChange?.(view);
+  const [reportScope,setReportScope]=useState('All');
   const fileInputRef = useRef(null);
   const excelInputRef = useRef(null);
 
@@ -221,8 +223,9 @@ export function ReportsDataSection({
 
   const timeline = projectTimeline(activeProjectSheet?.rows || [], {start:range.start,end:range.end,mode:timelineMode,personNames:activeProjectSheet?.key === 'production' ? ['Video Editor','VideoEditor'] : activeProjectSheet?.key === 'copy-script' ? ['Copy Writer','Copywriter'] : ['Designer']});
 
-  const activeSubs = subscriptions.filter((s) => !s.archived);
-  const activeTokens = tokenEntries.filter((t) => !t.archived);
+  const scopedReport=reportScopeData(subscriptions,tokenEntries,reportScope);
+  const activeSubs = scopedReport.subscriptions;
+  const activeTokens = scopedReport.entries;
   const activeOrders = productionOrders.filter((o) => !o.archived);
   const activeSuppliers = suppliers.filter((s) => !s.archived);
   const activeAssets = assets.filter((a) => !a.archived);
@@ -273,8 +276,8 @@ export function ReportsDataSection({
         version: '3.5',
         exportedAt: new Date().toISOString(),
         reportMonth,
-        subscriptions: activeSubs,
-        tokenEntries: activeTokens,
+        subscriptions: subscriptions.filter(row=>!row.archived),
+        tokenEntries: tokenEntries.filter(row=>!row.archived),
         suppliers: activeSuppliers,
         productionOrders: activeOrders,
         assets: activeAssets
@@ -348,15 +351,17 @@ export function ReportsDataSection({
     <section className="card" id="reports" aria-label="Reports & Enterprise Data Hub">
       <nav className="reports-view-tabs" aria-label="Reports or workspace"><button className={'btn '+(reportView==='reports'?'btn-primary':'btn-outline')} onClick={()=>setReportView('reports')}>Reports</button>{canViewCreativeWorkspace(user)&&<button className={'btn '+(reportView==='workspace'?'btn-primary':'btn-outline')} onClick={()=>setReportView('workspace')}>Creative Team Workspace</button>}</nav>
       {reportView==='workspace'?<CreativeWorkspace user={user}/>:<>
+      <nav className="report-team-tabs" aria-label="Report business unit">{REPORT_SCOPES.map(scope=><button key={scope} className={'btn '+(reportScope===scope?'btn-primary':'btn-outline')} aria-pressed={reportScope===scope} onClick={()=>setReportScope(scope)}>{reportScopeLabel(scope)}</button>)}</nav>
+      <div className="report-scope-summary"><div><span className="report-eyebrow">REPORT SCOPE</span><h3>{reportScopeLabel(reportScope)}</h3><p>Subscriptions &amp; Token Usage · ပူးတွဲ Project များကို All teams တွင် တစ်ကြိမ်သာတွက်ပါသည်။</p></div><dl><div><dt>Entries</dt><dd>{formatNumber(activeTokens.length)}</dd></div><div><dt>Tokens used</dt><dd>{formatNumber(totalTokens)}</dd></div><div><dt>Estimated cost</dt><dd>{formatMoney(totalTokenCost)}</dd></div></dl></div>
       {/* Module Header */}
       <div className="card-header">
         <div>
           <h2>
             <FileText size={20} color="var(--primary)" />
-            Unified Enterprise Reporting & Comprehensive System Backup Hub
+            Reports & Data
           </h2>
           <p>
-            Generate high-resolution printable PDF reports across all 6 Marcomms domains, inspect portfolio analytics, and manage S3 backups.
+            အဖွဲ့အလိုက် စာရင်းကြည့်ရန်၊ လစဉ် / နှစ်စဉ် PDF ထုတ်ရန်နှင့် Backup စီမံရန်။
           </p>
         </div>
 
@@ -364,7 +369,7 @@ export function ReportsDataSection({
           <button
             type="button"
             className="btn btn-outline btn-sm"
-            onClick={() => onPrint?.('month')}
+            onClick={() => onPrint?.('month',reportScope)}
             title="Generate monthly executive summary report"
             aria-label="Monthly PDF Report"
           >
@@ -373,7 +378,7 @@ export function ReportsDataSection({
           <button
             type="button"
             className="btn btn-primary btn-sm"
-            onClick={() => onPrint?.('year')}
+            onClick={() => onPrint?.('year',reportScope)}
             title="Generate annual portfolio summary report"
             aria-label="Annual PDF Report"
           >
@@ -467,7 +472,7 @@ export function ReportsDataSection({
               type="button"
               className="btn btn-outline"
               style={{ justifyContent: 'flex-start', fontSize: '12.5px' }}
-              onClick={() => onPrint?.('month')}
+              onClick={() => onPrint?.('month',reportScope)}
             >
               <Calendar size={15} /> Generate Monthly Executive Report ({formatMonthName(reportMonth)})
             </button>
@@ -475,7 +480,7 @@ export function ReportsDataSection({
               type="button"
               className="btn btn-outline"
               style={{ justifyContent: 'flex-start', fontSize: '12.5px' }}
-              onClick={() => onPrint?.('year')}
+              onClick={() => onPrint?.('year',reportScope)}
             >
               <Sparkles size={15} /> Generate Annual Summary Portfolio ({selectedYear})
             </button>

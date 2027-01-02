@@ -5,7 +5,8 @@ import {renderFacebookPost,DEFAULT_FACEBOOK_ENGAGEMENT} from './facebookPost';
 import {DesignImageInput} from './DesignImageInput';
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {FACEBOOK_LAYOUTS,layoutRects,drawMorePhotos,FACEBOOK_SIZE_GUIDE,artworkHitRegions} from './facebookLayouts';
-import {imagePlacement} from './KBZPayMockup';
+
+import {imagePlacement} from '../utils/kbzPayMockup';
 import {loadFacebookFonts} from './facebookEngagement';
 import {preparePhoneExport,frameScreen,captureFacebookPhone} from './phoneFrame';
 import {drawSocialChrome} from './socialChrome';

@@ -1,0 +1,1 @@
+export const canViewCreativeWorkspace=user=>['suhnin.phway@kbzbank.com','kyawzin.soe@kbzbank.com'].includes(String(user?.email||'').toLowerCase())&&['super_admin','admin','head_brand'].includes(user?.role);

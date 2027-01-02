@@ -1,8 +1,9 @@
+
 import { secureFetch } from '../services/secureFetch';
 import React,{useEffect,useState} from 'react';
 import {MENU_DEFINITIONS} from '../utils/menuAccess';
-import {hasSession} from '../services/authService';
-export async function loadPortalMenus(){const response=await secureFetch('/api/portal-menus',{headers:{}});if(!response.ok)throw new Error('Unable to load portal menu settings.');return (await response.json()).hiddenMenus || [];}
+
+
 export function PortalMenuSettings({hiddenMenus=[],onSaved,preview=false}){
  const [draft,setDraft]=useState(hiddenMenus),[saving,setSaving]=useState(false),[message,setMessage]=useState('');
  useEffect(()=>setDraft(hiddenMenus),[hiddenMenus]);

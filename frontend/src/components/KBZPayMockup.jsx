@@ -1,10 +1,11 @@
+import {KBZPAY_SLOTS,imagePlacement} from '../utils/kbzPayMockup';
 import {DesignImageInput} from './DesignImageInput';
 import {preparePhoneExport,frameScreen} from './phoneFrame';
 import React,{useEffect,useRef,useState} from 'react';
 import {Download,ImagePlus,RotateCcw} from 'lucide-react';
-const OFFER_PREVIEW={y:1038,w:270,h:270*240/456};
-export const KBZPAY_SLOTS=[{id:'main',name:'Main banner',width:1010,height:300,x:34,y:742,w:656,h:195},{id:'offer1',name:'Hot Offer 1',width:456,height:240,x:46,...OFFER_PREVIEW},{id:'offer2',name:'Hot Offer 2',width:456,height:240,x:354,...OFFER_PREVIEW}];
-export function imagePlacement(iw,ih,width,height,fit){const scale=fit==='contain'?Math.min(width/iw,height/ih):Math.max(width/iw,height/ih);return{x:(width-iw*scale)/2,y:(height-ih*scale)/2,width:iw*scale,height:ih*scale};}
+
+
+
 function paint(ctx,img,x,y,w,h,fit){ctx.save();ctx.beginPath();ctx.roundRect(x,y,w,h,Math.min(15,h/10));ctx.clip();ctx.fillStyle='#fff';ctx.fillRect(x,y,w,h);const p=imagePlacement(img.width,img.height,w,h,fit);ctx.drawImage(img,x+p.x,y+p.y,p.width,p.height);ctx.restore()}
 export function KBZPayMockup(){const [popupOpen,setPopupOpen]=useState(true),[popupSrc,setPopupSrc]=useState('/images/mockups/kbzpay-home-popup.png');const popupImage=useRef(null),navigation=useRef(null),viewport=useRef(null),canvas=useRef(null),serial=useRef(0);const [slot,setSlot]=useState('main'),[uploads,setUploads]=useState({}),[fit,setFit]=useState('cover'),[format,setFormat]=useState('png'),[ready,setReady]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false);const active=KBZPAY_SLOTS.find(row=>row.id===slot);
  useEffect(()=>{let cancelled=false;setReady(false);const base=new Image();base.src='/images/mockups/kbzpay-screen.jpg';const nav=new Image();nav.src='/images/mockups/kbzpay-bottom-nav.png';Promise.all([base.decode(),nav.decode()]).then(()=>{if(cancelled)return;navigation.current=nav;const c=canvas.current;c.width=1448;c.height=4424;const ctx=c.getContext('2d');ctx.scale(2,2);ctx.drawImage(base,0,0,724,2212);ctx.fillStyle='#edf5fc';ctx.beginPath();ctx.roundRect(32,1034,666,147,[0,0,18,18]);ctx.fill();for(const item of KBZPAY_SLOTS){if(uploads[item.id])paint(ctx,uploads[item.id],item.x,item.y,item.w,item.h,fit);else{ctx.fillStyle='#e5e7eb';ctx.beginPath();ctx.roundRect(item.x,item.y,item.w,item.h,12);ctx.fill();ctx.fillStyle='#4b5563';ctx.font='600 20px sans-serif';ctx.textAlign='center';ctx.fillText('Mockup Here!',item.x+item.w/2,item.y+item.h/2+7);ctx.textAlign='left'}}setReady(true)}).catch(()=>{if(!cancelled)setError('Unable to load the KBZPay template. Please reload.')});return()=>{cancelled=true}},[uploads,fit]);

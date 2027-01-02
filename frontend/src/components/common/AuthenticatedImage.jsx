@@ -1,6 +1,6 @@
 import { secureFetch } from '../../services/secureFetch';
 import React, { useEffect, useState } from 'react';
-import { hasSession } from '../../services/authService';
+
 
 export function AuthenticatedImage({ src, alt, className, fallback = null }) {
   const [objectUrl, setObjectUrl] = useState('');

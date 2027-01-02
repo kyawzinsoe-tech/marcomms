@@ -2,7 +2,7 @@ import {BrandTintScale} from './BrandTintScale';
 import {colourText as swatchText} from '../utils/brandTints';
 import React,{useEffect,useState} from 'react';
 import {Check,Copy,Palette} from 'lucide-react';
-import {fetchBrandColours,PALETTE_GROUPS,hexRgb} from '../services/brandColourService';
+import {fetchBrandColours,PALETTE_GROUPS} from '../services/brandColourService';
 export function BrandColourPalette({brand,query='',refreshKey=0}){
  const [colours,setColours]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[copied,setCopied]=useState('');
  useEffect(()=>{let active=true;setLoading(true);setColours([]);setCopied('');setError('');fetchBrandColours(brand).then(rows=>{if(active)setColours(rows);}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[brand,refreshKey]);

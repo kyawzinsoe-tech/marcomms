@@ -1,5 +1,5 @@
 import { secureFetch } from './secureFetch';
-import { hasSession } from './authService';
+
 import { handleApiResponse } from './api';
 
 const headers = () => ({  'Content-Type': 'application/json' });

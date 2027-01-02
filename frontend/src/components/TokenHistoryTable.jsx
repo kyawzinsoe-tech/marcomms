@@ -15,7 +15,7 @@ import { exportTokenEntriesToCsv } from '../utils/exportCsv';
 
 export function TokenHistoryTable({
   entries = [],
-  reportMonth,
+
   isAdmin = true,
   canManage = isAdmin,
   onEditToken,

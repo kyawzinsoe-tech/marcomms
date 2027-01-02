@@ -37,7 +37,7 @@ test('new staff accounts use an email invitation without a creator-chosen passwo
 });
 
 test('missing Admin MFA is summarized beside Create Account and focuses its field',async()=>{
- const onSave=vi.fn();const {container}=render(<UserModal isOpen currentUserRole="super_admin" onSave={onSave}/>);
+ const onSave=vi.fn();render(<UserModal isOpen currentUserRole="super_admin" onSave={onSave}/>);
  await screen.findByText('Email invitation');
  fireEvent.change(screen.getByLabelText(/Full Name/),{target:{value:'Fixture'}});
  fireEvent.change(screen.getByLabelText(/Work Email/),{target:{value:'fixture@kbzbank.com'}});

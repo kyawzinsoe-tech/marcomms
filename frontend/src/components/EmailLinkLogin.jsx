@@ -1,7 +1,7 @@
 import React,{useState} from 'react';
 import QRCode from 'qrcode';
 import {authRequest,adminAuthRequest} from '../services/secureFetch';
-import {acceptSession,connectPortalSession} from '../services/authService';
+import {acceptSession} from '../services/authService';
 export function EmailLinkLogin({initialToken='',provider='cloudflare'}){
  const [email,setEmail]=useState(''),[kind,setKind]=useState('admin'),[stage,setStage]=useState(initialToken?'confirm':'request'),[setup,setSetup]=useState(null),[code,setCode]=useState(''),[codes,setCodes]=useState([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
  const execute=async fn=>{setBusy(true);setError('');try{await fn();}catch(e){setError(e.message||'Unable to continue. Request a new sign-in email.');}finally{setBusy(false);}};

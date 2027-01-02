@@ -20,7 +20,6 @@ export function ProductionOrderModal({
   assets = [],
   initialDesign=null,
   teamMembers=EMPTY_TEAM_MEMBERS,
-  user
 }) {
   const [formData, setFormData] = useState({
     orderNumber: '',

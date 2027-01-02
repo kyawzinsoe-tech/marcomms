@@ -3,7 +3,7 @@ import {TEAM_COLUMNS,tokenTeamSummary} from '../utils/tokenTeamSummary';
 import {UsageGuide} from './UsageGuide';
 import { scopedTokenData } from '../utils/tokenScope';
 import { exportTokenEntriesToCsv } from '../utils/exportCsv';
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { ChartNoAxesCombined, Plus, FileChartColumn, CalendarRange, Database, Download, Building2 } from 'lucide-react';
 import { TrendChart } from './TrendChart';
 import { formatNumber, formatMoney, formatMonthName } from '../utils/formatters';
@@ -14,7 +14,6 @@ export function TokenSection({
   allEntries: originalAllEntries = [],
   reportMonth,
   selectedYear,
-  tokenAllocationTotal: originalAllocation = 0,
   tokensUsedTotal: originalUsed = 0,
   tokenCostTotal: originalCost = 0,
   isAdmin = true,
@@ -29,7 +28,6 @@ export function TokenSection({
   const scoped=scopedTokenData(subscriptions,originalAllEntries,scope);
   const allEntries=scoped.entries;
   const entries=scope==='All'?originalEntries:allEntries.filter(row=>row.date?.slice(0,7)===reportMonth);
-  const tokenAllocationTotal=scope==='All'?originalAllocation:0;
   const tokensUsedTotal=scope==='All'?originalUsed:entries.reduce((sum,row)=>sum+Number(row.tokens||0),0);
   const tokenCostTotal=scope==='All'?originalCost:entries.reduce((sum,row)=>sum+Number(row.cost||0),0);
   const [rangeYear, setRangeYear] = useState(selectedYear);
@@ -41,18 +39,6 @@ export function TokenSection({
     const records = allEntries.filter(e => !e.archived && e.date?.slice(0,7) === month);
     return {month, teams:tokenTeamSummary(records), count:records.length, tokens:records.reduce((n,e)=>n+Number(e.tokens||0),0), cost:records.reduce((n,e)=>n+Number(e.cost||0),0)};
   });
-  // Safe Calculations
-  const remainingTokens = useMemo(() => {
-    if (tokenAllocationTotal <= 0) return 0;
-    return Math.max(0, tokenAllocationTotal - tokensUsedTotal);
-  }, [tokenAllocationTotal, tokensUsedTotal]);
-
-  const burnRatePercent = useMemo(() => {
-    if (tokenAllocationTotal <= 0) return null;
-    const pct = (tokensUsedTotal / tokenAllocationTotal) * 100;
-    return Math.min(100, Math.max(0, pct));
-  }, [tokenAllocationTotal, tokensUsedTotal]);
-
   return (
     <section className="grid-two-columns" id="tokens" aria-label="Magnific AI Token Usage and Analytics">
       <article className="card" style={{ marginBottom: 0 }}>

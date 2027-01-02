@@ -1,5 +1,5 @@
 import { secureFetch } from './secureFetch';
-import { hasSession } from './authService';
+
 const headers = () => ({ });
 const parse = async (res) => { const data = await res.json(); if (!res.ok) throw new Error(data.error || 'Monthly report request failed.'); return data; };
 export const fetchMonthlyProjectReports = async () => parse(await secureFetch('/api/monthly-project-reports', { headers: headers() }));

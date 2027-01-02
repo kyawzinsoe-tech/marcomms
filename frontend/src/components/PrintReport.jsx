@@ -12,7 +12,7 @@ export function PrintReport({
   selectedYear,
   subscriptions = [],
   tokenEntries = [],
-  alerts = []
+
 }) {
   const isMonthly = type === 'month';
   const reportPeriodText = isMonthly
@@ -22,8 +22,6 @@ export function PrintReport({
   const activeSubs = (sections.includes('subscriptions') ? subscriptions : []).filter((s) => !s.archived);
   const activeTokens = (sections.includes('tokens') ? tokenEntries : []).filter((t) => !t.archived);
   const ledger=tokenLedger(ledgerSubscriptions,ledgerEntries,scopeLabel);
-  const totalTokens = activeTokens.reduce((sum, e) => sum + Number(e.tokens || 0), 0);
-  const totalTokenCost = activeTokens.reduce((sum, e) => sum + Number(e.cost || 0), 0);
 
   return (
     <div className="print-only-container">

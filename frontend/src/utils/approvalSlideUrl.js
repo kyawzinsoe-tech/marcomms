@@ -1,0 +1,3 @@
+export function approvalSlideUrl(value){
+ try{const u=new URL(value);const id=u.pathname.match(/^\/presentation\/d\/([\w-]+)(?:\/|$)/)?.[1];if(u.protocol!=='https:'||u.hostname!=='docs.google.com'||u.username||u.password||!id)return null;const params=new URLSearchParams(u.hash.slice(1));const slide=u.searchParams.get('slide')||params.get('slide');if(slide&&!/^id\.[\w-]+$/.test(slide))return null;const embed=new URL(`https://docs.google.com/presentation/d/${id}/embed`);embed.searchParams.set('start','false');embed.searchParams.set('loop','false');if(slide)embed.searchParams.set('slide',slide);return {url:u.href,embed:embed.href};}catch{return null;}
+}

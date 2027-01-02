@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useCallback, useRef, useMemo, useState } from 'react';
 import { Eye, Pencil, Plus, Search, Trash2, X, Download, Printer } from 'lucide-react';
 import { PERMISSIONS, hasPermission } from '../../config/rbac';
 import { createProperty, deleteProperty, fetchProperties, updateProperty } from '../../services/propertyService';
@@ -51,8 +51,10 @@ export function PropertiesListSection({ user, onNotify, previewItems }) {
   const canUpdate = hasPermission(user, PERMISSIONS.PROPERTY_UPDATE);
   const canDelete = hasPermission(user, PERMISSIONS.PROPERTY_DELETE);
 
-  const load = async () => { try { setItems(previewItems || await fetchProperties()); } catch (e) { onNotify?.(e.message, 'error'); } };
-  useEffect(() => { load(); }, []);
+  const notifyRef=useRef(onNotify);
+  useEffect(()=>{notifyRef.current=onNotify},[onNotify]);
+  const load = useCallback(async () => { try { setItems(previewItems || await fetchProperties()); } catch (e) { notifyRef.current?.(e.message, 'error'); } },[previewItems]);
+  useEffect(() => { load(); }, [load]);
   const filtered = useMemo(() => items.filter((item) => (unit === 'All' || item.businessUnit === unit) && (group === 'All Equipment' || groupOf(item) === group) && [item.propertyNo, item.productName, item.itemType, item.owner].join(' ').toLowerCase().includes(query.toLowerCase())).sort((a,b) => String(a.propertyNo).localeCompare(String(b.propertyNo), undefined, {numeric:true})), [items, unit, group, query]);
   const detailKeys = form.category === 'Computer' ? ['team','deviceNo','keyboard','mouse','charger','specification'] : form.category === 'Data Drive' ? ['team','drive','specification','mediaType'] : ['team','brand','deviceNo','charger','specification'];
   const totalQty = filtered.reduce((sum, item) => sum + Number(item.quantity || 0), 0);

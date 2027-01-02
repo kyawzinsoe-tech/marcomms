@@ -1,11 +1,12 @@
+import {canViewCreativeWorkspace} from '../utils/creativeWorkspaceAccess';
 import { secureFetch } from '../services/secureFetch';
 import React,{useEffect,useState} from 'react';
-import {hasSession} from '../services/authService';
+
 import './CreativeWorkspace.css';
 import ApprovalSlides from './ApprovalSlides';
 async function request(path='',options={}){const res=await secureFetch('/api/creative-workspace'+path,{...options,headers:{'Content-Type':'application/json'}});const data=await res.json();if(!res.ok)throw Error(data.error||'Unable to save Creative Workspace.');return data;}
 const source={load:()=>request(),save:(nodes,version)=>request('',{method:'PUT',body:JSON.stringify({nodes,version})}),saveSheet:data=>request('/sheets',{method:'POST',body:JSON.stringify(data)}),removeSheet:month=>request('/sheets/'+month,{method:'DELETE'}),saveSlides:data=>request('/slides',{method:'POST',body:JSON.stringify(data)}),removeSlides:month=>request('/slides/'+month,{method:'DELETE'})};
-export const canViewCreativeWorkspace=user=>['suhnin.phway@kbzbank.com','kyawzin.soe@kbzbank.com'].includes(String(user?.email||'').toLowerCase())&&['super_admin','admin','head_brand'].includes(user?.role);
+
 export function CreativeWorkspace({user,dataSource=source,approvalUrl='',initialTab='sheet'}){const[tab,setTab]=useState(initialTab),[data,setData]=useState({nodes:[],sheets:[],version:0}),[error,setError]=useState(''),[busy,setBusy]=useState(false),[dirty,setDirty]=useState(false),[edit,setEdit]=useState(null),[editingChart,setEditingChart]=useState(false),[sheet,setSheet]=useState({month:new Date().toISOString().slice(0,7),title:'Creative Projects',url:''}),[selected,setSelected]=useState(''),[refresh,setRefresh]=useState(0);
  const allowed=canViewCreativeWorkspace(user);useEffect(()=>{if(allowed)dataSource.load().then(setData).catch(e=>setError(e.message))},[dataSource,allowed]);if(!allowed)return null;
  const run=async fn=>{setBusy(true);setError('');try{const result=await fn();setData(result);setDirty(false);return true}catch(e){setError(e.message);return false}finally{setBusy(false)}};

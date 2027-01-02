@@ -1,5 +1,5 @@
 import {acceptProductionDesign} from '../../services/importantWorkService';
-import {fetchProductionTeam,saveProductionTeam,fetchDesignQueue} from '../../services/productionTeamService';
+import {fetchProductionTeam,fetchDesignQueue} from '../../services/productionTeamService';
 import { ProductionProgressBar } from './ProductionProcessLine';
 import { ProductionOrderDashboard } from './ProductionOrderDashboard';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -41,12 +41,10 @@ import { ProductionOrderModal } from './ProductionOrderModal';
 import { ProductionWorkflow } from './ProductionWorkflow';
 import { ErrorDialog } from '../common/ErrorDialog';
 
-export function ProductionOrdersSection({ user, users=[], onNotify }) {
+export function ProductionOrdersSection({ user, onNotify }) {
   const [teamMembers,setTeamMembers]=useState([]);
-  const [teamSelection,setTeamSelection]=useState([]);
   const [designQueue,setDesignQueue]=useState([]);
   const [designDraft,setDesignDraft]=useState(null);
-  const [teamBusy,setTeamBusy]=useState(false);
   const [orders, setOrders] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
   const [assets, setAssets] = useState([]);
@@ -105,7 +103,7 @@ export function ProductionOrdersSection({ user, users=[], onNotify }) {
         fetchAssets().catch(() => [])
       ]);
       setOrders(orderData);
-      const [members,queue]=await Promise.all([fetchProductionTeam(),fetchDesignQueue()]);setTeamMembers(members);setTeamSelection(members.map(m=>String(m._id||m.id)));setDesignQueue(queue);
+      const [members,queue]=await Promise.all([fetchProductionTeam(),fetchDesignQueue()]);setTeamMembers(members);setDesignQueue(queue);
       setSuppliers(supplierData);
       setAssets(assetData);
     } catch (err) {

@@ -1,5 +1,5 @@
 import { secureFetch } from './secureFetch';
-import { hasSession } from './authService';
+
 
 const headers = () => ({ 'Content-Type': 'application/json'});
 const parse = async (response) => {

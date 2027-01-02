@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Check, ExternalLink } from 'lucide-react';
 import './ProductionWorkflow.css';
 
-import { PRODUCTION_STEPS as WORKFLOW_STEPS, ProductionProcessLine, canonicalProductionStep, ProductionProgressBar } from './ProductionProcessLine';
+import {  ProductionProcessLine,  ProductionProgressBar } from './ProductionProcessLine';
+import {PRODUCTION_STEPS as WORKFLOW_STEPS,canonicalProductionStep} from '../../utils/productionSteps';
 
 export function ProductionWorkflow({ order, user, advancing, onAdvance, showProgress = true }) {
   const [note, setNote] = useState('');

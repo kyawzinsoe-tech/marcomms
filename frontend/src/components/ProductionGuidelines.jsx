@@ -1,6 +1,6 @@
 import { secureFetch } from '../services/secureFetch';
 import {AuthenticatedImage} from './common/AuthenticatedImage';
-import React,{useEffect,useState} from 'react';import{hasSession}from'../services/authService';
+import React,{useEffect,useState} from 'react';
 const blank={name:'',category:'Shirt & Polo',dimensions:'',unit:'cm',material:'',previewDriveUrl:'',downloadUrl:'',folderUrl:'',width:'',height:'',imageWidth:0,imageHeight:0,specification:'',sizeChart:[],files:[]};
 function driveImage(value){try{const url=new URL(value);const id=url.pathname.match(/\/file\/d\/([^/]+)/)?.[1]||url.searchParams.get('id');return id?'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w1000':'';}catch{return '';}}
 async function api(path='',method='GET',body){const res=await secureFetch('/api/production-guidelines'+path,{method,headers:{'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const data=await res.json();if(!res.ok)throw new Error(data.error||'Unable to save guideline.');return data;}

@@ -1,4 +1,4 @@
-import {describe,it,expect,beforeEach,vi} from 'vitest';
+import {it,expect,beforeEach,vi} from 'vitest';
 import {getCurrentUser,hasSession,loginUser,logoutUser,touchActiveSession,connectPortalSession} from './authService';
 import {secureFetch,setCsrfToken} from './secureFetch';
 beforeEach(()=>{localStorage.clear();vi.restoreAllMocks();setCsrfToken('');});

@@ -7,7 +7,6 @@ import '@fontsource/noto-sans-myanmar/400.css';
 import '@fontsource/noto-sans-myanmar/700.css';
 import './MockupStudio.css';
 import {wrapMockupText} from '../utils/mockupText';
-export {wrapMockupText} from '../utils/mockupText';
 import {renderFacebookPost,DEFAULT_FACEBOOK_ENGAGEMENT,POST_REACTIONS} from './facebookPost';
 import {InlinePostEditor} from './InlinePostEditor';
 import {loadFacebookFonts} from './facebookEngagement';

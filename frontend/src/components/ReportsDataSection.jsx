@@ -1,7 +1,8 @@
 import {REPORT_SCOPES,reportScopeLabel,reportScopeData} from '../utils/reportScope';
 import { secureFetch } from '../services/secureFetch';
-import {canViewCreativeWorkspace,CreativeWorkspace} from './CreativeWorkspace';
-import React, { useState, useEffect, useRef } from 'react';
+import {CreativeWorkspace} from './CreativeWorkspace';
+import {canViewCreativeWorkspace} from '../utils/creativeWorkspaceAccess';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   FileText,
   Printer,
@@ -168,14 +169,14 @@ export function ReportsDataSection({
     loadOperationalMetrics();
   }, []);
 
-  const loadMonthlyReports = async (initial = false) => {
+  const loadMonthlyReports = useCallback(async (initial = false) => {
     try {
       const data = await fetchMonthlyProjectReports();
       setMonthlyReports(data.reports || []);
-      if (initial && data.reports?.length && !data.reports.some((item) => item.month === selectedReportMonth)) setSelectedReportMonth(data.reports[0].month);
+      if (initial && data.reports?.length) setSelectedReportMonth(current => data.reports.some(item => item.month === current) ? current : data.reports[0].month);
     } catch (error) { setErrorMessage(error.message); }
-  };
-  useEffect(() => { loadMonthlyReports(true); }, []);
+  }, []);
+  useEffect(() => { loadMonthlyReports(true); }, [loadMonthlyReports]);
 
   const handleExcelImport = async (event) => {
     const file = event.target.files?.[0]; if (!file) return;

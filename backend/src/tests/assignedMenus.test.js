@@ -6,10 +6,12 @@ const {hasPermission,PERMISSIONS}=require('../config/rbac');
 const {protect}=require('../middleware/authMiddleware');
 const User=require('../models/User');
 const Session=require('../models/Session');
-test('explicit selections limit Administrator permissions; Super Admin retains authority',()=>{
+test('explicit selections limit menus except shared subscription/token entry access; Super Admin retains authority',()=>{
   const user={role:'admin',department:'Creative',assignedMenus:['properties']};
   assert.equal(hasPermission(user,PERMISSIONS.PROPERTY_UPDATE),true);
-  assert.equal(hasPermission(user,PERMISSIONS.SUBSCRIPTION_DELETE),false);
+  assert.equal(hasPermission(user,PERMISSIONS.SUBSCRIPTION_DELETE),true);
+  assert.equal(canOpenMenu(user,'tokens'),true);
+  assert.equal(canOpenMenu(user,'reports'),false);
   assert.equal(canOpenMenu({role:'super_admin',assignedMenus:[]},'properties'),true);
   assert.equal(canOpenMenu({role:'admin',assignedMenus:[]},'dashboard'),false);
   assert.throws(()=>validateAssignedMenus(['invalid']),/valid portal menus/);

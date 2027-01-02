@@ -1,6 +1,6 @@
 import {wrapMockupText} from '../utils/mockupText';
 export const FACEBOOK_FONT='Inter,"Noto Sans Myanmar",Arial,sans-serif';
-export async function loadFacebookFonts(){await Promise.all(['400 40px Inter','600 42px Inter','700 44px Inter','400 44px \"Noto Sans Myanmar\"','700 44px \"Noto Sans Myanmar\"'].map(font=>document.fonts.load(font)))}
+export async function loadFacebookFonts(){await Promise.all(['400 40px Inter','600 42px Inter','700 44px Inter','400 44px "Noto Sans Myanmar"','700 44px "Noto Sans Myanmar"'].map(font=>document.fonts.load(font)))}
 export const POST_REACTIONS=[['like','👍','Like'],['love','❤️','Love'],['care','🥰','Care'],['haha','😂','Haha'],['wow','😮','Wow'],['sad','😢','Sad'],['angry','😡','Angry']];
 export const DEFAULT_FACEBOOK_ENGAGEMENT={likes:'97',comments:'32',shares:'2',reactions:['like','love'],commentName:'KBZ Bank',commentText:'ဤစာသားသည် နမူနာမှတ်ချက်ဖြစ်ပါသည်။\nသင့်ဒီဇိုင်းအတွက် စာသားကို\nဒီနေရာတွင် ပြင်ဆင်နိုင်ပါသည်။\nအချက်အလက်များကို ဖြည့်စွက်ပါ။',commentTime:'3h',commentPlaceholder:'Comment as KBZ Bank…',likeLabel:'Like',replyLabel:'Reply'};
 export const ENGAGEMENT_ACTIONS=[{kind:'like',field:'likes',iconX:55,countX:140},{kind:'comment',field:'comments',iconX:270,countX:355},{kind:'share',field:'shares',iconX:485,countX:570}];

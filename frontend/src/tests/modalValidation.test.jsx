@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { SubscriptionModal } from '../components/SubscriptionModal';
 import { TokenModal } from '../components/TokenModal';
 
@@ -42,7 +42,7 @@ describe('Modal Form Validation Component Test Suite', () => {
 
       const productInput = screen.getByLabelText(/Product Name/i);
       const toolInput = screen.getByLabelText(/Tool \/ Service/i);
-      const costInput = screen.getByLabelText(/^Cost \(USD\)/i);
+      const costInput = screen.getByLabelText(/^Plan Cost \(USD\)/i);
 
       fireEvent.change(productInput, { target: { value: 'Midjourney Pro' } });
       fireEvent.change(toolInput, { target: { value: 'AI Generative' } });
@@ -70,7 +70,7 @@ describe('Modal Form Validation Component Test Suite', () => {
 
       const productInput = screen.getByLabelText(/Product Name/i);
       const toolInput = screen.getByLabelText(/Tool \/ Service/i);
-      const costInput = screen.getByLabelText(/^Cost \(USD\)/i);
+      const costInput = screen.getByLabelText(/^Plan Cost \(USD\)/i);
 
       fireEvent.change(productInput, { target: { value: 'ChatGPT Plus' } });
       fireEvent.change(toolInput, { target: { value: 'AI Text' } });
@@ -107,35 +107,19 @@ describe('Modal Form Validation Component Test Suite', () => {
       expect(handleSave).not.toHaveBeenCalled();
     });
 
-    it('blocks submission when token cost is negative', async () => {
+    it('calculates read-only token cost and ignores injected cost values', async () => {
       const handleSave = vi.fn();
-      const handleClose = vi.fn();
-
-      render(
-        <TokenModal
-          isOpen={true}
-          onClose={handleClose}
-          onSave={handleSave}
-          tokenEntry={null}
-          defaultMonth="2026-08"
-        />
-      );
-
-      const accountInput = screen.getByLabelText(/Account \/ Email/i);
-      const projectInput = screen.getByLabelText(/Project \/ Campaign/i);
-      const tokensInput = screen.getByLabelText(/Tokens Used/i);
-      const costInput = screen.getByLabelText(/Estimated Cost/i);
-
-      fireEvent.change(accountInput, { target: { value: 'user@kbzbank.com' } });
-      fireEvent.change(projectInput, { target: { value: 'Campaign Visuals' } });
-      fireEvent.change(tokensInput, { target: { value: '5000' } });
-      fireEvent.change(costInput, { target: { value: '-10' } });
-
-      const form = screen.getByRole('dialog').querySelector('form');
-      fireEvent.submit(form);
-
-      expect(screen.getByText('Token cost must be a positive number.')).toBeDefined();
-      expect(handleSave).not.toHaveBeenCalled();
+      render(<TokenModal isOpen onClose={vi.fn()} onSave={handleSave} tokenEntry={null} defaultMonth="2026-08" />);
+      fireEvent.change(screen.getByLabelText(/Business Unit/i), {target:{value:'Pay'}});
+      fireEvent.change(screen.getByLabelText(/Account \/ Email/i), {target:{value:'user@example.com'}});
+      fireEvent.change(screen.getByLabelText(/Project \/ Campaign/i), {target:{value:'Campaign'}});
+      fireEvent.change(screen.getByLabelText(/Tokens Used/i), {target:{value:'1800'}});
+      const cost=screen.getByLabelText(/Estimated Cost/i);
+      expect(cost.readOnly).toBe(true);
+      expect(Number(cost.value)).toBe(1);
+      fireEvent.change(cost,{target:{value:'-10'}});
+      fireEvent.submit(screen.getByRole('dialog').querySelector('form'));
+      await waitFor(()=>expect(handleSave).toHaveBeenCalledWith(expect.objectContaining({tokens:'1800',cost:1})));
     });
 
     it('submits successfully when valid token usage data is entered', async () => {

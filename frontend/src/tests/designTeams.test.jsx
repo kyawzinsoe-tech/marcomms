@@ -40,7 +40,7 @@ it('Bank/Pay/Comms selectors only offer contacts belonging to that unit',async()
  expect(form.getByLabelText(/^Pay BP/).textContent).toContain('pay.bp@example.com');cleanup();
 });
 it('approved video displays Sent action for its assigned creator',async()=>{
- const sent=vi.fn().mockResolvedValue({});const source={fetchImportantWork:async()=>[{_id:'v',title:'Video Project',designerEmail:'kyawchan.myae@kbzbank.com',designType:'Video & Photography',approvalStatus:'Approved',process:'Approved'}],markDesignSent:sent};
+ const sent=vi.fn().mockResolvedValue({});const source={fetchImportantWork:async()=>[{_id:'v',title:'Video Project',designerEmail:'kyawchan.myae@kbzbank.com',designType:'Video & Photography',approvalStatus:'Approved',process:'Approved',bpEmail:'video.bp@example.com'}],markDesignSent:sent};
  const originalConfirm=window.confirm;window.confirm=vi.fn(()=>true);
  render(<ImportantWorkSection user={{role:'bank_design',email:'kyawchan.myae@kbzbank.com'}} dataSource={source}/>);
  fireEvent.click(await screen.findByRole('button',{name:'Video Project'}));

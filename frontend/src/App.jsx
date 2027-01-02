@@ -1,20 +1,20 @@
 import {normalizeReportScope,tokenLedger} from './utils/tokenLedger';
 import {REPORT_SCOPES,reportScopeLabel,reportScopeData} from './utils/reportScope';
-import {GiftSetsSection} from './components/gift-sets/GiftSetsSection';
-import {AgencyPage} from './components/AgencyPage';
+
+
 import {cleanPortalQuery} from './utils/portalQuery';
-import {DesignMockupSection} from './components/DesignMockupSection';
+
 import { scopedTokenData } from './utils/tokenScope';
 import { renewSubscriptionRecord } from './services/api';
 import { BrandLoading } from './components/BrandLoading';
-import {BrandColourEditor} from './components/BrandColourEditor';
-import {BrandIdentityPage} from './components/BrandIdentityPage';
+
+
 import {authRequest} from './services/secureFetch';
-import {AdminSecurityPanel} from './components/AdminSecurityPanel';
-import { ProductionGuidelines } from './components/ProductionGuidelines';
-import { AssetPillarSettings} from './components/AssetPillarSettings';
+
+
+
 import {pillarApi} from './services/assetPillarService';
-import { PortalMenuSettings} from './components/PortalMenuSettings';
+
 import {loadPortalMenus} from './services/portalMenuService';
 import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { AuthProvider } from './context/AuthContext';
@@ -43,17 +43,34 @@ import { archiveSubscriptionRecord, deleteSubscriptionRecord, saveSubscriptionRe
 import { TokenModal } from './components/TokenModal';
 import { Building2, CreditCard, Megaphone, Loader2 } from 'lucide-react';
 import { Toast } from './components/Toast';
-import { AssetLibrarySection } from './components/assets/AssetLibrarySection';
-import { SupplierDirectorySection } from './components/suppliers/SupplierDirectorySection';
-import { ProductionOrdersSection } from './components/production-orders/ProductionOrdersSection';
+
+
+
 import { ErrorDialog } from './components/common/ErrorDialog';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { CommandPalette } from './components/common/CommandPalette';
-import { ImportantWorkSection } from './components/ImportantWorkSection';
-import { RecruitmentSection } from './components/recruitment/RecruitmentSection';
-import { ProductionInventorySection } from './components/production-inventory/ProductionInventorySection';
+
+
+
 import {viewUnits, managedUnits, canOpenMenu, MENU_DEFINITIONS} from './utils/menuAccess';
-import { PropertiesListSection } from './components/properties/PropertiesListSection';
+
+
+const GiftSetsSection = lazy(() => import('./components/gift-sets/GiftSetsSection').then(m => ({default:m.GiftSetsSection}))); 
+const AgencyPage = lazy(() => import('./components/AgencyPage').then(m => ({default:m.AgencyPage}))); 
+const DesignMockupSection = lazy(() => import('./components/DesignMockupSection').then(m => ({default:m.DesignMockupSection}))); 
+const BrandColourEditor = lazy(() => import('./components/BrandColourEditor').then(m => ({default:m.BrandColourEditor}))); 
+const BrandIdentityPage = lazy(() => import('./components/BrandIdentityPage').then(m => ({default:m.BrandIdentityPage}))); 
+const AdminSecurityPanel = lazy(() => import('./components/AdminSecurityPanel').then(m => ({default:m.AdminSecurityPanel}))); 
+const ProductionGuidelines = lazy(() => import('./components/ProductionGuidelines').then(m => ({default:m.ProductionGuidelines}))); 
+const AssetPillarSettings = lazy(() => import('./components/AssetPillarSettings').then(m => ({default:m.AssetPillarSettings}))); 
+const PortalMenuSettings = lazy(() => import('./components/PortalMenuSettings').then(m => ({default:m.PortalMenuSettings}))); 
+const AssetLibrarySection = lazy(() => import('./components/assets/AssetLibrarySection').then(m => ({default:m.AssetLibrarySection}))); 
+const SupplierDirectorySection = lazy(() => import('./components/suppliers/SupplierDirectorySection').then(m => ({default:m.SupplierDirectorySection}))); 
+const ProductionOrdersSection = lazy(() => import('./components/production-orders/ProductionOrdersSection').then(m => ({default:m.ProductionOrdersSection}))); 
+const ImportantWorkSection = lazy(() => import('./components/ImportantWorkSection').then(m => ({default:m.ImportantWorkSection}))); 
+const RecruitmentSection = lazy(() => import('./components/recruitment/RecruitmentSection').then(m => ({default:m.RecruitmentSection}))); 
+const ProductionInventorySection = lazy(() => import('./components/production-inventory/ProductionInventorySection').then(m => ({default:m.ProductionInventorySection}))); 
+const PropertiesListSection = lazy(() => import('./components/properties/PropertiesListSection').then(m => ({default:m.PropertiesListSection}))); 
 
 // Lazy-loaded chunked components for optimized initial bundle loading
 const ReportsDataSection = lazy(() =>
@@ -548,6 +565,7 @@ function DashboardApp() {
       />
 
       <main className="main-content">
+        <Suspense fallback={<BrandLoading message="Loading page…" />}>
         <button type="button" className="mobile-menu-button" onClick={() => setMobileMenuOpen(true)} aria-label="Open navigation menu">☰ <span>Menu</span></button>
         <Header reportView={reportView}
           activeSection={activeSection}
@@ -804,6 +822,7 @@ function DashboardApp() {
         <footer style={{ textAlign: 'center', color: '#94a3b8', fontSize: '12px', padding: '24px 0 12px' }}>
           copyright by kbz marcomms.
         </footer>
+        </Suspense>
       </main>
 
       {canDataEntry && (
@@ -904,7 +923,9 @@ export function App() {
   return (
     <ErrorBoundary>
       <AuthProvider>
+        <Suspense fallback={<BrandLoading message="Loading Portal…" />}>
         {['/agency/bank','/agency/pay','/agency/manage'].includes(window.location.pathname)?<AgencyPage/>:/^\/brand\/identity(?:\/(?:colors))?\/?$/.test(window.location.pathname)?<BrandIdentityPage/>:<DashboardApp />}
+        </Suspense>
       </AuthProvider>
     </ErrorBoundary>
   );

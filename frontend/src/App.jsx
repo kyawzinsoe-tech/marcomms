@@ -55,22 +55,22 @@ import { CommandPalette } from './components/common/CommandPalette';
 import {viewUnits, managedUnits, canOpenMenu, MENU_DEFINITIONS} from './utils/menuAccess';
 
 
-const GiftSetsSection = lazy(() => import('./components/gift-sets/GiftSetsSection').then(m => ({default:m.GiftSetsSection}))); 
-const AgencyPage = lazy(() => import('./components/AgencyPage').then(m => ({default:m.AgencyPage}))); 
-const DesignMockupSection = lazy(() => import('./components/DesignMockupSection').then(m => ({default:m.DesignMockupSection}))); 
-const BrandColourEditor = lazy(() => import('./components/BrandColourEditor').then(m => ({default:m.BrandColourEditor}))); 
-const BrandIdentityPage = lazy(() => import('./components/BrandIdentityPage').then(m => ({default:m.BrandIdentityPage}))); 
-const AdminSecurityPanel = lazy(() => import('./components/AdminSecurityPanel').then(m => ({default:m.AdminSecurityPanel}))); 
-const ProductionGuidelines = lazy(() => import('./components/ProductionGuidelines').then(m => ({default:m.ProductionGuidelines}))); 
-const AssetPillarSettings = lazy(() => import('./components/AssetPillarSettings').then(m => ({default:m.AssetPillarSettings}))); 
-const PortalMenuSettings = lazy(() => import('./components/PortalMenuSettings').then(m => ({default:m.PortalMenuSettings}))); 
-const AssetLibrarySection = lazy(() => import('./components/assets/AssetLibrarySection').then(m => ({default:m.AssetLibrarySection}))); 
-const SupplierDirectorySection = lazy(() => import('./components/suppliers/SupplierDirectorySection').then(m => ({default:m.SupplierDirectorySection}))); 
-const ProductionOrdersSection = lazy(() => import('./components/production-orders/ProductionOrdersSection').then(m => ({default:m.ProductionOrdersSection}))); 
-const ImportantWorkSection = lazy(() => import('./components/ImportantWorkSection').then(m => ({default:m.ImportantWorkSection}))); 
-const RecruitmentSection = lazy(() => import('./components/recruitment/RecruitmentSection').then(m => ({default:m.RecruitmentSection}))); 
-const ProductionInventorySection = lazy(() => import('./components/production-inventory/ProductionInventorySection').then(m => ({default:m.ProductionInventorySection}))); 
-const PropertiesListSection = lazy(() => import('./components/properties/PropertiesListSection').then(m => ({default:m.PropertiesListSection}))); 
+const GiftSetsSection = lazy(() => import('./components/gift-sets/GiftSetsSection').then(m => ({default:m.GiftSetsSection})));
+const AgencyPage = lazy(() => import('./components/AgencyPage').then(m => ({default:m.AgencyPage})));
+const DesignMockupSection = lazy(() => import('./components/DesignMockupSection').then(m => ({default:m.DesignMockupSection})));
+const BrandColourEditor = lazy(() => import('./components/BrandColourEditor').then(m => ({default:m.BrandColourEditor})));
+const BrandIdentityPage = lazy(() => import('./components/BrandIdentityPage').then(m => ({default:m.BrandIdentityPage})));
+const AdminSecurityPanel = lazy(() => import('./components/AdminSecurityPanel').then(m => ({default:m.AdminSecurityPanel})));
+const ProductionGuidelines = lazy(() => import('./components/ProductionGuidelines').then(m => ({default:m.ProductionGuidelines})));
+const AssetPillarSettings = lazy(() => import('./components/AssetPillarSettings').then(m => ({default:m.AssetPillarSettings})));
+const PortalMenuSettings = lazy(() => import('./components/PortalMenuSettings').then(m => ({default:m.PortalMenuSettings})));
+const AssetLibrarySection = lazy(() => import('./components/assets/AssetLibrarySection').then(m => ({default:m.AssetLibrarySection})));
+const SupplierDirectorySection = lazy(() => import('./components/suppliers/SupplierDirectorySection').then(m => ({default:m.SupplierDirectorySection})));
+const ProductionOrdersSection = lazy(() => import('./components/production-orders/ProductionOrdersSection').then(m => ({default:m.ProductionOrdersSection})));
+const ImportantWorkSection = lazy(() => import('./components/ImportantWorkSection').then(m => ({default:m.ImportantWorkSection})));
+const RecruitmentSection = lazy(() => import('./components/recruitment/RecruitmentSection').then(m => ({default:m.RecruitmentSection})));
+const ProductionInventorySection = lazy(() => import('./components/production-inventory/ProductionInventorySection').then(m => ({default:m.ProductionInventorySection})));
+const PropertiesListSection = lazy(() => import('./components/properties/PropertiesListSection').then(m => ({default:m.PropertiesListSection})));
 
 // Lazy-loaded chunked components for optimized initial bundle loading
 const ReportsDataSection = lazy(() =>
